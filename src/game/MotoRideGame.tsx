@@ -1,0 +1,413 @@
+import { useEffect, useRef, useState } from 'react';
+import { GAME_H, GAME_W, HUD_H, START_SPEED } from './constants';
+import { MotoGameEngine } from './engine';
+import { loadSprites } from './sprites';
+import type { InputState } from './types';
+import riderRideUrl from './assets/sprites/rider-ride.png';
+import coinUrl from './assets/sprites/rr/coin.png';
+import starUrl from './assets/sprites/rr/star.png';
+
+const KEY_MAP: Record<string, keyof InputState> = {
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowUp: 'wheelie',
+  KeyW: 'wheelie',
+  Space: 'jump',
+};
+
+export function MotoRideGame() {
+  const [ready, setReady] = useState(false);
+  const [panel, setPanel] = useState<ReturnType<MotoGameEngine['getPanelState']>>({
+    speed: Math.round(START_SPEED * 0.48),
+    balance: 0,
+    bank: 0,
+    status: 'title',
+    score: 0,
+    distance: '0.0',
+    time: 0,
+    lives: 3,
+    multiplier: 1,
+    highScore: 0,
+    message: '',
+  });
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const engineRef = useRef<MotoGameEngine | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const shell = shellRef.current;
+    if (!canvas || !shell) return;
+
+    let engine: MotoGameEngine | null = null;
+    let cancelled = false;
+    const cleanups: Array<() => void> = [];
+
+    const boot = async () => {
+      await Promise.all([
+        loadSprites(),
+        document.fonts.load('16px "Pixel Ultima"', 'Счёт Вилли ЁЇЄҐ 0123456789').catch(() => []),
+        document.fonts.load('700 32px "Pixel Ultima"', 'СЧЁТ ВИЛЛИ').catch(() => []),
+      ]);
+      if (cancelled || !canvasRef.current || !shellRef.current) return;
+
+      engine = new MotoGameEngine(canvas);
+      engineRef.current = engine;
+      setPanel(engine.getPanelState());
+      engine.start();
+      setReady(true);
+      const panelTimer = window.setInterval(() => {
+        if (engine) setPanel(engine.getPanelState());
+      }, 100);
+
+      const fit = () => {
+        const maxW = Math.min(1100, Math.max(1, shell.clientWidth - 2));
+        const scale = maxW / GAME_W;
+        if (arenaRef.current) arenaRef.current.style.width = `${Math.floor(GAME_W * scale)}px`;
+        canvas.style.width = `${Math.floor(GAME_W * scale)}px`;
+        canvas.style.height = `${Math.floor((GAME_H - HUD_H) * scale)}px`;
+      };
+      fit();
+      const ro = new ResizeObserver(fit);
+      ro.observe(shell);
+
+      const onDown = (e: KeyboardEvent) => {
+        if (!engine) return;
+        if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+        if (KEY_MAP[e.code]) e.preventDefault();
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          e.preventDefault();
+          if (!e.repeat) engine.togglePause();
+          return;
+        }
+        const key = KEY_MAP[e.code];
+        if (!key) return;
+        if (e.code === 'Space' && !e.repeat) engine.tapStart();
+        engine.setInput({ [key]: true });
+      };
+      const onUp = (e: KeyboardEvent) => {
+        const key = KEY_MAP[e.code];
+        if (key) engine?.setInput({ [key]: false });
+      };
+      const onHide = () => {
+        if (document.hidden) engine?.pause();
+      };
+
+      const onBlur = () => engine?.pause();
+      window.addEventListener('blur', onBlur);
+      window.addEventListener('keydown', onDown, { passive: false });
+      window.addEventListener('keyup', onUp);
+      document.addEventListener('visibilitychange', onHide);
+
+      cleanups.push(() => {
+        window.clearInterval(panelTimer);
+        engine?.destroy();
+        engineRef.current = null;
+        ro.disconnect();
+        window.removeEventListener('blur', onBlur);
+        window.removeEventListener('keydown', onDown);
+        window.removeEventListener('keyup', onUp);
+        document.removeEventListener('visibilitychange', onHide);
+      });
+    };
+
+    void boot();
+
+    return () => {
+      cancelled = true;
+      cleanups.forEach((fn) => fn());
+    };
+  }, []);
+
+  const hold = (key: keyof InputState, pressed: boolean) => {
+    engineRef.current?.setInput({ [key]: pressed });
+  };
+
+  return (
+    <div ref={shellRef} className="flex w-full flex-col items-center">
+      <div
+        ref={arenaRef}
+        className="w-full overflow-hidden rounded-xl border border-white/15 bg-[#0d1018] shadow-[0_24px_100px_#0009]"
+      >
+        <div className="game-hud" aria-label="Статистика заезда">
+          <div>
+            <span>СЧЁТ</span>
+            <strong>{String(panel.score).padStart(7, '0')}</strong>
+          </div>
+          <div>
+            <span>ПУТЬ</span>
+            <strong>
+              {panel.distance}
+              <small> км</small>
+            </strong>
+          </div>
+          <div>
+            <span>ВРЕМЯ</span>
+            <strong>
+              {String(panel.time).padStart(2, '0')}
+              <small> с</small>
+            </strong>
+          </div>
+          <div>
+            <span>ЖИЗНИ</span>
+            <strong aria-label={`${panel.lives} из 3 жизней`} className="game-hearts">
+              {Array.from({ length: 3 }, (_, i) => (
+                <i key={i} className={i < panel.lives ? 'is-alive' : ''} />
+              ))}
+            </strong>
+          </div>
+          <div>
+            <span>БОНУС</span>
+            <strong className="game-multiplier">×{panel.multiplier}</strong>
+          </div>
+        </div>
+        <div className="relative">
+          {!ready && (
+            <p
+              className="absolute inset-0 flex items-center justify-center text-amber-300"
+              role="status"
+            >
+              Загрузка трассы…
+            </p>
+          )}
+          <canvas
+            ref={canvasRef}
+            className="block bg-black"
+            style={{ imageRendering: 'pixelated', maxWidth: '100%' }}
+            width={GAME_W}
+            height={GAME_H - HUD_H}
+            tabIndex={0}
+            onClick={() => {
+              canvasRef.current?.focus();
+              engineRef.current?.tapStart();
+            }}
+            aria-label="La Moto Ride. Пробел — старт и прыжок. Стрелки влево и вправо — полосы. Вверх — вилли. P — пауза."
+          />
+          {ready && panel.status !== 'playing' && (
+            <div className="game-overlay">
+              <div className="game-dialog">
+                <h2>
+                  {panel.status === 'title'
+                    ? 'LA MOTO RIDE'
+                    : panel.status === 'paused'
+                      ? 'ПАУЗА'
+                      : panel.score > 0 && panel.score >= panel.highScore
+                        ? 'НОВЫЙ РЕКОРД!'
+                        : 'ЗАЕЗД ОКОНЧЕН'}
+                </h2>
+                <p>
+                  {panel.status === 'over'
+                    ? `Счёт ${panel.score} · Рекорд ${panel.highScore}`
+                    : `Рекорд ${panel.highScore}`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    engineRef.current?.tapStart();
+                    if (engineRef.current) setPanel(engineRef.current.getPanelState());
+                    canvasRef.current?.focus();
+                  }}
+                >
+                  {panel.status === 'title'
+                    ? 'Начать заезд'
+                    : panel.status === 'paused'
+                      ? 'Продолжить'
+                      : 'Ещё раз'}
+                </button>
+                <p className="game-start-hint">Пробел или касание</p>
+              </div>
+            </div>
+          )}
+          {panel.status === 'playing' && panel.message && (
+            <p className="game-message" role="status">
+              {panel.message}
+            </p>
+          )}
+        </div>
+        <section
+          aria-label="Игровая панель"
+          className="border-t border-white/15 text-sm leading-relaxed text-slate-200"
+        >
+          <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_1.3fr_1fr]">
+            <div>
+              <div className="flex items-center gap-4">
+                <div
+                  aria-hidden="true"
+                  className="h-[60px] w-[82px] shrink-0"
+                  style={{
+                    backgroundImage: `url(${riderRideUrl})`,
+                    backgroundSize: '185px 139px',
+                    backgroundPosition: '-4px -5px',
+                    imageRendering: 'pixelated',
+                  }}
+                />
+                <div>
+                  <p className="text-2xl font-bold tabular-nums">
+                    {panel.speed} <span className="text-xs font-normal text-slate-400">км/ч</span>
+                  </p>
+                  <p
+                    className={`text-xs font-semibold ${panel.balance > 75 ? 'text-red-400' : 'text-amber-300'}`}
+                  >
+                    {panel.balance > 75 ? 'Отпусти W!' : 'Баланс вилли'}
+                  </p>
+                </div>
+              </div>
+              <div
+                className="mt-3 flex gap-1"
+                role="meter"
+                aria-label="Баланс вилли"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={panel.balance}
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <span
+                    key={i}
+                    className="h-2.5 flex-1 rounded-sm"
+                    style={{
+                      backgroundColor:
+                        i < Math.ceil((panel.balance / 100) * 12)
+                          ? i < 6
+                            ? '#3dd68c'
+                            : i < 9
+                              ? '#f0c419'
+                              : '#e11d2e'
+                          : '#272b37',
+                    }}
+                  />
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-slate-400">
+                {panel.bank > 0
+                  ? `Опусти колесо: +${panel.bank} очков`
+                  : 'Опусти колесо до заполнения шкалы.'}
+              </p>
+            </div>
+            <div>
+              <h2 className="mb-3 [font-family:inherit] text-xs font-semibold tracking-wide text-amber-300">
+                УПРАВЛЕНИЕ
+              </h2>
+              <div className="grid grid-cols-[1fr_1fr_1fr_1.8fr] gap-2">
+                <TouchBtn label="←" hint="A" onHold={(v) => hold('left', v)} />
+                <TouchBtn label="→" hint="D" onHold={(v) => hold('right', v)} />
+                <TouchBtn label="↑" hint="W" onHold={(v) => hold('wheelie', v)} />
+                <TouchBtn
+                  label="Пробел"
+                  hint="прыжок"
+                  onHold={(v) => {
+                    if (v) engineRef.current?.tapStart();
+                    hold('jump', v);
+                  }}
+                />
+              </div>
+              <p className="mt-2 text-xs text-slate-400">A / D — полосы · W — вилли.</p>
+            </div>
+            <div>
+              <h2 className="mb-3 [font-family:inherit] text-xs font-semibold tracking-wide text-amber-300">
+                БОНУСЫ
+              </h2>
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div>
+                  <img
+                    src={coinUrl}
+                    alt=""
+                    className="mx-auto mb-2 h-7 w-7 object-contain"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                  <p>Монеты</p>
+                  <p className="text-slate-400">+80 ×{panel.multiplier}</p>
+                </div>
+                <div>
+                  <span className="mb-2 flex h-7 items-center justify-center text-lg font-bold text-amber-300">
+                    ×2
+                  </span>
+                  <p>Вилли</p>
+                  <p className="text-slate-400">бонус 8 с</p>
+                </div>
+                <div>
+                  <img
+                    src={starUrl}
+                    alt=""
+                    className="mx-auto mb-2 h-7 w-7 object-contain"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                  <p>Щит</p>
+                  <p className="text-slate-400">защита 4 с</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs sm:px-5">
+            <p className="text-slate-400">3 жизни · Рекорд сохраняется в браузере</p>
+            <button
+              type="button"
+              onClick={() => engineRef.current?.togglePause()}
+              className="rounded-md border border-white/15 px-3 py-2 font-medium hover:bg-white/10"
+            >
+              {panel.status === 'paused' ? 'Продолжить' : 'Пауза'}{' '}
+              <span className="ml-2 text-slate-400">P / Esc</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function TouchBtn({
+  label,
+  hint,
+  onHold,
+}: {
+  label: string;
+  hint: string;
+  onHold: (pressed: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="touch-none rounded-lg border border-white/15 bg-white/5 py-2 text-base font-semibold select-none active:border-amber-300 active:bg-amber-300/20"
+      aria-label={`${label} · ${hint}`}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);
+        onHold(true);
+      }}
+      onPointerUp={() => onHold(false)}
+      onPointerCancel={() => onHold(false)}
+      onLostPointerCapture={() => onHold(false)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <span className="flex h-6 items-center justify-center">
+        {['←', '→', '↑'].includes(label) ? (
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            shapeRendering="crispEdges"
+          >
+            <path
+              d={
+                label === '←'
+                  ? 'M17 10H3M3 10L9 4M3 10L9 16'
+                  : label === '→'
+                    ? 'M3 10H17M17 10L11 4M17 10L11 16'
+                    : 'M10 17V3M10 3L4 9M10 3L16 9'
+              }
+            />
+          </svg>
+        ) : (
+          label
+        )}
+      </span>
+      <span className="block text-[11px] font-normal text-slate-400">{hint}</span>
+    </button>
+  );
+}

@@ -8,6 +8,7 @@ import { HomeMapSection } from '@/features/map/HomeMapSection';
 import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
 import { HomeForumSection } from '@/features/forum/HomeForumSection';
 import { HomeEventsSection } from '@/features/events/HomeEventsSection';
+import { GameTeaser } from '@/game';
 import { useListings } from '@/hooks/useListings';
 import { mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -98,6 +99,8 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+      <GameTeaser />
 
       <HomePartsPreview />
 

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { GAME_PATH } from '@/game/constants';
 import { HomePage } from '@/pages/HomePage';
 import { ListingsPage } from '@/pages/ListingsPage';
 import { ListingDetailPage } from '@/pages/ListingDetailPage';
@@ -18,6 +19,7 @@ const MapPage = lazy(() => import('@/pages/MapPage').then((m) => ({ default: m.M
 const ModelsPage = lazy(() =>
   import('@/pages/ModelsPage').then((m) => ({ default: m.ModelsPage })),
 );
+const GamePage = lazy(() => import('@/game/GamePage').then((m) => ({ default: m.GamePage })));
 
 function PageLoader() {
   return (
@@ -33,6 +35,14 @@ function EncyclopediaRedirect() {
 }
 
 export const router = createBrowserRouter([
+  {
+    path: GAME_PATH,
+    element: (
+      <Suspense fallback={<div className="bg-primary min-h-svh" />}>
+        <GamePage />
+      </Suspense>
+    ),
+  },
   {
     path: '/',
     element: <Layout />,
