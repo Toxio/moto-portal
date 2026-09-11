@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const dir = await mkdtemp(join(tmpdir(), 'la-moto-test-'));
 try {
-  for (const file of ['constants', 'types', 'draw', 'bikeSprite', 'engine']) {
+  for (const file of ['constants', 'types', 'assetFrames', 'draw', 'bikeSprite', 'engine']) {
     const source = await readFile(new URL(`../src/game/${file}.ts`, import.meta.url), 'utf8');
     const output = ts.transpileModule(source, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },

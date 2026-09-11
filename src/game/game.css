@@ -100,26 +100,15 @@
   gap: 6px;
   min-height: 31px;
 }
-.game-hearts i {
-  display: block;
+.game-hearts .bonus-icon {
   width: 18px;
   height: 18px;
-  background: #34394a;
-  clip-path: polygon(
-    0 15%,
-    15% 0,
-    35% 0,
-    50% 20%,
-    65% 0,
-    85% 0,
-    100% 15%,
-    100% 50%,
-    50% 100%,
-    0 50%
-  );
+  opacity: 0.25;
+  filter: grayscale(1);
 }
 .game-hearts .is-alive {
-  background: #fb405b;
+  opacity: 1;
+  filter: none;
 }
 .game-overlay {
   position: absolute;
@@ -205,7 +194,7 @@
     gap: 3px;
     min-height: 22px;
   }
-  .game-hearts i {
+  .game-hearts .bonus-icon {
     width: 12px;
     height: 12px;
   }

@@ -4,8 +4,7 @@ import { MotoGameEngine } from './engine';
 import { loadSprites } from './sprites';
 import type { InputState } from './types';
 import riderRideUrl from './assets/sprites/rider-ride.png';
-import coinUrl from './assets/sprites/rr/coin.png';
-import starUrl from './assets/sprites/rr/star.png';
+import { BonusIcon } from './BonusIcon';
 
 const KEY_MAP: Record<string, keyof InputState> = {
   ArrowLeft: 'left',
@@ -155,7 +154,7 @@ export function MotoRideGame() {
             <span>ЖИЗНИ</span>
             <strong aria-label={`${panel.lives} из 3 жизней`} className="game-hearts">
               {Array.from({ length: 3 }, (_, i) => (
-                <i key={i} className={i < panel.lives ? 'is-alive' : ''} />
+                <BonusIcon key={i} kind="heart" className={i < panel.lives ? 'is-alive' : ''} />
               ))}
             </strong>
           </div>
@@ -311,29 +310,17 @@ export function MotoRideGame() {
               </h2>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div>
-                  <img
-                    src={coinUrl}
-                    alt=""
-                    className="mx-auto mb-2 h-7 w-7 object-contain"
-                    style={{ imageRendering: 'pixelated' }}
-                  />
+                  <BonusIcon kind="coin" className="mx-auto mb-2" />
                   <p>Монеты</p>
                   <p className="text-slate-400">+80 ×{panel.multiplier}</p>
                 </div>
                 <div>
-                  <span className="mb-2 flex h-7 items-center justify-center text-lg font-bold text-amber-300">
-                    ×2
-                  </span>
+                  <BonusIcon kind="mult" className="mx-auto mb-2" />
                   <p>Вилли</p>
                   <p className="text-slate-400">бонус 8 с</p>
                 </div>
                 <div>
-                  <img
-                    src={starUrl}
-                    alt=""
-                    className="mx-auto mb-2 h-7 w-7 object-contain"
-                    style={{ imageRendering: 'pixelated' }}
-                  />
+                  <BonusIcon kind="star" className="mx-auto mb-2" />
                   <p>Щит</p>
                   <p className="text-slate-400">защита 4 с</p>
                 </div>

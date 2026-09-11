@@ -1,3 +1,4 @@
+import { CAR_FRAMES, HOLE_FRAMES, BONUS_FRAMES } from './assetFrames';
 import {
   GAME_H,
   GAME_W,
@@ -330,20 +331,30 @@ export class MotoGameEngine {
 
   private pickObstacle(): { kind: ObstacleKind; variant: number; w: number; h: number } {
     const r = Math.random();
-    if (r < 0.18) return { kind: 'pothole', variant: (Math.random() * 3) | 0, w: 36, h: 14 };
+    if (r < 0.18) {
+      const variant = Math.floor(Math.random() * HOLE_FRAMES.length);
+      const [, , w, h] = HOLE_FRAMES[variant];
+      return { kind: 'pothole', variant, w: 36, h: Math.round((36 * h) / w) };
+    }
     if (r < 0.36) return { kind: 'cone', variant: (Math.random() * 3) | 0, w: 22, h: 24 };
     if (r < 0.48) return { kind: 'barrier', variant: (Math.random() * 2) | 0, w: 40, h: 22 };
-    if (r < 0.78) return { kind: 'car', variant: (Math.random() * 8) | 0, w: 70, h: 24 };
+    if (r < 0.78) {
+      const variant = Math.floor(Math.random() * CAR_FRAMES.length);
+      const {
+        rect: [, , w, h],
+        width,
+      } = CAR_FRAMES[variant];
+      return { kind: 'car', variant, w: width, h: Math.round((width * h) / w) };
+    }
     if (r < 0.92 || this.timeSec < 10) return { kind: 'police', variant: 0, w: 86, h: 32 };
     const trailer = Math.random() < 0.4;
     return { kind: 'truck', variant: trailer ? 1 : 0, w: trailer ? 96 : 118, h: 32 };
   }
 
   private spawnPickup(kind: 'coin' | 'mult' | 'star', x: number, lane: number) {
-    const w = kind === 'star' ? 30 : kind === 'mult' ? 32 : 24;
-    this.actors.push(
-      this.make(kind, x, lane, w, 18, kind === 'star' ? (Math.random() * 2) | 0 : 0),
-    );
+    const w = kind === 'coin' ? 20 : 24;
+    const [, , sw, sh] = BONUS_FRAMES[kind];
+    this.actors.push(this.make(kind, x, lane, w, Math.round((w * sh) / sw)));
   }
 
   private make(

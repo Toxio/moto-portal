@@ -1,5 +1,6 @@
+import { BONUS_FRAMES, HOLE_FRAMES, CAR_FRAMES, type SpriteRect } from './assetFrames';
 import { GAME_H, GAME_W, HUD_H, LANE_COUNT, LANE_H, PALETTE, ROAD_TOP } from './constants';
-import { blitGround, blitImg, spr } from './sprites';
+import { blitGround, spr } from './sprites';
 import { isDecor, type Actor } from './types';
 
 export function px(
@@ -104,10 +105,8 @@ export function drawActor(ctx: CanvasRenderingContext2D, actor: Actor, now: numb
   else if (actor.kind === 'car') drawCar(ctx, actor, ground);
   else if (actor.kind === 'truck') drawTruck(ctx, actor, ground);
   else if (actor.kind === 'barrier') drawLaneBarrier(ctx, actor, ground);
-  else if (actor.kind === 'coin') drawPickup(ctx, actor.x, ground - 28, now, 'coin');
-  else if (actor.kind === 'mult') drawPickup(ctx, actor.x, ground - 32, now, 'mult');
-  else if (actor.kind === 'star')
-    drawPickup(ctx, actor.x, ground - 30, now, actor.variant ? 'star2' : 'star');
+  else if (actor.kind === 'coin' || actor.kind === 'mult' || actor.kind === 'star')
+    drawPickup(ctx, actor, ground - 30, actor.kind);
 }
 
 function drawSizedActor(
@@ -119,11 +118,31 @@ function drawSizedActor(
   ctx.drawImage(img, Math.round(actor.x), Math.round(ground - actor.h), actor.w, actor.h);
 }
 
+function drawSheetFrame(
+  ctx: CanvasRenderingContext2D,
+  sheet: string,
+  rect: SpriteRect,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const img = spr(sheet);
+  if (!img) return;
+  const [sx, sy, sw, sh] = rect;
+  ctx.drawImage(img, sx, sy, sw, sh, Math.round(x), Math.round(y), w, h);
+}
+
 function drawPothole(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
-  px(ctx, actor.x + 2, ground - 6, actor.w - 2, 6, '#121218');
-  const name = `pothole${(actor.variant % 3) + 1}`;
-  const img = spr(name) ?? spr('rock');
-  if (img) drawSizedActor(ctx, img, actor, ground);
+  drawSheetFrame(
+    ctx,
+    'holesSheet',
+    HOLE_FRAMES[actor.variant % HOLE_FRAMES.length],
+    actor.x,
+    ground - actor.h,
+    actor.w,
+    actor.h,
+  );
 }
 
 function drawCone(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
@@ -157,8 +176,15 @@ function drawPolice(ctx: CanvasRenderingContext2D, actor: Actor, ground: number,
 }
 
 function drawCar(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
-  const img = spr(`car${(actor.variant % 8) + 1}`);
-  if (img) drawSizedActor(ctx, img, actor, ground);
+  drawSheetFrame(
+    ctx,
+    'carsSheet',
+    CAR_FRAMES[actor.variant % CAR_FRAMES.length].rect,
+    actor.x,
+    ground - actor.h,
+    actor.w,
+    actor.h,
+  );
 }
 
 function drawTruck(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
@@ -178,14 +204,11 @@ function drawLaneBarrier(ctx: CanvasRenderingContext2D, actor: Actor, ground: nu
 
 function drawPickup(
   ctx: CanvasRenderingContext2D,
-  x: number,
+  actor: Actor,
   y: number,
-  now: number,
-  name: string,
+  kind: 'coin' | 'mult' | 'star',
 ) {
-  const bob = Math.sin(now / 180 + x) * 2;
-  const img = spr(name);
-  if (img) blitImg(ctx, img, x, y + bob, 1);
+  drawSheetFrame(ctx, 'bonusSheet', BONUS_FRAMES[kind], actor.x, y, actor.w, actor.h);
 }
 
 function drawDecor(ctx: CanvasRenderingContext2D, actor: Actor) {
