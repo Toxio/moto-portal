@@ -5,6 +5,7 @@ import { GAME_PATH } from './constants';
 export function GameTeaser() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12">
+      <h2 className="mb-6 text-2xl font-bold">Мини-игра</h2>
       <div className="relative overflow-hidden rounded-xl border border-white/10">
         <img
           src={preview}
@@ -16,9 +17,9 @@ export function GameTeaser() {
           <p className="text-accent mb-2 text-xs font-semibold tracking-[0.18em] uppercase">
             16-bit · Dendy / Sega
           </p>
-          <h2 className="mb-2 text-3xl font-bold tracking-tight uppercase sm:text-4xl">
+          <h3 className="mb-2 text-3xl font-bold tracking-tight uppercase sm:text-4xl">
             La Moto Ride
-          </h2>
+          </h3>
           <p className="mb-5 max-w-md text-sm leading-relaxed text-white/75">
             Объезжай машины, фуры и полицию, прыгай через конусы и ямы, держи вилли — за чистый
             проезд капают бонусы.
