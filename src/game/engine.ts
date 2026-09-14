@@ -1,4 +1,13 @@
-import { CAR_FRAMES, HOLE_FRAMES, BONUS_FRAMES } from './assetFrames';
+import {
+  CAR_FRAMES,
+  HOLE_FRAMES,
+  BONUS_FRAMES,
+  TRUCK_FRAMES,
+  TRUCK_TRAILER_OVERLAP,
+  TREE_FRAMES,
+  SIGN_FRAMES,
+  LAMP_FRAME,
+} from './assetFrames';
 import {
   GAME_H,
   GAME_W,
@@ -49,7 +58,7 @@ function hit(a: { x: number; y: number; w: number; h: number }, b: Actor, by: nu
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < by + b.h && a.y + a.h > by;
 }
 
-const DECOR_KINDS = ['tree', 'lamp', 'sign', 'grass'] as const;
+const DECOR_KINDS = ['tree', 'lamp', 'sign'] as const;
 
 export class MotoGameEngine {
   private ctx: CanvasRenderingContext2D;
@@ -296,9 +305,12 @@ export class MotoGameEngine {
     this.decorAcc -= dt;
     if (this.decorAcc <= 0) {
       const kind = DECOR_KINDS[(Math.random() * DECOR_KINDS.length) | 0];
-      const w = kind === 'lamp' ? 14 : kind === 'grass' ? 52 : 40;
-      const h = kind === 'lamp' ? 60 : 44;
-      this.actors.push(this.make(kind, GAME_W + 20, 0, w, h, (Math.random() * 3) | 0));
+      const frames = kind === 'tree' ? TREE_FRAMES : kind === 'sign' ? SIGN_FRAMES : [LAMP_FRAME];
+      const variant = Math.floor(Math.random() * frames.length);
+      const rect = frames[variant];
+      const h = kind === 'tree' ? 76 : kind === 'lamp' ? 86 : 42;
+      const w = Math.round((h * rect[2]) / rect[3]);
+      this.actors.push(this.make(kind, GAME_W + 20, 0, w, h, variant));
       this.decorAcc = 1.6 + Math.random() * 2.4;
     }
     if (this.spawnAcc > 0) return;
@@ -348,7 +360,13 @@ export class MotoGameEngine {
     }
     if (r < 0.92 || this.timeSec < 10) return { kind: 'police', variant: 0, w: 86, h: 32 };
     const trailer = Math.random() < 0.4;
-    return { kind: 'truck', variant: trailer ? 1 : 0, w: trailer ? 96 : 118, h: 32 };
+    const frame = TRUCK_FRAMES[0];
+    return {
+      kind: 'truck',
+      variant: trailer ? 1 : 0,
+      w: trailer ? frame.width + TRUCK_FRAMES[1].width - TRUCK_TRAILER_OVERLAP : frame.width,
+      h: Math.round((frame.width * frame.rect[3]) / frame.rect[2]),
+    };
   }
 
   private spawnPickup(kind: 'coin' | 'mult' | 'star', x: number, lane: number) {

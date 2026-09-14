@@ -1,6 +1,18 @@
-import { BONUS_FRAMES, HOLE_FRAMES, CAR_FRAMES, type SpriteRect } from './assetFrames';
+import {
+  BONUS_FRAMES,
+  HOLE_FRAMES,
+  CAR_FRAMES,
+  BACKGROUND_FRAMES,
+  TRUCK_FRAMES,
+  TRUCK_TRAILER_OVERLAP,
+  TREE_FRAMES,
+  SIGN_FRAMES,
+  LAMP_FRAME,
+  RAIL_FRAME,
+  type SpriteRect,
+} from './assetFrames';
 import { GAME_H, GAME_W, HUD_H, LANE_COUNT, LANE_H, PALETTE, ROAD_TOP } from './constants';
-import { blitGround, spr } from './sprites';
+import { spr } from './sprites';
 import { isDecor, type Actor } from './types';
 
 export function px(
@@ -29,24 +41,11 @@ export function drawBackground(ctx: CanvasRenderingContext2D, dist: number) {
   const fill = cycle === 0 ? '#3b9ee8' : cycle === 1 ? '#c45a2a' : '#16122a';
   px(ctx, 0, HUD_H, GAME_W, skyH, fill);
 
-  const bgName = cycle === 0 ? 'bgDay' : cycle === 1 ? 'bgSunset' : 'bgNight';
-  const img = spr(bgName);
-  if (img) {
-    // Scale panel to cover full canvas width; tile only if narrower than canvas.
-    // Use integer scale to keep the pixel-art look crisp.
-    const scale = Math.max(2, Math.ceil(GAME_W / img.width));
-    const destW = img.width * scale;
-    const destH = img.height * scale;
-    const shift = ((dist * 0.22) | 0) % destW;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, HUD_H, GAME_W, skyH);
-    ctx.clip();
-    ctx.imageSmoothingEnabled = false;
-    for (let x = -shift; x < GAME_W; x += destW) {
-      ctx.drawImage(img, 0, 0, img.width, img.height, x | 0, ROAD_TOP - destH, destW, destH);
-    }
-    ctx.restore();
+  const frame = BACKGROUND_FRAMES[cycle];
+  const destW = Math.round((frame[2] * skyH) / frame[3]);
+  const shift = Math.floor(dist * 0.22) % destW;
+  for (let x = -shift; x < GAME_W; x += destW) {
+    drawSheetFrame(ctx, 'backgroundsSheet', frame, x, HUD_H, destW, skyH);
   }
 
   // Code-drawn scenery stays independent of replaceable sprite assets.
@@ -85,11 +84,12 @@ export function drawRoad(ctx: CanvasRenderingContext2D, dist: number) {
     }
   }
 
-  const railShift = ((dist * 1.1) | 0) % 18;
-  for (let x = -railShift; x < GAME_W; x += 18) {
-    px(ctx, x, ROAD_TOP - 14, 2, 10, '#c5c5cc');
+  const railWidth = 180;
+  const railHeight = Math.round((railWidth * RAIL_FRAME[3]) / RAIL_FRAME[2]);
+  const railShift = Math.floor(dist * 1.1) % railWidth;
+  for (let x = -railShift; x < GAME_W; x += railWidth) {
+    drawSheetFrame(ctx, 'decorSheet', RAIL_FRAME, x, ROAD_TOP - railHeight, railWidth, railHeight);
   }
-  px(ctx, 0, ROAD_TOP - 14, GAME_W, 2, '#d8d8de');
 }
 
 export function drawActor(ctx: CanvasRenderingContext2D, actor: Actor, now: number) {
@@ -188,13 +188,22 @@ function drawCar(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
 }
 
 function drawTruck(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
+  const [cab, trailer] = TRUCK_FRAMES;
+  const cabX = actor.variant === 1 ? actor.x + trailer.width - TRUCK_TRAILER_OVERLAP : actor.x;
+  const cabHeight = Math.round((cab.width * cab.rect[3]) / cab.rect[2]);
+  drawSheetFrame(ctx, 'truckSheet', cab.rect, cabX, ground - cabHeight, cab.width, cabHeight);
   if (actor.variant === 1) {
-    const trailer = spr('trailer');
-    if (trailer) drawSizedActor(ctx, trailer, actor, ground);
-    return;
+    const trailerHeight = Math.round((trailer.width * trailer.rect[3]) / trailer.rect[2]);
+    drawSheetFrame(
+      ctx,
+      'truckSheet',
+      trailer.rect,
+      actor.x,
+      ground - trailerHeight,
+      trailer.width,
+      trailerHeight,
+    );
   }
-  const img = spr('truck');
-  if (img) drawSizedActor(ctx, img, actor, ground);
 }
 
 function drawLaneBarrier(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
@@ -212,23 +221,11 @@ function drawPickup(
 }
 
 function drawDecor(ctx: CanvasRenderingContext2D, actor: Actor) {
-  const ground = ROAD_TOP + 4;
-  if (actor.kind === 'tree') {
-    const img = spr(actor.variant % 2 === 0 ? 'tree1' : 'tree2');
-    if (img) blitGround(ctx, img, actor.x, ground, 1);
-    return;
-  }
-  if (actor.kind === 'lamp') {
-    const img = spr('lamp');
-    if (img) blitGround(ctx, img, actor.x, ground, 1);
-    return;
-  }
-  if (actor.kind === 'grass') {
-    const img = spr('grass');
-    if (img) blitGround(ctx, img, actor.x, ground + 2, 1);
-    return;
-  }
-  const signs = ['sign60', 'signArrow', 'signPolice'] as const;
-  const img = spr(signs[actor.variant % 3]);
-  if (img) blitGround(ctx, img, actor.x, ground, 1);
+  const rect =
+    actor.kind === 'tree'
+      ? TREE_FRAMES[actor.variant % TREE_FRAMES.length]
+      : actor.kind === 'lamp'
+        ? LAMP_FRAME
+        : SIGN_FRAMES[actor.variant % SIGN_FRAMES.length];
+  drawSheetFrame(ctx, 'decorSheet', rect, actor.x, ROAD_TOP - actor.h, actor.w, actor.h);
 }
