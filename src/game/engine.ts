@@ -2,6 +2,7 @@ import {
   CAR_FRAMES,
   HOLE_FRAMES,
   BONUS_FRAMES,
+  scaledHeight,
   TRUCK_FRAMES,
   TRUCK_TRAILER_OVERLAP,
   TREE_FRAMES,
@@ -345,18 +346,15 @@ export class MotoGameEngine {
     const r = Math.random();
     if (r < 0.18) {
       const variant = Math.floor(Math.random() * HOLE_FRAMES.length);
-      const [, , w, h] = HOLE_FRAMES[variant];
-      return { kind: 'pothole', variant, w: 36, h: Math.round((36 * h) / w) };
+      const frame = HOLE_FRAMES[variant];
+      return { kind: 'pothole', variant, w: 36, h: scaledHeight(frame, 36) };
     }
     if (r < 0.36) return { kind: 'cone', variant: (Math.random() * 3) | 0, w: 22, h: 24 };
     if (r < 0.48) return { kind: 'barrier', variant: (Math.random() * 2) | 0, w: 40, h: 22 };
     if (r < 0.78) {
       const variant = Math.floor(Math.random() * CAR_FRAMES.length);
-      const {
-        rect: [, , w, h],
-        width,
-      } = CAR_FRAMES[variant];
-      return { kind: 'car', variant, w: width, h: Math.round((width * h) / w) };
+      const { rect, width } = CAR_FRAMES[variant];
+      return { kind: 'car', variant, w: width, h: scaledHeight(rect, width) };
     }
     if (r < 0.92 || this.timeSec < 10) return { kind: 'police', variant: 0, w: 86, h: 32 };
     const trailer = Math.random() < 0.4;
@@ -365,14 +363,13 @@ export class MotoGameEngine {
       kind: 'truck',
       variant: trailer ? 1 : 0,
       w: trailer ? frame.width + TRUCK_FRAMES[1].width - TRUCK_TRAILER_OVERLAP : frame.width,
-      h: Math.round((frame.width * frame.rect[3]) / frame.rect[2]),
+      h: scaledHeight(frame.rect, frame.width),
     };
   }
 
   private spawnPickup(kind: 'coin' | 'mult' | 'star', x: number, lane: number) {
     const w = kind === 'coin' ? 20 : 24;
-    const [, , sw, sh] = BONUS_FRAMES[kind];
-    this.actors.push(this.make(kind, x, lane, w, Math.round((w * sh) / sw)));
+    this.actors.push(this.make(kind, x, lane, w, scaledHeight(BONUS_FRAMES[kind], w)));
   }
 
   private make(

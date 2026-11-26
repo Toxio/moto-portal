@@ -127,17 +127,6 @@ export function buildMaterialPartMap(
   return map;
 }
 
-export function findMaterialForNode(
-  node: SketchfabSceneNode,
-  materials: SketchfabSceneMaterial[],
-): SketchfabSceneMaterial | undefined {
-  const hint = extractMaterialHint(node.name)?.toLowerCase();
-
-  if (!hint) return undefined;
-
-  return materials.find((material) => material.name?.toLowerCase() === hint);
-}
-
 export function logSketchfabScene(
   nodes: SketchfabSceneNode[] | Record<string, SketchfabSceneNode>,
   materials: SketchfabSceneMaterial[] | Record<string, SketchfabSceneMaterial>,

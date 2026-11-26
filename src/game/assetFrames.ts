@@ -1,5 +1,9 @@
 // Source rectangles in the original user-supplied PNG sheets (no image rewriting).
 export type SpriteRect = readonly [x: number, y: number, width: number, height: number];
+export function scaledHeight([, , width, height]: SpriteRect, targetWidth: number) {
+  return Math.round((targetWidth * height) / width);
+}
+
 export const BONUS_FRAMES = {
   coin: [101, 233, 317, 331],
   star: [565, 176, 406, 401],

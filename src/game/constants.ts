@@ -10,7 +10,6 @@ export const LANE_H = 28;
 
 export const PLAYER_X = 96;
 export const PLAYER_W = 78;
-export const PLAYER_H = 60;
 
 export const START_SPEED = 118;
 export const MAX_SPEED = 268;
@@ -21,7 +20,6 @@ export const GRAVITY = 620;
 
 export const LIVES_MAX = 3;
 export const INVULN_MS = 1400;
-export const WHEELIE_BONUS_MS = 1800;
 export const MULT_MAX = 5;
 export const MULT_PICKUP_MS = 8000;
 

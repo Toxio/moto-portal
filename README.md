@@ -8,7 +8,7 @@
 - Tailwind CSS v4
 - React Router v7
 - Leaflet (карта)
-- Framer Motion (анимации через CSS)
+- CSS-анимации
 
 ## Команды
 

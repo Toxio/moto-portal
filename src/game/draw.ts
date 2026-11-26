@@ -3,6 +3,7 @@ import {
   HOLE_FRAMES,
   CAR_FRAMES,
   BACKGROUND_FRAMES,
+  scaledHeight,
   TRUCK_FRAMES,
   TRUCK_TRAILER_OVERLAP,
   TREE_FRAMES,
@@ -85,7 +86,7 @@ export function drawRoad(ctx: CanvasRenderingContext2D, dist: number) {
   }
 
   const railWidth = 180;
-  const railHeight = Math.round((railWidth * RAIL_FRAME[3]) / RAIL_FRAME[2]);
+  const railHeight = scaledHeight(RAIL_FRAME, railWidth);
   const railShift = Math.floor(dist * 1.1) % railWidth;
   for (let x = -railShift; x < GAME_W; x += railWidth) {
     drawSheetFrame(ctx, 'decorSheet', RAIL_FRAME, x, ROAD_TOP - railHeight, railWidth, railHeight);
@@ -190,10 +191,10 @@ function drawCar(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
 function drawTruck(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
   const [cab, trailer] = TRUCK_FRAMES;
   const cabX = actor.variant === 1 ? actor.x + trailer.width - TRUCK_TRAILER_OVERLAP : actor.x;
-  const cabHeight = Math.round((cab.width * cab.rect[3]) / cab.rect[2]);
+  const cabHeight = scaledHeight(cab.rect, cab.width);
   drawSheetFrame(ctx, 'truckSheet', cab.rect, cabX, ground - cabHeight, cab.width, cabHeight);
   if (actor.variant === 1) {
-    const trailerHeight = Math.round((trailer.width * trailer.rect[3]) / trailer.rect[2]);
+    const trailerHeight = scaledHeight(trailer.rect, trailer.width);
     drawSheetFrame(
       ctx,
       'truckSheet',

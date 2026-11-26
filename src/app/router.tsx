@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate, useParams } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { GAME_PATH } from '@/game/constants';
@@ -34,7 +34,7 @@ function EncyclopediaRedirect() {
   return <Navigate to={id ? `/journal/${id}` : '/journal'} replace />;
 }
 
-export const router = createBrowserRouter([
+const router = createBrowserRouter([
   {
     path: GAME_PATH,
     element: (
@@ -79,3 +79,7 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
+
+export function AppRouter() {
+  return <RouterProvider router={router} />;
+}

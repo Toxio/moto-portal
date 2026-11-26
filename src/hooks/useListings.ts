@@ -2,19 +2,11 @@ import { useEffect, useState } from 'react';
 import type { Listing } from '@/lib/types';
 import { delay } from '@/lib/utils';
 import { mockListings } from '@/mocks/listings';
+import { useMockCollection } from './useMockCollection';
 
 export function useListings() {
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    delay(300).then(() => {
-      setListings(mockListings);
-      setLoading(false);
-    });
-  }, []);
-
-  return { listings, loading, setListings };
+  const { items, loading } = useMockCollection(mockListings);
+  return { listings: items, loading };
 }
 
 export function useListing(id: string) {

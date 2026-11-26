@@ -1,28 +1,14 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import type { User } from '@/lib/types';
 import { getFromStorage, setToStorage } from '@/lib/utils';
+import { AuthContext } from './AuthContext';
 import { mockUser } from '@/mocks/users';
 
-interface AuthContextValue {
-  user: User | null;
-  isAuthenticated: boolean;
-  login: (provider: User['provider']) => void;
-  logout: () => void;
-  showAuthModal: boolean;
-  openAuthModal: () => void;
-  closeAuthModal: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 const AUTH_KEY = 'la-moto-user';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState(() => getFromStorage<User | null>(AUTH_KEY, null));
   const [showAuthModal, setShowAuthModal] = useState(false);
-
-  useEffect(() => {
-    setUser(getFromStorage<User | null>(AUTH_KEY, null));
-  }, []);
 
   const login = useCallback((provider: User['provider']) => {
     const loggedIn = { ...mockUser, provider };
@@ -51,10 +37,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
 }

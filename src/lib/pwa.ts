@@ -46,7 +46,3 @@ export function wasInstallPromptDismissed(): boolean {
 export function dismissInstallPrompt(): void {
   localStorage.setItem(DISMISS_KEY, String(Date.now()));
 }
-
-export function clearInstallPromptDismissal(): void {
-  localStorage.removeItem(DISMISS_KEY);
-}
