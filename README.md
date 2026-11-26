@@ -1,6 +1,12 @@
-# La Moto — Frontend MVP
+# La Moto
 
 Мотобарахолка для байкеров Украины и Европы. Frontend на React + Tailwind с mock-данными.
+
+## Структура репозитория
+
+- `frontend/` — веб-приложение, мини-игра, ассеты и тесты.
+- `backend/` — каталог для будущего серверного приложения.
+- `docs/` — общая документация проекта.
 
 ## Стек
 
@@ -12,10 +18,13 @@
 
 ## Команды
 
+Запускайте команды из корня репозитория. npm workspaces использует общий `package-lock.json`. Готовый фронтенд собирается в `frontend/dist/`.
+
 ```bash
-npm install
+npm ci
 npm run dev          # http://localhost:5173
 npm run build
+npm run test:game    # тесты мини-игры
 npm run preview
 npm run lint         # ESLint
 npm run lint:fix     # ESLint с автофиксом
@@ -40,5 +49,5 @@ npm run check        # lint + format:check
 
 ## Документация
 
-- [ТЗ](.cursor/rules/la-moto-spec.mdc)
+- [ТЗ](AGENTS.md)
 - [План разработки](docs/DEVELOPMENT_PLAN.md)

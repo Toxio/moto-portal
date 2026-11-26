@@ -2,7 +2,7 @@
 
 ## Контекст
 
-Репозиторий содержит [`.cursor/rules/la-moto-spec.mdc`](../.cursor/rules/la-moto-spec.mdc). Реализуем **SPA без бэкенда**: все данные из локальных mock-файлов, интеграции — UI-заглушки.
+Репозиторий содержит [`AGENTS.md`](../AGENTS.md). Реализуем **SPA без бэкенда**: все данные из локальных mock-файлов, интеграции — UI-заглушки.
 
 **Целевой стек:**
 
@@ -50,7 +50,7 @@ flowchart TB
 **Структура папок:**
 
 ```
-src/
+frontend/src/
   app/           # router, providers
   components/    # ui/, layout/, shared/
   pages/         # Home, Listings, Forum, Map, Events, Encyclopedia
@@ -59,7 +59,7 @@ src/
   hooks/
   lib/           # utils, constants
   styles/        # tailwind, globals
-public/
+frontend/public/
   assets/        # images, 3d models (glb)
 docs/
   DEVELOPMENT_PLAN.md
