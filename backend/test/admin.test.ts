@@ -100,7 +100,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
   }
 
   it('restricts the page and resource API to current administrator sessions', async () => {
-    for (const url of ['/admin', listing + '/actions/list']) {
+    for (const url of ['/admin', listing + '/actions/list', resources + '/User/actions/list']) {
       expect((await app.inject({ url, headers: { accept: 'application/json' } })).statusCode).toBe(
         401,
       );
@@ -119,6 +119,28 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     expect(reply.statusCode).toBe(200);
     expect(reply.headers['content-type']).toContain('text/html');
     expect(reply.headers['cache-control']).toContain('no-store');
+  });
+
+  it('returns each contact email in the administrator user list and omits it from search', async () => {
+    const headers = { cookie: admin.cookie };
+    const url = resources + '/User/actions';
+    for (const [id, email] of [
+      [member.id, privateEmail],
+      [admin.id, null],
+    ] as const) {
+      const list = await app.inject({ url: url + '/list', headers, query: { 'filters.id': id } });
+      expect(list.statusCode, list.body).toBe(200);
+      expect(list.json().records).toMatchObject([{ id, params: { email } }]);
+    }
+    const search = await app.inject({
+      url: url + '/search/' + member.id,
+      headers,
+      query: { searchProperty: 'id' },
+    });
+    expect(search.statusCode, search.body).toBe(200);
+    expect(search.json().records).toMatchObject([{ id: member.id }]);
+    expect(search.json().records[0].params).not.toHaveProperty('email');
+    expect(search.body).not.toContain(privateEmail);
   });
 
   it('shows freshly published listings in search, list and detail, exposing only approved fields', async () => {
@@ -155,8 +177,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
       headers,
     });
     expect(person.statusCode, person.body).toBe(200);
-    expect(person.json().record.params).not.toHaveProperty('email');
-    expect(person.body).not.toContain(privateEmail);
+    expect(person.json().record.params).toMatchObject({ email: privateEmail });
 
     const events = await db.prisma.staffAuditLog.findMany({ where: { actorId: admin.id } });
     expect(events).toEqual(
@@ -385,12 +406,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     expect(await editAudits('User', user.id)).toBe(2);
   });
 
-  it('shows a password field only on the new user form and defaults to the user role', async () => {
+  it('places email after the name in the user list and limits the password field to account creation', async () => {
     const headers = { cookie: admin.cookie, accept: 'text/html' };
     const page = await app.inject({ url: '/admin/resources/User/actions/new', headers });
     expect(page.statusCode).toBe(200);
     const state = JSON.parse(page.body.match(/window\.REDUX_STATE = (.*);/)![1]);
     const user = state.resources.find((r: { id: string }) => r.id === 'User');
+    expect(
+      user.listProperties.slice(0, 2).map((p: { propertyPath: string }) => p.propertyPath),
+    ).toEqual(['nickname', 'email']);
+    expect(user.showProperties).toContainEqual(expect.objectContaining({ propertyPath: 'email' }));
     expect(user.properties.password).toMatchObject({ type: 'password', isRequired: true });
     expect(user.editProperties).not.toContainEqual(
       expect.objectContaining({ propertyPath: 'password' }),

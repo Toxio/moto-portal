@@ -6,6 +6,7 @@ import {
   flat,
   type ActionContext,
   type ActionRequest,
+  type ActionResponse,
   type Before,
   type ResourceOptions,
   type ResourceWithOptions,
@@ -69,8 +70,6 @@ class StaffResource extends Resource {
 
   protected override prepareReturnValues(params: Record<string, unknown>) {
     const values = super.prepareReturnValues(params);
-    // The contact address is available in the administrator's edit form only.
-    if (this.id() === 'User') delete values.email;
     if (Prisma.Decimal.isDecimal(values.price)) values.price = values.price.toString();
     return values;
   }
@@ -115,7 +114,15 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
     const readAction = (action: ReadAction) => ({
       isAccessible: visible(action),
       isVisible: action === 'search' ? false : visible(action),
-      after: async <T>(result: T, _req: ActionRequest, context: ActionContext) => {
+      after: async <T extends ActionResponse>(
+        result: T,
+        _req: ActionRequest,
+        context: ActionContext,
+      ) => {
+        // Autocomplete results only identify users and don't display their email.
+        if (id === 'User' && action === 'search') {
+          for (const record of result.records) delete record.params.email;
+        }
         await recordStaffAction(db, {
           actorId: staffId(context),
           action,
@@ -236,8 +243,8 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
     }),
     configure('User', {
       titleProperty: 'nickname',
-      listProperties: ['nickname', 'role', 'city', 'createdAt'],
-      showProperties: ['id', 'nickname', 'role', 'city', 'bikeIcon', 'createdAt'],
+      listProperties: ['nickname', 'email', 'role', 'city', 'createdAt'],
+      showProperties: ['id', 'nickname', 'email', 'role', 'city', 'bikeIcon', 'createdAt'],
       filterProperties: ['id', 'nickname', 'role', 'createdAt'],
       sort: { sortBy: 'createdAt', direction: 'desc' },
     }),
