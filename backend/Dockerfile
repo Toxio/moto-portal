@@ -20,6 +20,7 @@ COPY --from=build /app/backend/node_modules /app/backend/node_modules
 COPY --from=build /app/backend/dist /app/backend/dist
 COPY --from=build /app/backend/prisma /app/backend/prisma
 COPY --from=build /app/backend/package.json /app/backend/package.json
+COPY backend/scripts/bootstrap-admin.mjs /app/backend/scripts/bootstrap-admin.mjs
 WORKDIR /app/backend
 RUN mkdir -p .adminjs "$MEDIA_DIRECTORY" && chown -R node:node .adminjs "$MEDIA_DIRECTORY"
 USER node

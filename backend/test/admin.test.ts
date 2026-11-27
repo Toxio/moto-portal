@@ -385,6 +385,95 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     expect(await editAudits('User', user.id)).toBe(2);
   });
 
+  it('shows a password field only on the new user form and defaults to the user role', async () => {
+    const headers = { cookie: admin.cookie, accept: 'text/html' };
+    const page = await app.inject({ url: '/admin/resources/User/actions/new', headers });
+    expect(page.statusCode).toBe(200);
+    const state = JSON.parse(page.body.match(/window\.REDUX_STATE = (.*);/)![1]);
+    const user = state.resources.find((r: { id: string }) => r.id === 'User');
+    expect(user.properties.password).toMatchObject({ type: 'password', isRequired: true });
+    expect(user.editProperties).not.toContainEqual(
+      expect.objectContaining({ propertyPath: 'password' }),
+    );
+    const action = user.resourceActions.find((a: { name: string }) => a.name === 'new');
+    expect(action.layout.flatMap((item: { properties: string[] }) => item.properties)).toEqual([
+      'nickname',
+      'email',
+      'role',
+      'password',
+    ]);
+    const form = await app.inject({ url: resources + '/User/actions/new', headers });
+    expect(form.json().record.params).toEqual({ role: 'user' });
+  });
+
+  it('creates password accounts for either role, audits once, and omits credentials from responses', async () => {
+    const url = resources + '/User/actions/new';
+    const headers = { cookie: admin.cookie, origin };
+    for (const role of ['user', 'admin'] as const) {
+      const email = randomUUID() + '@example.invalid';
+      const password = randomUUID();
+      const payload = { nickname: 'Новый райдер', email, password, role };
+      const post = (fields: object, proof: Record<string, string> = headers) =>
+        app.inject({ url, method: 'POST', headers: proof, payload: fields });
+      expect((await post(payload, { cookie: member.cookie, origin })).statusCode).toBe(403);
+      expect((await post(payload, { cookie: admin.cookie })).statusCode).toBe(403);
+      for (const changes of [
+        { role: 'editor' },
+        { email: 'invalid' },
+        { password: 'short' },
+        { passwordHash: password },
+      ]) {
+        const invalid = await post({ ...payload, ...changes });
+        expect(invalid.json().notice.type).toBe('error');
+        expect(invalid.json().record.params).not.toHaveProperty('password');
+        expect(invalid.body).not.toContain(password);
+      }
+      const multipart = new FormData();
+      Object.entries(payload).forEach(([key, value]) => multipart.append(key, value));
+      const body = new Response(multipart);
+      const saved = await app.inject({
+        method: 'POST',
+        url,
+        headers: { ...headers, 'content-type': body.headers.get('content-type')! },
+        payload: Buffer.from(await body.arrayBuffer()),
+      });
+      expect(saved.json().notice.type).toBe('success');
+      const id = saved.json().record.id;
+      teamIds.push(id);
+      expect(saved.json().record.params).toMatchObject({ nickname: payload.nickname, email, role });
+      const login = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        headers: { origin },
+        payload: { email, password },
+      });
+      expect(login.statusCode, login.body).toBe(200);
+      expect(login.json().user).toMatchObject({ id, role });
+      const cookie = login.cookies.find((c) => c.name === 'la_moto_account')!;
+      const access = await app.inject({
+        url: resources + '/User/actions/list',
+        headers: { cookie: cookie.name + '=' + cookie.value },
+      });
+      expect(access.statusCode).toBe(role === 'admin' ? 200 : 403);
+      const duplicate = await post({ ...payload, email: email.toUpperCase() });
+      expect(duplicate.json().record.errors.email).toBeDefined();
+      const detail = await app.inject({
+        url: resources + '/User/records/' + id + '/show',
+        headers,
+      });
+      for (const response of [saved, detail, duplicate]) {
+        expect(response.body).not.toContain(password);
+        expect(response.json().record.params).not.toHaveProperty('passwordHash');
+        expect(response.json().record.params).not.toHaveProperty('password');
+      }
+      expect(
+        await db.prisma.staffAuditLog.count({
+          where: { actorId: admin.id, recordId: id, resource: 'User', action: 'new' },
+        }),
+      ).toBe(1);
+    }
+  });
+
   it('rejects changes to identifiers and protected fields without writing an audit entry', async () => {
     const user = await account('user');
     const invalid = [

@@ -2,6 +2,7 @@ import { UserRole, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { providers } from './oauth-providers.js';
 import { bikeIcons } from './profile.js';
+import { registerPasswordRoutes } from './password-routes.js';
 import { DraftError } from '../drafts/access.js';
 import { currentUser, devLoginAvailable, issueSession, logout, updateProfile } from './session.js';
 
@@ -29,7 +30,7 @@ const profileSchema = {
         city: text,
         bikeIcon: icon,
         role: { type: 'string', enum: Object.values(UserRole) },
-        provider: { type: 'string', enum: [...providers, 'dev'] },
+        provider: { type: 'string', enum: [...providers, 'dev', 'password'] },
       },
     },
     csrfToken: { type: 'string', nullable: true },
@@ -44,6 +45,7 @@ export function registerSessionRoutes(
   options: { devLogin: boolean; providers: string[] },
 ) {
   app.addSchema(profileSchema);
+  registerPasswordRoutes(app, db);
   app.decorate('localLoginEnabled', options.devLogin && process.env.NODE_ENV !== 'production');
 
   app.get(

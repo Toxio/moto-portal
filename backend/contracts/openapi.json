@@ -37,7 +37,10 @@
               "city": { "type": "string" },
               "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
               "role": { "type": "string", "enum": ["user", "admin"] },
-              "provider": { "type": "string", "enum": ["google", "telegram", "facebook", "dev"] }
+              "provider": {
+                "type": "string",
+                "enum": ["google", "telegram", "facebook", "dev", "password"]
+              }
             }
           },
           "csrfToken": { "type": "string", "nullable": true }
@@ -288,6 +291,115 @@
     }
   },
   "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "registerPasswordAccount",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "nickname"],
+                "propertyNames": { "enum": ["email", "password", "nickname"] },
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string", "minLength": 1, "maxLength": 254 },
+                  "password": { "type": "string", "minLength": 12, "maxLength": 128 },
+                  "nickname": { "type": "string", "minLength": 1, "maxLength": 80 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-1" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "loginWithPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "propertyNames": { "enum": ["email", "password"] },
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string", "minLength": 1, "maxLength": 254 },
+                  "password": { "type": "string", "minLength": 1, "maxLength": 128 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-1" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/providers": {
       "get": {
         "operationId": "authProviders",

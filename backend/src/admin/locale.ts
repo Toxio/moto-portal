@@ -18,6 +18,7 @@ export const adminLocale: Locale = {
         User: {
           actions: {
             list: 'Пользователи',
+            new: 'Добавить пользователя',
             show: 'Карточка пользователя',
             edit: 'Редактировать пользователя',
           },
@@ -97,6 +98,7 @@ export const adminLocale: Locale = {
         isPremium: 'Премиум',
         bikeIcon: 'Иконка',
         email: 'Электронная почта',
+        password: 'Пароль',
         imageUrls: 'Фотографии',
         from: 'От',
         to: 'До',

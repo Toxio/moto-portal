@@ -15,7 +15,9 @@ import {
   type ActionRequest,
 } from 'adminjs';
 import { bikeIcons } from '../auth/profile.js';
+import { createPasswordUser } from '../auth/password.js';
 import { categories, currencies, types } from '../catalog.js';
+import { DraftError } from '../drafts/access.js';
 import { cleanAnswer, listingFromDraft } from '../drafts/data.js';
 import { draftFieldsSchema } from '../drafts/schema.js';
 import { recordStaffAction } from './audit.js';
@@ -44,6 +46,7 @@ export const editable = {
   BikePart: ['name', 'description'],
 };
 export type ResourceId = keyof typeof editable;
+export const newUserFields = ['nickname', 'email', 'role', 'password'];
 type Fields = Record<string, unknown>;
 const limits = draftFieldsSchema.properties;
 
@@ -285,35 +288,61 @@ async function createListing(tx: Prisma.TransactionClient, actorId: string, fiel
   });
 }
 
-export function newRecord(db: PrismaClient, resource: 'Listing' | 'BikePart') {
+async function createUser(tx: Prisma.TransactionClient, fields: Fields) {
+  const role = option(fields, 'role', ['user', 'admin'] as const);
+  const { nickname, email, password } = fields;
+  try {
+    return await createPasswordUser(
+      tx,
+      {
+        nickname: typeof nickname === 'string' ? nickname : '',
+        email: typeof email === 'string' ? email : '',
+        password: typeof password === 'string' ? password : '',
+      },
+      role,
+    );
+  } catch (error) {
+    if (error instanceof DraftError && error.fields)
+      throw new ValidationError(
+        Object.fromEntries(error.fields.map(({ path, message }) => [path, { message }])),
+      );
+    throw error;
+  }
+}
+
+export function newRecord(db: PrismaClient, resource: ResourceId) {
   return async (request: ActionRequest, _response: unknown, context: ActionContext) => {
     const actorId = context.currentAdmin?.id;
     if (!actorId) throw new ForbiddenError('forbiddenError');
     const payload = request.payload ?? {};
-    context.record = context.resource.build(payload);
+    const allowed = resource === 'User' ? newUserFields : editable[resource];
+    const allowedKey = (key: string) =>
+      allowed.includes(key) || (resource === 'Listing' && /^imageUrls\.[0-7]$/.test(key));
+    // AdminJS includes this record in validation responses. Only echo displayable form fields.
+    const displayFields = Object.fromEntries(
+      Object.entries(payload).filter(([key]) => key !== 'password' && allowedKey(key)),
+    );
+    context.record = context.resource.build(
+      resource === 'User' ? { role: 'user', ...displayFields } : displayFields,
+    );
     if (request.method === 'get') return { record: context.record.toJSON(context.currentAdmin) };
     if (request.method !== 'post') throw new ForbiddenError('forbiddenError');
-    if (
-      Object.keys(payload).some(
-        (key) =>
-          !editable[resource].includes(key) &&
-          !(resource === 'Listing' && /^imageUrls\.[0-7]$/.test(key)),
-      )
-    )
+    if (Object.keys(payload).some((key) => !allowedKey(key)))
       throw new ValidationError({}, { message: 'В форме есть недопустимые поля.' });
 
     const fields = flat.unflatten<Fields, Fields>(payload);
     const row = await db.$transaction(async (tx) => {
-      const saved =
-        resource === 'Listing'
-          ? await createListing(tx, actorId, fields)
-          : await tx.bikePart.create({
-              data: {
-                id: randomUUID(),
-                name: text(fields, 'name', 160),
-                description: text(fields, 'description', 4000),
-              },
-            });
+      let saved;
+      if (resource === 'User') saved = await createUser(tx, fields);
+      else if (resource === 'Listing') saved = await createListing(tx, actorId, fields);
+      else
+        saved = await tx.bikePart.create({
+          data: {
+            id: randomUUID(),
+            name: text(fields, 'name', 160),
+            description: text(fields, 'description', 4000),
+          },
+        });
       await recordStaffAction(tx, { actorId, recordId: saved.id, resource, action: 'new' });
       return saved;
     });

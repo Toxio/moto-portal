@@ -1,0 +1,113 @@
+import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { ApiError } from '@/lib/api';
+import { useAuth } from './AuthContext';
+
+function failureMessage(error: unknown, registering: boolean) {
+  if (error instanceof ApiError) {
+    if (error.code === 'INVALID_CREDENTIALS') return 'Неверная почта или пароль.';
+    if (error.code === 'EMAIL_TAKEN') return 'Эта почта уже занята. Попробуйте войти.';
+    if (error.status === 429) return 'Слишком много попыток. Попробуйте позже.';
+    if (error.status === 400) return 'Проверьте введённые данные.';
+  }
+  return registering
+    ? 'Не удалось создать профиль. Попробуйте ещё раз.'
+    : 'Не удалось войти. Попробуйте ещё раз.';
+}
+
+export function PasswordAuthForm({
+  registering,
+  onSwitch,
+  onSignedIn,
+}: {
+  registering: boolean;
+  onSwitch: () => void;
+  onSignedIn: () => void;
+}) {
+  const { login, register } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get('email')).trim();
+    const password = String(data.get('password'));
+    setBusy(true);
+    setError('');
+    try {
+      if (registering) {
+        await register({ email, password, nickname: String(data.get('nickname')).trim() });
+      } else {
+        await login({ email, password });
+      }
+      onSignedIn();
+    } catch (cause) {
+      setError(failureMessage(cause, registering));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form method="post" onSubmit={submit} aria-busy={busy}>
+      <fieldset disabled={busy} className="grid gap-3">
+        {registering && (
+          <label className="grid gap-1 text-sm">
+            Ник
+            <Input
+              name="nickname"
+              autoComplete="nickname"
+              maxLength={80}
+              pattern={'.*\\S.*'}
+              required
+            />
+          </label>
+        )}
+        <label className="grid gap-1 text-sm">
+          Электронная почта
+          <Input name="email" type="email" autoComplete="username" maxLength={254} required />
+        </label>
+        <div className="grid gap-1">
+          <label className="grid gap-1 text-sm">
+            Пароль
+            <Input
+              key={registering ? 'new-password' : 'current-password'}
+              name="password"
+              type="password"
+              autoComplete={registering ? 'new-password' : 'current-password'}
+              minLength={registering ? 12 : undefined}
+              maxLength={128}
+              aria-describedby={registering ? 'password-requirements' : undefined}
+              required
+            />
+          </label>
+          {registering && (
+            <span id="password-requirements" className="text-muted text-xs">
+              От 12 до 128 символов
+            </span>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-red-300">
+            {error}
+          </p>
+        )}
+        <Button type="submit">
+          {busy ? 'Подождите…' : registering ? 'Создать профиль' : 'Войти'}
+        </Button>
+        <button
+          type="button"
+          className="justify-self-center text-sm text-white/80 underline underline-offset-4 hover:text-white"
+          onClick={() => {
+            setError('');
+            onSwitch();
+          }}
+        >
+          {registering ? 'Уже есть профиль? Войти' : 'Зарегистрироваться'}
+        </button>
+      </fieldset>
+    </form>
+  );
+}

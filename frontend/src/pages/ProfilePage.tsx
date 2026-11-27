@@ -43,6 +43,9 @@ function ProfileForm({ user }: { user: Account }) {
         <div>
           <h2 className="text-xl font-semibold">{user.nickname}</h2>
           {user.email && <p className="text-muted text-sm">{user.email}</p>}
+          <p className="text-muted text-sm">
+            ID профиля <code className="select-all">{user.id}</code>
+          </p>
         </div>
         <SignOutButton disabled={busy} />
       </div>

@@ -1,12 +1,12 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { PrismaClient, User } from '@prisma/client';
+import type { Prisma, PrismaClient, User } from '@prisma/client';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { isLoopback } from '../config.js';
 import { DraftError } from '../drafts/access.js';
 
 import type { Provider } from './oauth-providers.js';
 
-export type LoginProvider = Provider | 'dev';
+export type LoginProvider = Provider | 'dev' | 'password';
 declare module 'fastify' {
   interface FastifyInstance {
     localLoginEnabled: boolean;
@@ -90,7 +90,7 @@ export async function issueSession(
   db: PrismaClient,
   request: FastifyRequest,
   reply: FastifyReply,
-  userId: string,
+  account: string | ((tx: Prisma.TransactionClient) => Promise<Pick<User, 'id'>>),
   provider: LoginProvider,
 ) {
   const priorSessions = [accountToken(request), legacyToken(request)].flatMap((value) =>
@@ -98,6 +98,7 @@ export async function issueSession(
   );
   const token = randomBytes(32).toString('hex');
   const user = await db.$transaction(async (tx) => {
+    const userId = typeof account === 'string' ? account : (await account(tx)).id;
     await tx.session.deleteMany({
       where: {
         OR: [{ expiresAt: { lte: new Date() } }, { id: { in: priorSessions } }],

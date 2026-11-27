@@ -10,3 +10,5 @@
 !backend/src/**
 !backend/prisma/
 !backend/prisma/**
+!backend/scripts/
+!backend/scripts/bootstrap-admin.mjs

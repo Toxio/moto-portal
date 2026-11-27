@@ -21,6 +21,7 @@ model User {
   role         UserRole           @default(user)
   createdAt    DateTime           @default(now()) @db.Timestamptz(3)
   identities   ExternalIdentity[]
+  passwordCredential PasswordCredential?
   sessions     Session[]
   listings     Listing[]
   drafts       ListingDraft[]
@@ -54,6 +55,25 @@ model ExternalIdentity {
 
   @@unique([provider, subject])
   @@map("external_identities")
+}
+
+model PasswordCredential {
+  // Login identifier. User.email remains independently editable contact information.
+  email        String @id @db.VarChar(254)
+  userId       String @unique
+  passwordHash String
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_credentials")
+}
+
+model PasswordRateLimit {
+  key       String   @id
+  attempts  Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("password_rate_limits")
 }
 
 model Session {

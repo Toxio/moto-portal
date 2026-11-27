@@ -12,16 +12,16 @@ import {
 } from 'adminjs';
 import { recordStaffAction } from './audit.js';
 
-import { editable, editRecord, newRecord, type ResourceId } from './edit.js';
+import { editable, editRecord, newRecord, newUserFields, type ResourceId } from './edit.js';
 import { bikeIcons } from '../auth/profile.js';
+import { passwordLimits } from '../auth/password.js';
 type ReadAction = 'list' | 'show' | 'search';
 
 export function canUseAdminAction(role: UserRole, resource: string, action: string) {
   return (
     role === 'admin' &&
     Object.hasOwn(editable, resource) &&
-    (['list', 'show', 'search', 'edit'].includes(action) ||
-      ((resource === 'Listing' || resource === 'BikePart') && action === 'new'))
+    ['list', 'show', 'search', 'edit', 'new'].includes(action)
   );
 }
 
@@ -130,7 +130,15 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
       list: { ...readAction('list'), before: checkQuery },
       show: readAction('show'),
       search: { ...readAction('search'), before: checkQuery },
-      new: disabled,
+      new: {
+        isAccessible: visible('new'),
+        isVisible: visible('new'),
+        handler: newRecord(db, id),
+        layout:
+          id === 'User'
+            ? newUserFields
+            : editable[id].filter((key) => key !== 'status' && key !== 'source'),
+      },
       delete: disabled,
       bulkDelete: disabled,
       edit: {
@@ -139,14 +147,6 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
         handler: editRecord(db, id),
       },
     };
-    if (id === 'Listing' || id === 'BikePart') {
-      actions.new = {
-        isAccessible: visible('new'),
-        isVisible: visible('new'),
-        handler: newRecord(db, id),
-        layout: editable[id].filter((key) => key !== 'status' && key !== 'source'),
-      };
-    }
     if (id === 'Listing') {
       actions.search = {
         ...actions.search,
@@ -178,6 +178,16 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
             ? {
                 bikeIcon: { availableValues: bikeIcons.map((value) => ({ value, label: value })) },
                 city: { isRequired: false },
+                email: {
+                  description:
+                    'При создании этот адрес используется для входа. Позже здесь можно изменить контактную почту.',
+                  props: { type: 'email' },
+                },
+                password: {
+                  type: 'password',
+                  isRequired: true,
+                  props: { autoComplete: 'new-password', ...passwordLimits },
+                },
               }
             : {
                 description: { type: 'textarea' },

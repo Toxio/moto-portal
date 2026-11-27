@@ -6,6 +6,10 @@ export type Account = NonNullable<ResponseBody<'/api/v1/me'>['user']>;
 export type ProfileUpdate = Pick<Account, 'city' | 'bikeIcon'>;
 export type DevPersona =
   operations['devLogin']['requestBody']['content']['application/json']['persona'];
+export type LoginFields =
+  operations['loginWithPassword']['requestBody']['content']['application/json'];
+export type RegistrationFields =
+  operations['registerPasswordAccount']['requestBody']['content']['application/json'];
 
 interface AuthContextValue {
   user: Account | null;
@@ -13,6 +17,8 @@ interface AuthContextValue {
   unavailable: boolean;
   refresh: () => Promise<void>;
   loginDev: (persona: DevPersona) => Promise<void>;
+  login: (fields: LoginFields) => Promise<void>;
+  register: (fields: RegistrationFields) => Promise<void>;
   updateProfile: (fields: ProfileUpdate) => Promise<void>;
   logout: () => Promise<void>;
   showAuthModal: boolean;

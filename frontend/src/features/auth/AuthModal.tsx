@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { RequestError } from '@/components/ui/RequestError';
 import { useApiGet } from '@/hooks/useApiGet';
 import { useAuth, type DevPersona } from './AuthContext';
+import { PasswordAuthForm } from './PasswordAuthForm';
 
 const providerNames = { google: 'Google', telegram: 'Telegram', facebook: 'Facebook' };
 const localAccounts = {
@@ -35,9 +36,15 @@ function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: 
       setBusy(false);
     }
   }
-  if (loading) return <p role="status">Загружаем способы входа…</p>;
+  if (loading)
+    return (
+      <p role="status" className="text-muted text-sm">
+        Загружаем другие способы входа…
+      </p>
+    );
   if (error || !data)
-    return <RequestError message="Не удалось загрузить способы входа." retry={retry} />;
+    return <RequestError message="Не удалось загрузить другие способы входа." retry={retry} />;
+  if (!data.providers.length && !data.devLogin) return null;
   return (
     <div className="space-y-4">
       {data.providers.map((provider) => (
@@ -64,10 +71,38 @@ function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: 
           Не удалось войти. Попробуйте ещё раз.
         </p>
       )}
-      {!data.providers.length && !data.devLogin && (
-        <p className="text-muted">Вход пока недоступен.</p>
-      )}
     </div>
+  );
+}
+
+function AuthDialog({
+  errorCode,
+  returnTo,
+  close,
+}: {
+  errorCode: string | null;
+  returnTo: string;
+  close: () => void;
+}) {
+  const [registering, setRegistering] = useState(false);
+  return (
+    <Modal open onClose={close} title={registering ? 'Регистрация в La Moto' : 'Вход в La Moto'}>
+      {errorCode && !registering && (
+        <p role="alert" className="mb-4 text-sm text-red-300">
+          {Object.hasOwn(callbackErrors, errorCode)
+            ? callbackErrors[errorCode]
+            : callbackErrors.failed}
+        </p>
+      )}
+      <div className="space-y-5">
+        <PasswordAuthForm
+          registering={registering}
+          onSwitch={() => setRegistering(!registering)}
+          onSignedIn={close}
+        />
+        {!registering && <LoginOptions returnTo={returnTo} onSignedIn={close} />}
+      </div>
+    </Modal>
   );
 }
 
@@ -76,25 +111,15 @@ export function AuthModal() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const errorCode = params.get('authError');
+  if (!showAuthModal && !errorCode) return null;
+
   const withoutError = new URLSearchParams(params);
   withoutError.delete('authError');
   const query = withoutError.toString();
   const returnTo = location.pathname + (query ? '?' + query : '') + location.hash;
-
   function close() {
     closeAuthModal();
     if (errorCode) setParams(withoutError, { replace: true });
   }
-  return (
-    <Modal open={showAuthModal || !!errorCode} onClose={close} title="Вход в La Moto">
-      {errorCode && (
-        <p role="alert" className="mb-4 text-sm text-red-300">
-          {Object.hasOwn(callbackErrors, errorCode)
-            ? callbackErrors[errorCode]
-            : callbackErrors.failed}
-        </p>
-      )}
-      <LoginOptions returnTo={returnTo} onSignedIn={close} />
-    </Modal>
-  );
+  return <AuthDialog errorCode={errorCode} returnTo={returnTo} close={close} />;
 }

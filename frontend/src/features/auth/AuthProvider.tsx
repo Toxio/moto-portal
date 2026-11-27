@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJson, requestApi, requestJson, setCsrfToken, type ResponseBody } from '@/lib/api';
-import { AuthContext, type DevPersona, type ProfileUpdate } from './AuthContext';
+import {
+  AuthContext,
+  type DevPersona,
+  type LoginFields,
+  type ProfileUpdate,
+  type RegistrationFields,
+} from './AuthContext';
 
 type SessionView = ResponseBody<'/api/v1/me'>;
 
@@ -50,12 +56,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [accept, refresh]);
 
-  async function loginDev(persona: DevPersona) {
+  async function startSession(
+    endpoint: 'dev' | 'login' | 'register',
+    fields: { persona: DevPersona } | LoginFields | RegistrationFields,
+  ) {
     accept(
-      await requestJson<SessionView>('/api/v1/auth/dev', {
+      await requestJson<SessionView>(`/api/v1/auth/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ persona }),
+        body: JSON.stringify(fields),
       }),
     );
   }
@@ -80,7 +89,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         unavailable,
         refresh,
-        loginDev,
+        loginDev: (persona) => startSession('dev', { persona }),
+        login: (fields) => startSession('login', fields),
+        register: (fields) => startSession('register', fields),
         updateProfile,
         logout,
         showAuthModal,
