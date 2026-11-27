@@ -1,7 +1,38 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import { Server } from 'node:http';
 import test from 'node:test';
+import { createContext, runInContext } from 'node:vm';
+
+async function checkAdminClient() {
+  const { Router } = await import('adminjs');
+  const page = createContext({
+    setTimeout,
+    clearTimeout,
+    TextEncoder,
+    TextDecoder,
+    URL,
+    URLSearchParams,
+    location: new URL('https://example.test/admin'),
+    AdminJS: { Components: {} },
+  });
+  page.window = page;
+  page.self = page;
+
+  // The AdminJS HTML loads these classic scripts into one window, in this order.
+  for (const name of ['global', 'design-system', 'app', 'components']) {
+    const path = `/frontend/assets/${name}.bundle.js`;
+    const asset = Router.assets.find((entry) => entry.path === path);
+    assert.ok(asset, `Missing AdminJS asset route: ${path}`);
+    runInContext(await readFile(asset.src, 'utf8'), page, { filename: path, timeout: 5000 });
+  }
+  assert.equal(typeof page.React?.createElement, 'function');
+  assert.equal(typeof page.ReactRouterDOM?.Navigate, 'function');
+  assert.ok(page.AdminJSDesignSystem?.Button);
+  assert.ok(page.AdminJS?.Application);
+  assert.equal(typeof page.AdminJS?.UserComponents?.StaffHome, 'function');
+}
 
 test(
   'Vercel can load the entrypoint and serve its first request',
@@ -32,5 +63,6 @@ test(
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/health/live`);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: 'ok' });
+    await t.test('production AdminJS scripts initialize the staff dashboard', checkAdminClient);
   },
 );
