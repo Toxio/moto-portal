@@ -159,10 +159,22 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         if (row.revision !== version) throw stale();
         if (row.status === 'archived' && status === 'sold')
           invalidField('status', 'Объявление уже снято с публикации.');
-        for (const key of ['brand', 'model', 'year', 'mileageKm', 'category'] as const) {
+        for (const key of [
+          'motorcycle',
+          'brand',
+          'model',
+          'year',
+          'mileageKm',
+          'category',
+        ] as const) {
           if (row.type !== 'motorcycle' && changes[key] !== undefined)
             invalidField(key, 'Поле доступно только для мотоциклов.');
         }
+        if (
+          changes.brand &&
+          !(await tx.motorcycleBrand.findUnique({ where: { name: changes.brand } }))
+        )
+          invalidField('brand', 'Выберите марку из справочника.');
         if (changes.category === 'gear' || changes.category === 'parts')
           invalidField('category', 'Выберите категорию мотоцикла.');
         if (changes.partId !== undefined) {

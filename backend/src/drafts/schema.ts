@@ -1,7 +1,9 @@
 import type { BikeCategory, Currency, ListingType } from '@prisma/client';
 import { categories, conditions, currencies, mileageKmSchema, types } from '../catalog.js';
 
+import { motorcycleSchema } from '../motorcycles.js';
 export type DraftFields = {
+  motorcycle?: Record<string, string | string[] | number | boolean>;
   type?: ListingType;
   title?: string;
   description?: string;
@@ -25,6 +27,7 @@ export const draftFieldsSchema = {
   $id: 'DraftFields',
   type: 'object',
   properties: {
+    motorcycle: motorcycleSchema,
     type: enumString(types),
     title: term(160),
     description: term(4000),

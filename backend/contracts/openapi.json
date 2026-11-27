@@ -64,6 +64,72 @@
           "brand": { "type": "string" },
           "model": { "type": "string" },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "motorcycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "deal": { "type": "string", "enum": ["Продажа", "Обмен"] },
+              "transmission": { "type": "string", "enum": ["Механика", "Автомат"] },
+              "customs": { "type": "string", "enum": ["Да", "Нет"] },
+              "drive": { "type": "string", "enum": ["Кардан", "Ремень", "Цепь"] },
+              "terms": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 7,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Обычная продажа",
+                    "Trade-in",
+                    "Кредит",
+                    "Возможна аренда",
+                    "Лизинг",
+                    "Возможен обмен",
+                    "Рассрочка"
+                  ]
+                }
+              },
+              "technical": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 9,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "На ходу",
+                    "Сервисная книжка",
+                    "Без аварий",
+                    "Требует ремонта",
+                    "Заводская краска",
+                    "После ДТП",
+                    "Гаражное хранение",
+                    "Не на ходу",
+                    "Первый владелец"
+                  ]
+                }
+              },
+              "safety": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 3,
+                "items": { "type": "string", "enum": ["ABS", "Крашпеды", "Ветровое стекло"] }
+              },
+              "comfort": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "enum": ["Бортовой компьютер", "Подогрев руля", "Запуск кнопкой", "GPS-навигация"]
+                }
+              },
+              "engine": { "type": "integer", "minimum": 1, "maximum": 20000 },
+              "negotiable": { "type": "boolean" },
+              "contact": { "type": "string", "maxLength": 100 },
+              "phone": { "type": "string", "maxLength": 32 },
+              "email": { "type": "string", "format": "email", "maxLength": 254 }
+            }
+          },
           "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
           "city": { "type": "string" },
           "imageUrl": { "type": "string" },
@@ -142,6 +208,72 @@
       "def-4": {
         "type": "object",
         "properties": {
+          "motorcycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "deal": { "type": "string", "enum": ["Продажа", "Обмен"] },
+              "transmission": { "type": "string", "enum": ["Механика", "Автомат"] },
+              "customs": { "type": "string", "enum": ["Да", "Нет"] },
+              "drive": { "type": "string", "enum": ["Кардан", "Ремень", "Цепь"] },
+              "terms": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 7,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Обычная продажа",
+                    "Trade-in",
+                    "Кредит",
+                    "Возможна аренда",
+                    "Лизинг",
+                    "Возможен обмен",
+                    "Рассрочка"
+                  ]
+                }
+              },
+              "technical": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 9,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "На ходу",
+                    "Сервисная книжка",
+                    "Без аварий",
+                    "Требует ремонта",
+                    "Заводская краска",
+                    "После ДТП",
+                    "Гаражное хранение",
+                    "Не на ходу",
+                    "Первый владелец"
+                  ]
+                }
+              },
+              "safety": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 3,
+                "items": { "type": "string", "enum": ["ABS", "Крашпеды", "Ветровое стекло"] }
+              },
+              "comfort": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "enum": ["Бортовой компьютер", "Подогрев руля", "Запуск кнопкой", "GPS-навигация"]
+                }
+              },
+              "engine": { "type": "integer", "minimum": 1, "maximum": 20000 },
+              "negotiable": { "type": "boolean" },
+              "contact": { "type": "string", "maxLength": 100 },
+              "phone": { "type": "string", "maxLength": 32 },
+              "email": { "type": "string", "format": "email", "maxLength": 254 }
+            }
+          },
           "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
           "title": { "type": "string", "minLength": 1, "maxLength": 160 },
           "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
@@ -216,6 +348,72 @@
           "brand": { "type": "string" },
           "model": { "type": "string" },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "motorcycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "deal": { "type": "string", "enum": ["Продажа", "Обмен"] },
+              "transmission": { "type": "string", "enum": ["Механика", "Автомат"] },
+              "customs": { "type": "string", "enum": ["Да", "Нет"] },
+              "drive": { "type": "string", "enum": ["Кардан", "Ремень", "Цепь"] },
+              "terms": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 7,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Обычная продажа",
+                    "Trade-in",
+                    "Кредит",
+                    "Возможна аренда",
+                    "Лизинг",
+                    "Возможен обмен",
+                    "Рассрочка"
+                  ]
+                }
+              },
+              "technical": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 9,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "На ходу",
+                    "Сервисная книжка",
+                    "Без аварий",
+                    "Требует ремонта",
+                    "Заводская краска",
+                    "После ДТП",
+                    "Гаражное хранение",
+                    "Не на ходу",
+                    "Первый владелец"
+                  ]
+                }
+              },
+              "safety": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 3,
+                "items": { "type": "string", "enum": ["ABS", "Крашпеды", "Ветровое стекло"] }
+              },
+              "comfort": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "enum": ["Бортовой компьютер", "Подогрев руля", "Запуск кнопкой", "GPS-навигация"]
+                }
+              },
+              "engine": { "type": "integer", "minimum": 1, "maximum": 20000 },
+              "negotiable": { "type": "boolean" },
+              "contact": { "type": "string", "maxLength": 100 },
+              "phone": { "type": "string", "maxLength": 32 },
+              "email": { "type": "string", "format": "email", "maxLength": 254 }
+            }
+          },
           "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
           "city": { "type": "string" },
           "imageUrl": { "type": "string" },
@@ -609,6 +807,82 @@
         "responses": { "200": { "description": "Default Response" } }
       }
     },
+    "/api/v1/motorcycle-brands": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": { "items": { "type": "array", "items": { "type": "string" } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/motorcycle-types": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "id": { "type": "string" }, "label": { "type": "string" } },
+                        "required": ["id", "label"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/motorcycle-types/with-images": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "label": { "type": "string" },
+                          "imageUrl": { "type": "string" }
+                        },
+                        "required": ["id", "label", "imageUrl"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/listings": {
       "get": {
         "operationId": "listListings",
@@ -799,6 +1073,80 @@
                     "brand": { "type": "string" },
                     "model": { "type": "string" },
                     "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+                    "motorcycle": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "deal": { "type": "string", "enum": ["Продажа", "Обмен"] },
+                        "transmission": { "type": "string", "enum": ["Механика", "Автомат"] },
+                        "customs": { "type": "string", "enum": ["Да", "Нет"] },
+                        "drive": { "type": "string", "enum": ["Кардан", "Ремень", "Цепь"] },
+                        "terms": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "maxItems": 7,
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "Обычная продажа",
+                              "Trade-in",
+                              "Кредит",
+                              "Возможна аренда",
+                              "Лизинг",
+                              "Возможен обмен",
+                              "Рассрочка"
+                            ]
+                          }
+                        },
+                        "technical": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "maxItems": 9,
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "На ходу",
+                              "Сервисная книжка",
+                              "Без аварий",
+                              "Требует ремонта",
+                              "Заводская краска",
+                              "После ДТП",
+                              "Гаражное хранение",
+                              "Не на ходу",
+                              "Первый владелец"
+                            ]
+                          }
+                        },
+                        "safety": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "maxItems": 3,
+                          "items": {
+                            "type": "string",
+                            "enum": ["ABS", "Крашпеды", "Ветровое стекло"]
+                          }
+                        },
+                        "comfort": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "maxItems": 4,
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "Бортовой компьютер",
+                              "Подогрев руля",
+                              "Запуск кнопкой",
+                              "GPS-навигация"
+                            ]
+                          }
+                        },
+                        "engine": { "type": "integer", "minimum": 1, "maximum": 20000 },
+                        "negotiable": { "type": "boolean" },
+                        "contact": { "type": "string", "maxLength": 100 },
+                        "phone": { "type": "string", "maxLength": 32 },
+                        "email": { "type": "string", "format": "email", "maxLength": 254 }
+                      }
+                    },
                     "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
                     "city": { "type": "string" },
                     "imageUrl": { "type": "string" },
@@ -1388,6 +1736,80 @@
                     "minProperties": 1,
                     "additionalProperties": false,
                     "properties": {
+                      "motorcycle": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "deal": { "type": "string", "enum": ["Продажа", "Обмен"] },
+                          "transmission": { "type": "string", "enum": ["Механика", "Автомат"] },
+                          "customs": { "type": "string", "enum": ["Да", "Нет"] },
+                          "drive": { "type": "string", "enum": ["Кардан", "Ремень", "Цепь"] },
+                          "terms": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "maxItems": 7,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "Обычная продажа",
+                                "Trade-in",
+                                "Кредит",
+                                "Возможна аренда",
+                                "Лизинг",
+                                "Возможен обмен",
+                                "Рассрочка"
+                              ]
+                            }
+                          },
+                          "technical": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "maxItems": 9,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "На ходу",
+                                "Сервисная книжка",
+                                "Без аварий",
+                                "Требует ремонта",
+                                "Заводская краска",
+                                "После ДТП",
+                                "Гаражное хранение",
+                                "Не на ходу",
+                                "Первый владелец"
+                              ]
+                            }
+                          },
+                          "safety": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "maxItems": 3,
+                            "items": {
+                              "type": "string",
+                              "enum": ["ABS", "Крашпеды", "Ветровое стекло"]
+                            }
+                          },
+                          "comfort": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "maxItems": 4,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "Бортовой компьютер",
+                                "Подогрев руля",
+                                "Запуск кнопкой",
+                                "GPS-навигация"
+                              ]
+                            }
+                          },
+                          "engine": { "type": "integer", "minimum": 1, "maximum": 20000 },
+                          "negotiable": { "type": "boolean" },
+                          "contact": { "type": "string", "maxLength": 100 },
+                          "phone": { "type": "string", "maxLength": 32 },
+                          "email": { "type": "string", "format": "email", "maxLength": 254 }
+                        }
+                      },
                       "title": { "type": "string", "minLength": 1, "maxLength": 160 },
                       "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
                       "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },

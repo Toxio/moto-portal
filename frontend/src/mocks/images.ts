@@ -1,12 +1,10 @@
-import sportCategoryPhoto from '@/assets/categories/sport.jpg';
-
 export const unsplash = (id: string, width = 800, height?: number) =>
   `https://images.unsplash.com/photo-${id}?w=${width}${height ? `&h=${height}` : ''}&q=80&auto=format&fit=crop`;
 
 /** Category thumbnail photos — Unsplash IDs, asset imports, or full image URLs. */
 export const CATEGORY_PHOTOS = {
   /** motoamerica.com blocks hotlink (403) — local copy of the same press photo */
-  sport: sportCategoryPhoto,
+  sport: '/categories/sport.jpg',
   chopper:
     'https://japanlife-moto.ru/upload/resize_cache/webp/iblock/234/qnaqmqp8grerh62zg2b70nu0y4129tzd.webp',
   touring:

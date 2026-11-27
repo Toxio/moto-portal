@@ -1,13 +1,11 @@
-import type { BikeCategory } from '@/lib/types';
-import { mockCategoryImage } from '@/mocks/images';
 import { cn } from '@/lib/utils';
 
 interface CategoryThumbProps {
-  category: BikeCategory;
+  imageUrl: string;
   className?: string;
 }
 
-export function CategoryThumb({ category, className }: CategoryThumbProps) {
+export function CategoryThumb({ imageUrl, className }: CategoryThumbProps) {
   return (
     <div
       className={cn(
@@ -16,7 +14,7 @@ export function CategoryThumb({ category, className }: CategoryThumbProps) {
       )}
     >
       <img
-        src={mockCategoryImage(category)}
+        src={imageUrl}
         alt=""
         loading="lazy"
         className="h-full w-full object-cover transition duration-500 group-hover:scale-110"

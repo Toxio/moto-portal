@@ -75,12 +75,20 @@ export async function mergeAnswer(
     delete fields.model;
     delete fields.year;
   }
+  if (
+    answer.brand &&
+    answer.brand !== current.brand &&
+    (answer.type ?? fields.type) === 'motorcycle' &&
+    !(await tx.motorcycleBrand.findUnique({ where: { name: answer.brand } }))
+  )
+    invalidField('brand', 'Выберите марку из справочника.');
   Object.assign(fields, answer);
   if (fields.type !== 'motorcycle') {
     delete fields.brand;
     delete fields.model;
     delete fields.year;
     delete fields.category;
+    delete fields.motorcycle;
     delete fields.mileageKm;
   } else if (fields.category === 'parts' || fields.category === 'gear') {
     invalidField('category', 'Выберите категорию мотоцикла.');
@@ -108,25 +116,26 @@ export function listingFromDraft(
     return fields[key] ?? invalid(key, 'Заполните поле перед публикацией.');
   }
   const type = required('type');
-  const condition = required('condition');
+  const condition = type === 'motorcycle' ? (fields.condition ?? 'used') : required('condition');
   return {
     ownerId,
     type,
     title: required('title'),
     description: required('description'),
     price: required('price'),
-    currency: required('currency'),
-    city: required('city'),
+    currency: type === 'motorcycle' ? (fields.currency ?? 'UAH') : required('currency'),
+    city: type === 'motorcycle' ? (fields.city ?? '') : required('city'),
     condition: condition === 'for-parts' ? 'for_parts' : condition,
     category: type === 'part' ? 'parts' : type === 'gear' ? 'gear' : fields.category,
     ...(type === 'motorcycle' && {
-      brand: required('brand'),
-      model: required('model'),
+      motorcycle: fields.motorcycle,
+      brand: fields.brand,
+      model: fields.model,
       year: required('year'),
-      mileageKm: required('mileageKm'),
+      mileageKm: fields.mileageKm,
     }),
     ...(type === 'part' && { partId: required('partId') }),
-    imageUrl: imageUrls[0],
+    imageUrl: imageUrls[0] ?? '/listing-placeholder.svg',
     imageUrls,
   };
 }

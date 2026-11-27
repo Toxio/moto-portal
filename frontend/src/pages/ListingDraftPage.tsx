@@ -1,3 +1,4 @@
+import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -120,7 +121,7 @@ function ListingDraftEditor() {
       <Helmet>
         <title>Новое объявление — La Moto</title>
       </Helmet>
-      <div className="mx-auto w-full max-w-2xl px-4 py-8">
+      <div className="mx-auto w-full max-w-3xl px-4 py-8">
         <Link to="/listings" className="text-accent text-sm hover:underline">
           ← Все объявления
         </Link>
@@ -166,6 +167,7 @@ function ListingDraftEditor() {
                             Пробег {formatMileage(fields.mileageKm)}
                           </p>
                         )}
+                        <MotorcycleSummary details={fields.motorcycle} />
                         <p className="mt-3 text-sm wrap-anywhere whitespace-pre-line">
                           {fields.description}
                         </p>

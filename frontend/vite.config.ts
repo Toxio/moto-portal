@@ -60,6 +60,7 @@ export default defineConfig({
       workbox: {
         navigateFallbackDenylist: [/^\/(?:api|admin)(?:\/|$)/],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        globIgnores: ['**/heic-to-*.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },
       devOptions: {

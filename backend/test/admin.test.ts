@@ -246,7 +246,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
         .statusCode,
     ).toBe(403);
     for (const changes of [
-      { mileageKm: '' },
+      { year: '' },
       { ownerId: member.id },
       { type: 'part', partId: 'missing' },
     ]) {

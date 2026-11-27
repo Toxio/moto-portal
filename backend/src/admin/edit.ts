@@ -133,7 +133,7 @@ function stale(): never {
 }
 
 function listingFields(fields: Fields) {
-  const data: Partial<Omit<Listing, 'price'> & { price: number }> = {};
+  const data: Partial<Omit<Listing, 'price' | 'motorcycle'> & { price: number }> = {};
   for (const key of ['title', 'description', 'city'] as const)
     if (key in fields) data[key] = text(fields, key, limits[key].maxLength);
   for (const key of ['brand', 'model', 'partId'] as const)

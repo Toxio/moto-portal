@@ -177,7 +177,10 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
           where: { draftId: draft.id, status: { not: 'removed' } },
           orderBy: [{ position: 'asc' }, { id: 'asc' }],
         });
-        if (!photos.length || photos.some((photo) => photo.status !== 'ready'))
+        if (
+          (!photos.length && (draft.fields as DraftFields).type !== 'motorcycle') ||
+          photos.some((photo) => photo.status !== 'ready')
+        )
           invalidField('media', 'Загрузите фотографии или удалите незавершённые загрузки.');
         const data = listingFromDraft(
           draft.fields as DraftFields,

@@ -24,6 +24,7 @@ const fields = {
   brand: 'Yamaha',
   model: 'MT-03',
   year: 2019,
+  motorcycle: { deal: 'Обмен', safety: ['ABS'], engine: 321 },
 } as const;
 
 it('enables local test login only for an explicit local development or test server', () => {
@@ -300,6 +301,47 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect(changedType.json().fields).not.toHaveProperty('mileageKm');
   });
 
+  it('serves the brand dictionary and matching plain and illustrated types', async () => {
+    const brands = (await reader.inject('/api/v1/motorcycle-brands')).json().items;
+    expect(brands).toContain('Honda');
+    const plain = (await reader.inject('/api/v1/motorcycle-types')).json().items;
+    const illustrated = (await reader.inject('/api/v1/motorcycle-types/with-images')).json().items;
+    expect(plain.length).toBeGreaterThan(0);
+    expect(
+      illustrated.map(({ id, label }: { id: string; label: string }) => ({ id, label })),
+    ).toEqual(plain);
+    expect(illustrated.every((type: { imageUrl: string }) => Boolean(type.imageUrl))).toBe(true);
+  });
+
+  it('publishes a motorcycle with only its title, description, price and year', async () => {
+    const { url, draft } = await start();
+    const saved = await seller.inject({
+      method: 'POST',
+      url: url + '/messages',
+      payload: {
+        version: draft.version,
+        clientMessageId: randomUUID(),
+        fields: {
+          type: 'motorcycle',
+          title: 'Минимальное объявление',
+          description: 'Описание',
+          year: 2020,
+          price: 2500,
+        },
+      },
+    });
+    const result = await seller.inject({
+      method: 'POST',
+      url: url + '/publish',
+      payload: { version: saved.json().version },
+    });
+    expect(result.statusCode, result.body).toBe(200);
+    listingId = result.json().listingId;
+    expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject({
+      year: 2020,
+      price: 2500,
+    });
+  });
   it('protects photos throughout publication, owner edits and sale, including concurrent retries', async () => {
     const { url, draft } = await start();
     const answer = await seller.inject({
@@ -315,7 +357,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     let version = answer.json().version;
     const publish = () =>
       seller.inject({ method: 'POST', url: url + '/publish', payload: { version } });
-    expect((await publish()).statusCode).toBeGreaterThanOrEqual(400);
+
     const first = await reserve(url, version);
     expect((await upload(other, first.uploadUrl, photo)).statusCode).toBe(404);
     expect(
@@ -342,11 +384,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     const ordered = order.json();
     version = ordered.version;
     expect(ordered.media[0].id).toBe(second.mediaId);
-    const missingMileage = await publish();
-    expect(missingMileage.statusCode).toBe(400);
-    expect(missingMileage.json().fields).toContainEqual(
-      expect.objectContaining({ path: 'mileageKm' }),
-    );
     const mileage = await seller.inject({
       method: 'POST',
       url: url + '/messages',
@@ -365,6 +402,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     const listing = (await reader.inject('/api/v1/listings/' + listingId)).json();
     expect(listing).toMatchObject({
       title: fields.title,
+      motorcycle: fields.motorcycle,
       mileageKm: 0,
       price: fields.price,
       currency: fields.currency,

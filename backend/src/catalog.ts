@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma, type PrismaClient } from '@prisma/client';
 
+import { motorcycleSchema, registerMotorcycleCatalog } from './motorcycles.js';
 export const types = ['motorcycle', 'part', 'gear'] as const;
 export const categories = [
   'sport',
@@ -80,6 +81,7 @@ export const listingSchema = {
     brand: text,
     model: text,
     year,
+    motorcycle: motorcycleSchema,
     mileageKm: mileageKmSchema,
     city: text,
     imageUrl: text,
@@ -117,6 +119,7 @@ export const publicFields = {
   brand: true,
   model: true,
   year: true,
+  motorcycle: true,
   mileageKm: true,
   condition: true,
   category: true,
@@ -142,6 +145,7 @@ export function listingDto(row: ListingRow) {
     brand,
     model,
     year,
+    motorcycle,
     mileageKm,
     category,
     partId,
@@ -149,6 +153,7 @@ export function listingDto(row: ListingRow) {
   } = row;
   return {
     ...fields,
+    ...(motorcycle && { motorcycle }),
     price: row.price.toNumber(),
     imageUrls: row.imageUrls.length ? row.imageUrls : [row.imageUrl],
     createdAt: row.createdAt.toISOString(),
@@ -246,6 +251,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
 }
 
 export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
+  registerMotorcycleCatalog(app, db);
   app.addSchema(listingSchema);
   const listing = { $ref: 'Listing#' };
   const error = { $ref: 'ApiError#' };

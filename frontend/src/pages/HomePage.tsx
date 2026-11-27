@@ -8,10 +8,19 @@ import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
 import { GameTeaser } from '@/game';
 import { RequestError } from '@/components/ui/RequestError';
 import { useListings } from '@/hooks/useListings';
-import { mockImage } from '@/mocks/images';
+import { useApiGet } from '@/hooks/useApiGet';
+import { mockCategoryImage, mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function HomePage() {
+  const types = useApiGet('/api/v1/motorcycle-types/with-images');
+  const categories = [
+    ...(types.data?.items ?? []),
+    ...BIKE_CATEGORIES.filter((c) => c.id === 'gear' || c.id === 'parts').map((c) => ({
+      ...c,
+      imageUrl: mockCategoryImage(c.id),
+    })),
+  ];
   const { data, loading, error, retry } = useListings({ isPremium: true, limit: 3 });
 
   return (
@@ -85,8 +94,11 @@ export function HomePage() {
 
       <section className="mx-auto max-w-7xl px-4 pb-12">
         <h2 className="mb-6 text-2xl font-bold">Категории</h2>
+        {types.error && (
+          <RequestError message="Не удалось загрузить типы мотоциклов" retry={types.retry} />
+        )}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
-          {BIKE_CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <Link
               key={cat.id}
               to={
@@ -96,7 +108,7 @@ export function HomePage() {
               }
               className="gradient-border hover-glow group flex flex-col items-stretch gap-2.5 rounded-xl p-3 text-center transition sm:p-3.5"
             >
-              <CategoryThumb category={cat.id} />
+              <CategoryThumb imageUrl={cat.imageUrl} />
               <span className="text-xs font-medium">{cat.label}</span>
             </Link>
           ))}

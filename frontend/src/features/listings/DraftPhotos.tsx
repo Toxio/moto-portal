@@ -12,7 +12,15 @@ interface Props {
 }
 
 // Leave room below the Vercel Function request limit while accepting originals up to 8 MiB.
-async function uploadBody(file: File): Promise<Blob> {
+function isPhonePhoto(file: File) {
+  return /^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+async function uploadBody(original: File): Promise<Blob> {
+  const file = isPhonePhoto(original)
+    ? await (
+        await import('heic-to/csp')
+      ).heicTo({ blob: original, type: 'image/jpeg', quality: 0.9 })
+    : original;
   if (file.size <= 4 * 1024 * 1024) return file;
   const image = new Image();
   const url = URL.createObjectURL(file);
@@ -43,18 +51,21 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [removeId, setRemoveId] = useState<string | null>(null);
+  const maxMb = draft.fields.type === 'motorcycle' ? 5 : 8;
   const media = draft.media;
   const ids = media.map((m) => m.id);
-  const ready = media.length > 0 && media.every((m) => m.status === 'ready');
+  const ready =
+    (draft.fields.type === 'motorcycle' || media.length > 0) &&
+    media.every((m) => m.status === 'ready');
 
   function upload(file: File | undefined, pendingId?: string) {
     if (!file) return;
     if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      (!isPhonePhoto(file) && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) ||
       !file.size ||
-      file.size > 8 * 1024 * 1024
+      file.size > maxMb * 1024 * 1024
     ) {
-      setFileError('Выберите фотографию JPEG, PNG или WebP размером до 8 МБ.');
+      setFileError(`Выберите фотографию JPEG, PNG, WebP, HEIC или HEIF размером до ${maxMb} МБ.`);
       return;
     }
     setFileError('');
@@ -65,7 +76,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
         const body = await uploadBody(file).catch(() => null);
         if (!body) {
           setFileError(
-            'Не удалось подготовить фото. Выберите JPEG, PNG или WebP до 32 Мп и 12 000 пикселей по каждой стороне.',
+            'Не удалось подготовить фото. Выберите JPEG, PNG, WebP, HEIC или HEIF до 32 Мп и 12 000 пикселей по каждой стороне.',
           );
           return;
         }
@@ -110,114 +121,118 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
   return (
     <div className="space-y-4">
       <p className="text-muted text-sm">
-        До 8 фотографий в формате JPEG, PNG или WebP, до 8 МБ каждая. Первая станет обложкой.
+        До 8 фотографий в формате JPEG, PNG, WebP, HEIC или HEIF, до {maxMb} МБ каждая. Первое фото
+        станет обложкой. Меняйте порядок перетаскиванием или стрелками.
       </p>
-      {media.length > 0 && (
-        <ol className="space-y-2">
-          {media.map((photo, index) => (
-            <li key={photo.id} className="bg-secondary/50 rounded-lg border border-white/10 p-3">
-              <div className="flex items-center gap-3">
-                {photo.status === 'ready' ? (
-                  <img
-                    className="h-14 w-20 rounded object-cover"
-                    src={photo.thumbnailUrl}
-                    alt={'Фото ' + (index + 1)}
-                  />
-                ) : (
-                  <span className="text-muted text-sm">Фото не загружено</span>
-                )}
-                <span className="flex-1 text-sm font-medium">
-                  {index === 0 ? 'Обложка' : 'Фото ' + (index + 1)}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setRemoveId(photo.id)}
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {Array.from({ length: 8 }, (_, index) => {
+          const photo = media[index];
+          if (!photo || photo.status === 'pending')
+            return (
+              <li key={photo?.id ?? index} className="grid gap-1">
+                <label
+                  className={`focus-within:ring-accent hover:border-accent flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center text-sm focus-within:ring-2 ${index === media.length ? 'bg-accent/10 border-accent/60 font-semibold' : 'bg-secondary/40 border-white/20'}`}
                 >
-                  Убрать
-                </Button>
-              </div>
-              {photo.status === 'pending' && (
-                <label className="mt-3 grid gap-1 text-sm">
-                  Загрузить фото повторно
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-6 w-6 fill-none stroke-current"
+                  >
+                    <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                  {photo ? 'Повторить загрузку' : index === media.length ? 'Добавить фото' : null}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    aria-label={photo ? 'Повторить загрузку' : 'Добавить фото'}
+                    accept="image/jpeg,image/png,image/webp,.heic,.heif"
                     onChange={(e) => {
-                      upload(e.target.files?.[0], photo.id);
+                      upload(e.target.files?.[0], photo?.id);
                       e.target.value = '';
                     }}
                   />
                 </label>
-              )}
-              {media.length > 1 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {index > 0 && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => move(index, 0)}
-                    >
-                      Сделать обложкой
-                    </Button>
-                  )}
-                  {index > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => move(index, index - 1)}
-                    >
-                      Раньше
-                    </Button>
-                  )}
-                  {index < media.length - 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => move(index, index + 1)}
-                    >
-                      Позже
-                    </Button>
-                  )}
-                </div>
-              )}
-              {removeId === photo.id && (
-                <div className="mt-2 flex items-center gap-2 text-sm">
-                  Убрать это фото?
-                  <Button
+                {photo && (
+                  <button
                     type="button"
-                    size="sm"
                     onClick={() => reorder(ids.filter((id) => id !== photo.id))}
                   >
-                    Да
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setRemoveId(null)}>
-                    Отмена
-                  </Button>
-                </div>
-              )}
+                    Убрать
+                  </button>
+                )}
+              </li>
+            );
+          return (
+            <li
+              key={photo.id}
+              draggable
+              onDragStart={(e) => e.dataTransfer.setData('text/plain', photo.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = ids.indexOf(e.dataTransfer.getData('text/plain'));
+                if (from >= 0 && from !== index) move(from, index);
+              }}
+              className="bg-secondary/50 overflow-hidden rounded-xl border border-white/10"
+            >
+              <div className="relative">
+                <img
+                  src={photo.thumbnailUrl}
+                  alt={'Фото ' + (index + 1)}
+                  className="aspect-[4/3] w-full object-cover"
+                />
+                {index === 0 && (
+                  <span className="absolute bottom-1 left-1 rounded bg-black/80 px-2 text-xs">
+                    Обложка
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap justify-center gap-2 p-2 text-xs">
+                {index > 0 && (
+                  <button
+                    type="button"
+                    aria-label="Переместить раньше"
+                    onClick={() => move(index, index - 1)}
+                  >
+                    ←
+                  </button>
+                )}
+                {index < media.length - 1 && (
+                  <button
+                    type="button"
+                    aria-label="Переместить позже"
+                    onClick={() => move(index, index + 1)}
+                  >
+                    →
+                  </button>
+                )}
+                {index > 0 && (
+                  <button type="button" onClick={() => move(index, 0)}>
+                    На обложку
+                  </button>
+                )}
+                <button type="button" onClick={() => setRemoveId(photo.id)}>
+                  Убрать
+                </button>
+                {removeId === photo.id && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => reorder(ids.filter((id) => id !== photo.id))}
+                    >
+                      Да, убрать
+                    </button>
+                    <button type="button" onClick={() => setRemoveId(null)}>
+                      Отмена
+                    </button>
+                  </>
+                )}
+              </div>
             </li>
-          ))}
-        </ol>
-      )}
-      {media.length < 8 && (
-        <label className="grid gap-2 text-sm font-medium">
-          Добавить фотографию
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="text-muted file:bg-secondary rounded-lg border border-dashed border-white/20 p-3 text-sm file:mr-3 file:rounded file:border-none file:px-3 file:py-1 file:text-white"
-            onChange={(e) => {
-              upload(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
-      )}
+          );
+        })}
+      </ol>
       {uploading && (
         <p role="status" className="text-muted text-sm">
           Загружаем и обрабатываем фото…

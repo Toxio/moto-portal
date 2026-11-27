@@ -1,3 +1,4 @@
+import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -64,6 +65,7 @@ export function ListingDetailPage() {
             <p className="text-accent mb-4 text-3xl font-bold">
               {formatPrice(listing.price, listing.currency)}
             </p>
+            <MotorcycleSummary details={listing.motorcycle} />
             <p className="text-muted mb-6">{listing.description}</p>
 
             <div className="mb-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

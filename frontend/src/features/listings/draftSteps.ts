@@ -42,12 +42,12 @@ export function answerFor(step: Question, f: DraftFields, partName?: string): st
     case 'specifics':
       return f.type === 'part'
         ? partName || f.partId
-        : f.brand && f.model && f.year && f.mileageKm != null
+        : f.year
           ? [
               f.brand,
               f.model,
               f.year,
-              formatMileage(f.mileageKm),
+              f.mileageKm != null && formatMileage(f.mileageKm),
               BIKE_CATEGORIES.find((c) => c.id === f.category)?.label,
             ]
               .filter(Boolean)
@@ -56,7 +56,10 @@ export function answerFor(step: Question, f: DraftFields, partName?: string): st
     case 'description':
       return f.title && f.description ? f.title + ' — ' + f.description : undefined;
     case 'sale':
-      return f.price !== undefined && f.currency && f.city && f.condition
+      return f.price !== undefined &&
+        f.currency &&
+        (f.city || f.type === 'motorcycle') &&
+        f.condition
         ? [formatPrice(f.price, f.currency), CONDITIONS[f.condition], f.city].join(' · ')
         : undefined;
   }

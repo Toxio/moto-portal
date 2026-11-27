@@ -128,6 +128,124 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/motorcycle-brands': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: string[];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/motorcycle-types': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: {
+                id: string;
+                label: string;
+              }[];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/motorcycle-types/with-images': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Default Response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: {
+                id: string;
+                label: string;
+                imageUrl: string;
+              }[];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings': {
     parameters: {
       query?: never;
@@ -528,6 +646,44 @@ export interface components {
       brand?: string;
       model?: string;
       year?: number;
+      motorcycle?: {
+        /** @enum {string} */
+        deal?: 'Продажа' | 'Обмен';
+        /** @enum {string} */
+        transmission?: 'Механика' | 'Автомат';
+        /** @enum {string} */
+        customs?: 'Да' | 'Нет';
+        /** @enum {string} */
+        drive?: 'Кардан' | 'Ремень' | 'Цепь';
+        terms?: (
+          | 'Обычная продажа'
+          | 'Trade-in'
+          | 'Кредит'
+          | 'Возможна аренда'
+          | 'Лизинг'
+          | 'Возможен обмен'
+          | 'Рассрочка'
+        )[];
+        technical?: (
+          | 'На ходу'
+          | 'Сервисная книжка'
+          | 'Без аварий'
+          | 'Требует ремонта'
+          | 'Заводская краска'
+          | 'После ДТП'
+          | 'Гаражное хранение'
+          | 'Не на ходу'
+          | 'Первый владелец'
+        )[];
+        safety?: ('ABS' | 'Крашпеды' | 'Ветровое стекло')[];
+        comfort?: ('Бортовой компьютер' | 'Подогрев руля' | 'Запуск кнопкой' | 'GPS-навигация')[];
+        engine?: number;
+        negotiable?: boolean;
+        contact?: string;
+        phone?: string;
+        /** Format: email */
+        email?: string;
+      };
       mileageKm?: number;
       city: string;
       imageUrl: string;
@@ -570,6 +726,44 @@ export interface components {
     };
     /** DraftFields */
     'def-4': {
+      motorcycle?: {
+        /** @enum {string} */
+        deal?: 'Продажа' | 'Обмен';
+        /** @enum {string} */
+        transmission?: 'Механика' | 'Автомат';
+        /** @enum {string} */
+        customs?: 'Да' | 'Нет';
+        /** @enum {string} */
+        drive?: 'Кардан' | 'Ремень' | 'Цепь';
+        terms?: (
+          | 'Обычная продажа'
+          | 'Trade-in'
+          | 'Кредит'
+          | 'Возможна аренда'
+          | 'Лизинг'
+          | 'Возможен обмен'
+          | 'Рассрочка'
+        )[];
+        technical?: (
+          | 'На ходу'
+          | 'Сервисная книжка'
+          | 'Без аварий'
+          | 'Требует ремонта'
+          | 'Заводская краска'
+          | 'После ДТП'
+          | 'Гаражное хранение'
+          | 'Не на ходу'
+          | 'Первый владелец'
+        )[];
+        safety?: ('ABS' | 'Крашпеды' | 'Ветровое стекло')[];
+        comfort?: ('Бортовой компьютер' | 'Подогрев руля' | 'Запуск кнопкой' | 'GPS-навигация')[];
+        engine?: number;
+        negotiable?: boolean;
+        contact?: string;
+        phone?: string;
+        /** Format: email */
+        email?: string;
+      };
       /** @enum {string} */
       type?: 'motorcycle' | 'part' | 'gear';
       title?: string;
@@ -627,6 +821,44 @@ export interface components {
       brand?: string;
       model?: string;
       year?: number;
+      motorcycle?: {
+        /** @enum {string} */
+        deal?: 'Продажа' | 'Обмен';
+        /** @enum {string} */
+        transmission?: 'Механика' | 'Автомат';
+        /** @enum {string} */
+        customs?: 'Да' | 'Нет';
+        /** @enum {string} */
+        drive?: 'Кардан' | 'Ремень' | 'Цепь';
+        terms?: (
+          | 'Обычная продажа'
+          | 'Trade-in'
+          | 'Кредит'
+          | 'Возможна аренда'
+          | 'Лизинг'
+          | 'Возможен обмен'
+          | 'Рассрочка'
+        )[];
+        technical?: (
+          | 'На ходу'
+          | 'Сервисная книжка'
+          | 'Без аварий'
+          | 'Требует ремонта'
+          | 'Заводская краска'
+          | 'После ДТП'
+          | 'Гаражное хранение'
+          | 'Не на ходу'
+          | 'Первый владелец'
+        )[];
+        safety?: ('ABS' | 'Крашпеды' | 'Ветровое стекло')[];
+        comfort?: ('Бортовой компьютер' | 'Подогрев руля' | 'Запуск кнопкой' | 'GPS-навигация')[];
+        engine?: number;
+        negotiable?: boolean;
+        contact?: string;
+        phone?: string;
+        /** Format: email */
+        email?: string;
+      };
       mileageKm?: number;
       city: string;
       imageUrl: string;
@@ -1149,6 +1381,46 @@ export interface operations {
             brand?: string;
             model?: string;
             year?: number;
+            motorcycle?: {
+              /** @enum {string} */
+              deal?: 'Продажа' | 'Обмен';
+              /** @enum {string} */
+              transmission?: 'Механика' | 'Автомат';
+              /** @enum {string} */
+              customs?: 'Да' | 'Нет';
+              /** @enum {string} */
+              drive?: 'Кардан' | 'Ремень' | 'Цепь';
+              terms?: (
+                | 'Обычная продажа'
+                | 'Trade-in'
+                | 'Кредит'
+                | 'Возможна аренда'
+                | 'Лизинг'
+                | 'Возможен обмен'
+                | 'Рассрочка'
+              )[];
+              technical?: (
+                | 'На ходу'
+                | 'Сервисная книжка'
+                | 'Без аварий'
+                | 'Требует ремонта'
+                | 'Заводская краска'
+                | 'После ДТП'
+                | 'Гаражное хранение'
+                | 'Не на ходу'
+                | 'Первый владелец'
+              )[];
+              safety?: ('ABS' | 'Крашпеды' | 'Ветровое стекло')[];
+              comfort?: (
+                'Бортовой компьютер' | 'Подогрев руля' | 'Запуск кнопкой' | 'GPS-навигация'
+              )[];
+              engine?: number;
+              negotiable?: boolean;
+              contact?: string;
+              phone?: string;
+              /** Format: email */
+              email?: string;
+            };
             mileageKm?: number;
             city: string;
             imageUrl: string;
@@ -1767,6 +2039,46 @@ export interface operations {
           /** @enum {string} */
           status?: 'sold' | 'archived';
           fields?: {
+            motorcycle?: {
+              /** @enum {string} */
+              deal?: 'Продажа' | 'Обмен';
+              /** @enum {string} */
+              transmission?: 'Механика' | 'Автомат';
+              /** @enum {string} */
+              customs?: 'Да' | 'Нет';
+              /** @enum {string} */
+              drive?: 'Кардан' | 'Ремень' | 'Цепь';
+              terms?: (
+                | 'Обычная продажа'
+                | 'Trade-in'
+                | 'Кредит'
+                | 'Возможна аренда'
+                | 'Лизинг'
+                | 'Возможен обмен'
+                | 'Рассрочка'
+              )[];
+              technical?: (
+                | 'На ходу'
+                | 'Сервисная книжка'
+                | 'Без аварий'
+                | 'Требует ремонта'
+                | 'Заводская краска'
+                | 'После ДТП'
+                | 'Гаражное хранение'
+                | 'Не на ходу'
+                | 'Первый владелец'
+              )[];
+              safety?: ('ABS' | 'Крашпеды' | 'Ветровое стекло')[];
+              comfort?: (
+                'Бортовой компьютер' | 'Подогрев руля' | 'Запуск кнопкой' | 'GPS-навигация'
+              )[];
+              engine?: number;
+              negotiable?: boolean;
+              contact?: string;
+              phone?: string;
+              /** Format: email */
+              email?: string;
+            };
             title?: string;
             description?: string;
             price?: number;

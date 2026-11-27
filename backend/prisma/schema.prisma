@@ -151,7 +151,12 @@ enum ListingStatus {
   archived
 }
 
+model MotorcycleBrand {
+ name String @id
+}
+
 model Listing {
+ motorcycle Json?
   id          String           @id @default(cuid())
   ownerId     String
   owner       User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)

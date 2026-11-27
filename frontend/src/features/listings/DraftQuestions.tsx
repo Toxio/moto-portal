@@ -1,10 +1,11 @@
+import { readDetails } from './motorcycleFields';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
 import { useBikeParts } from '@/hooks/useListings';
-import { BIKE_CATEGORIES } from '@/lib/types';
+import { MotorcycleSelectors, MotorcycleDetails } from './MotorcycleDetails';
 import {
   TYPES,
   conditionOptions,
@@ -103,6 +104,7 @@ export function DraftQuestionForm({
     const form = new FormData(event.currentTarget);
     const patch: Record<string, string | number | null> = {};
     for (const [key, value] of form) {
+      if (key.startsWith('moto.') || key.startsWith('group.')) continue;
       if (typeof value !== 'string') continue;
       const clean = value.trim();
       if (!clean) {
@@ -119,7 +121,11 @@ export function DraftQuestionForm({
       }
       patch[key] = ['year', 'price', 'mileageKm'].includes(key) ? Number(clean) : clean;
     }
-    onAnswer(patch);
+    onAnswer(
+      form.has('group.deal') || form.has('group.drive')
+        ? { ...patch, motorcycle: readDetails(form, fields.motorcycle) }
+        : patch,
+    );
   }
 
   if (step === 'type')
@@ -140,19 +146,18 @@ export function DraftQuestionForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {fields.type === 'motorcycle' && <p className="text-muted text-sm">* Обязательные поля</p>}
       {(step === 'specifics' || (step === 'edit' && fields.type !== 'gear')) &&
         (fields.type === 'part' ? (
           <PartField partId={fields.partId} />
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field name="Марка">
-                <Input name="brand" required maxLength={120} defaultValue={fields.brand} />
-              </Field>
+              <MotorcycleSelectors fields={fields} />
               <Field name="Модель">
-                <Input name="model" required maxLength={120} defaultValue={fields.model} />
+                <Input name="model" maxLength={120} defaultValue={fields.model} />
               </Field>
-              <Field name="Год выпуска">
+              <Field name="Год выпуска *">
                 <Input
                   name="year"
                   type="number"
@@ -169,31 +174,20 @@ export function DraftQuestionForm({
                   min={0}
                   max={9999999}
                   step={1}
-                  required={step !== 'edit' || fields.mileageKm != null}
+
                   defaultValue={fields.mileageKm ?? ''}
                 />
               </Field>
-              <Field name="Категория">
-                <Select
-                  name="category"
-                  defaultValue={fields.category ?? ''}
-                  options={[
-                    { value: '', label: 'Без категории' },
-                    ...BIKE_CATEGORIES.filter((c) => !['gear', 'parts'].includes(c.id)).map(
-                      (c) => ({ value: c.id, label: c.label }),
-                    ),
-                  ]}
-                />
-              </Field>
             </div>
+            <MotorcycleDetails fields={fields} section="specifics" />
           </>
         ))}
       {(step === 'description' || step === 'edit') && (
         <>
-          <Field name="Название">
+          <Field name="Название *">
             <Input name="title" required maxLength={160} defaultValue={fields.title} />
           </Field>
-          <Field name="Описание">
+          <Field name="Описание *">
             <textarea
               className="bg-secondary/50 focus:border-accent w-full rounded-lg border border-white/10 px-4 py-2.5 outline-none"
               name="description"
@@ -207,7 +201,7 @@ export function DraftQuestionForm({
       )}
       {(step === 'sale' || step === 'edit') && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field name="Цена">
+          <Field name="Цена *">
             <Input
               name="price"
               type="number"
@@ -233,9 +227,17 @@ export function DraftQuestionForm({
             />
           </Field>
           <Field name="Город">
-            <Input name="city" required maxLength={120} defaultValue={fields.city} />
+            <Input
+              name="city"
+              required={fields.type !== 'motorcycle'}
+              maxLength={120}
+              defaultValue={fields.city}
+            />
           </Field>
         </div>
+      )}
+      {fields.type === 'motorcycle' && (step === 'sale' || step === 'edit') && (
+        <MotorcycleDetails fields={fields} section="sale" />
       )}
       <Button type="submit">{submitLabel}</Button>
     </form>
