@@ -1,14 +1,17 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/features/auth/AuthContext';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { RequestError } from '@/components/ui/RequestError';
 import { useListing } from '@/hooks/useListings';
-import { formatDate, formatPrice } from '@/lib/utils';
+import { formatDate, formatMileage, formatPrice } from '@/lib/utils';
 
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { listing, loading } = useListing(id!);
+  const { user } = useAuth();
+  const { data: listing, loading, notFound, error, retry } = useListing(id!);
 
   if (loading) {
     return (
@@ -22,7 +25,11 @@ export function ListingDetailPage() {
   if (!listing) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 text-center">
-        <p className="text-muted">Объявление не найдено</p>
+        {error && !notFound ? (
+          <RequestError message="Не удалось загрузить объявление." retry={retry} />
+        ) : (
+          <p className="text-muted">Объявление не найдено</p>
+        )}
         <Link to="/listings" className="text-accent mt-4 inline-block">
           ← Назад
         </Link>
@@ -42,10 +49,10 @@ export function ListingDetailPage() {
         </Link>
 
         <div className="glass-panel overflow-hidden rounded-xl">
-          <img
-            src={listing.imageUrl}
-            alt={listing.title}
-            className="aspect-video w-full object-cover"
+          <ListingGallery
+            key={listing.id}
+            title={listing.title}
+            urls={listing.imageUrls?.length ? listing.imageUrls : [listing.imageUrl]}
           />
           <div className="p-6">
             <div className="mb-2 flex flex-wrap gap-2">
@@ -78,6 +85,12 @@ export function ListingDetailPage() {
                   <p className="font-medium">{listing.year}</p>
                 </div>
               )}
+              {listing.type === 'motorcycle' && listing.mileageKm != null && (
+                <div>
+                  <span className="text-muted">Пробег</span>
+                  <p className="font-medium">{formatMileage(listing.mileageKm)}</p>
+                </div>
+              )}
               <div>
                 <span className="text-muted">Город</span>
                 <p className="font-medium">{listing.city}</p>
@@ -85,10 +98,49 @@ export function ListingDetailPage() {
             </div>
 
             <p className="text-muted mb-6 text-xs">Опубликовано: {formatDate(listing.createdAt)}</p>
-            <Button>Написать продавцу (mock)</Button>
+            {user?.id === listing.sellerId ? (
+              <Link className="text-accent text-sm hover:underline" to="/profile#messages">
+                Переписки с покупателями
+              </Link>
+            ) : (
+              <Link
+                className="bg-accent hover:bg-accent-hover inline-flex rounded-lg px-4 py-2 font-medium text-white"
+                to={'/listings/' + encodeURIComponent(listing.id) + '/contact'}
+              >
+                Написать продавцу
+              </Link>
+            )}
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+function ListingGallery({ title, urls }: { title: string; urls: string[] }) {
+  const [index, setIndex] = useState(0);
+  return (
+    <>
+      <img src={urls[index] ?? urls[0]} alt={title} className="aspect-video w-full object-cover" />
+      {urls.length > 1 && (
+        <div className="flex flex-wrap gap-2 p-3" aria-label="Фотографии объявления">
+          {urls.map((url, i) => (
+            <button
+              key={url}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-label={'Показать фото ' + (i + 1)}
+              aria-pressed={i === index}
+              className={
+                'overflow-hidden rounded border-2 ' +
+                (i === index ? 'border-accent' : 'border-transparent')
+              }
+            >
+              <img src={url} alt="" loading="lazy" className="h-12 w-16 object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
 }

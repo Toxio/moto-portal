@@ -1,0 +1,383 @@
+import { randomUUID } from 'node:crypto';
+import {
+  ListingCondition,
+  ListingSource,
+  ListingStatus,
+  Prisma,
+  type Listing,
+  type PrismaClient,
+} from '@prisma/client';
+import {
+  ForbiddenError,
+  ValidationError,
+  flat,
+  type ActionContext,
+  type ActionRequest,
+} from 'adminjs';
+import { bikeIcons } from '../auth/profile.js';
+import { categories, currencies, types } from '../catalog.js';
+import { cleanAnswer, listingFromDraft } from '../drafts/data.js';
+import { draftFieldsSchema } from '../drafts/schema.js';
+import { recordStaffAction } from './audit.js';
+
+export const editable = {
+  Listing: [
+    'title',
+    'description',
+    'type',
+    'category',
+    'partId',
+    'brand',
+    'model',
+    'year',
+    'mileageKm',
+    'price',
+    'currency',
+    'condition',
+    'city',
+    'status',
+    'isPremium',
+    'source',
+    'imageUrls',
+  ],
+  User: ['nickname', 'email', 'city', 'bikeIcon', 'role'],
+  BikePart: ['name', 'description'],
+};
+export type ResourceId = keyof typeof editable;
+type Fields = Record<string, unknown>;
+const limits = draftFieldsSchema.properties;
+
+function invalid(key: string, message: string): never {
+  throw new ValidationError({ [key]: { message } });
+}
+
+function text(fields: Fields, key: string, max: number, allowEmpty = false) {
+  const value = fields[key];
+  if (typeof value !== 'string' || value.trim().length > max || (!allowEmpty && !value.trim()))
+    invalid(key, 'Введите текст длиной до ' + max + ' символов.');
+  return value.trim();
+}
+
+function option<T extends string>(fields: Fields, key: string, choices: readonly T[]): T {
+  const value = choices.find((choice) => choice === fields[key]);
+  if (!value) invalid(key, 'Выберите значение из списка.');
+  return value;
+}
+
+function number(
+  fields: Fields,
+  key: string,
+  range: { minimum: number; maximum: number; type: string },
+) {
+  const raw = fields[key];
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !/^\d+(?:\.\d+)?$/.test(raw)))
+    invalid(key, 'Введите число.');
+  const value = Number(raw);
+  if (
+    !Number.isFinite(value) ||
+    value < range.minimum ||
+    value > range.maximum ||
+    (range.type === 'integer' && !Number.isInteger(value))
+  )
+    invalid(key, 'Введите число в допустимом диапазоне.');
+  return value;
+}
+
+function photoUrls(value: unknown) {
+  if (!Array.isArray(value) || !value.length || value.length > 8)
+    invalid('imageUrls', 'Укажите от 1 до 8 фотографий.');
+  return Array.from(value, (item: unknown) => {
+    const src = typeof item === 'string' ? item.trim() : '';
+    const url = URL.parse(src, 'https://la-moto.invalid');
+    const local =
+      src.startsWith('/') &&
+      !src.startsWith('//') &&
+      url?.origin === 'https://la-moto.invalid' &&
+      (/^\/api\/v1\/media\/[\da-f-]{36}$/i.test(url.pathname) ||
+        /\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname));
+    const remote =
+      /^https:\/\//i.test(src) && url?.protocol === 'https:' && !url.username && !url.password;
+    if (src.length > 2048 || src.includes('\\') || (!local && !remote))
+      invalid('imageUrls', 'Укажите HTTPS-ссылку или локальный путь к фотографии.');
+    return src;
+  });
+}
+
+function userChanges(fields: Fields, self: boolean) {
+  const data: Prisma.UserUpdateInput = {};
+  if ('nickname' in fields) data.nickname = text(fields, 'nickname', 160);
+  if ('city' in fields) data.city = text(fields, 'city', 120, true);
+  if ('bikeIcon' in fields) data.bikeIcon = option(fields, 'bikeIcon', bikeIcons);
+  if ('email' in fields) {
+    const email = fields.email === null ? '' : text(fields, 'email', 254, true);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      invalid('email', 'Введите адрес электронной почты.');
+    data.email = email || null;
+  }
+  if ('role' in fields) {
+    data.role = option(fields, 'role', ['user', 'admin'] as const);
+    if (self && data.role !== 'admin')
+      invalid('role', 'Собственному аккаунту нужно оставить роль администратора.');
+  }
+  return data;
+}
+
+function stale(): never {
+  throw new ValidationError(
+    {},
+    { message: 'Объявление изменилось. Обновите страницу и повторите правку.' },
+  );
+}
+
+function listingFields(fields: Fields) {
+  const data: Partial<Omit<Listing, 'price'> & { price: number }> = {};
+  for (const key of ['title', 'description', 'city'] as const)
+    if (key in fields) data[key] = text(fields, key, limits[key].maxLength);
+  for (const key of ['brand', 'model', 'partId'] as const)
+    if (key in fields)
+      data[key] =
+        fields[key] === null || fields[key] === ''
+          ? null
+          : text(fields, key, limits[key].maxLength);
+  for (const key of ['year', 'mileageKm'] as const)
+    if (key in fields)
+      data[key] =
+        fields[key] === null || fields[key] === '' ? null : number(fields, key, limits[key]);
+  if ('price' in fields) data.price = number(fields, 'price', limits.price);
+  if (typeof data.price === 'number' || typeof data.year === 'number') {
+    cleanAnswer(
+      {
+        price: typeof data.price === 'number' ? data.price : undefined,
+        year: typeof data.year === 'number' ? data.year : undefined,
+      },
+      invalid,
+    );
+  }
+  if ('currency' in fields) data.currency = option(fields, 'currency', currencies);
+  if ('type' in fields) data.type = option(fields, 'type', types);
+  if ('condition' in fields)
+    data.condition = option(fields, 'condition', Object.values(ListingCondition));
+  if ('category' in fields)
+    data.category =
+      fields.category === null || fields.category === ''
+        ? null
+        : option(fields, 'category', categories);
+  if ('status' in fields) data.status = option(fields, 'status', Object.values(ListingStatus));
+  if ('source' in fields) data.source = option(fields, 'source', Object.values(ListingSource));
+  if ('isPremium' in fields) {
+    if (typeof fields.isPremium !== 'boolean') invalid('isPremium', 'Укажите признак премиум.');
+    data.isPremium = fields.isPremium;
+  }
+  if ('imageUrls' in fields) {
+    const images = photoUrls(fields.imageUrls);
+    data.imageUrls = images;
+    data.imageUrl = images[0];
+  }
+
+  return data;
+}
+
+async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fields) {
+  const row = await tx.listing.findUniqueOrThrow({ where: { id } });
+  if (
+    'revision' in fields &&
+    number(fields, 'revision', { type: 'integer', minimum: 0, maximum: 2147483647 }) !==
+      row.revision
+  )
+    stale();
+  const data = listingFields(fields);
+  const type = data.type ?? row.type;
+  if (type === 'motorcycle') {
+    const category = data.category === undefined ? row.category : data.category;
+    if (category === 'gear' || category === 'parts') {
+      if (row.type === type || (data.category && data.category !== row.category))
+        invalid('category', 'Выберите категорию мотоцикла.');
+      data.category = null;
+    }
+    for (const key of ['brand', 'model', 'year', 'mileageKm'] as const) {
+      // Old imported motorcycles can have unknown values. New motorcycles and
+      // previously filled characteristics follow the catalogue's publication rules.
+      if (
+        (row.type !== type || row[key] !== null) &&
+        (data[key] === undefined ? row[key] : data[key]) == null
+      )
+        invalid(key, 'Заполните поле для мотоцикла.');
+    }
+    if (row.type !== type) {
+      data.partId = null;
+    } else if (data.partId) invalid('partId', 'Поле доступно для запчастей.');
+  } else {
+    if (row.type !== type) {
+      data.brand = data.model = data.year = data.mileageKm = null;
+      if (type === 'gear') data.partId = null;
+    } else {
+      for (const key of ['year', 'mileageKm'] as const)
+        if (data[key] != null && data[key] !== row[key])
+          invalid(key, 'Поле доступно для мотоциклов.');
+      if (type !== 'part' && data.partId) invalid('partId', 'Поле доступно для запчастей.');
+    }
+    data.category = type === 'gear' ? 'gear' : 'parts';
+  }
+  if (type === 'part') {
+    if (row.type !== type && !data.partId) invalid('partId', 'Выберите деталь из справочника.');
+    if (
+      typeof data.partId === 'string' &&
+      !(await tx.bikePart.findUnique({ where: { id: data.partId }, select: { id: true } }))
+    )
+      invalid('partId', 'Выберите деталь из справочника.');
+    if (row.partId && data.partId === null) invalid('partId', 'Выберите деталь из справочника.');
+  }
+  const [updated] = await tx.listing.updateManyAndReturn({
+    where: { id, revision: row.revision },
+    data: { ...data, revision: { increment: 1 } },
+  });
+  return updated ?? stale();
+}
+
+const readRecord = (db: PrismaClient, id: string, resource: ResourceId) => {
+  const where = { id };
+  if (resource === 'Listing') return db.listing.findUniqueOrThrow({ where });
+  if (resource === 'User') return db.user.findUniqueOrThrow({ where });
+  return db.bikePart.findUniqueOrThrow({ where });
+};
+
+function formFields(resource: ResourceId, row: Fields) {
+  const fields: Fields = { id: row.id };
+  for (const key of editable[resource]) fields[key] = row[key];
+  if (resource === 'Listing') {
+    fields.revision = row.revision;
+    fields.price = String(row.price);
+    if (Array.isArray(row.imageUrls) && !row.imageUrls.length) fields.imageUrls = [row.imageUrl];
+  }
+  return fields;
+}
+
+async function createListing(tx: Prisma.TransactionClient, actorId: string, fields: Fields) {
+  const data = listingFields(fields);
+  const images = data.imageUrls ?? invalid('imageUrls', 'Добавьте хотя бы одну фотографию.');
+  if (data.type === 'motorcycle' && (data.category === 'gear' || data.category === 'parts'))
+    invalid('category', 'Выберите категорию мотоцикла.');
+  const publication = listingFromDraft(
+    {
+      ...data,
+      brand: data.brand ?? undefined,
+      model: data.model ?? undefined,
+      year: data.year ?? undefined,
+      partId: data.partId ?? undefined,
+      condition: data.condition === 'for_parts' ? 'for-parts' : data.condition,
+    },
+    actorId,
+    images,
+    invalid,
+  );
+  if (
+    publication.partId &&
+    !(await tx.bikePart.findUnique({ where: { id: publication.partId }, select: { id: true } }))
+  )
+    invalid('partId', 'Выберите деталь из справочника.');
+  return tx.listing.create({
+    data: {
+      ...publication,
+      source: data.source,
+      status: data.status,
+      isPremium: data.isPremium,
+    },
+  });
+}
+
+export function newRecord(db: PrismaClient, resource: 'Listing' | 'BikePart') {
+  return async (request: ActionRequest, _response: unknown, context: ActionContext) => {
+    const actorId = context.currentAdmin?.id;
+    if (!actorId) throw new ForbiddenError('forbiddenError');
+    const payload = request.payload ?? {};
+    context.record = context.resource.build(payload);
+    if (request.method === 'get') return { record: context.record.toJSON(context.currentAdmin) };
+    if (request.method !== 'post') throw new ForbiddenError('forbiddenError');
+    if (
+      Object.keys(payload).some(
+        (key) =>
+          !editable[resource].includes(key) &&
+          !(resource === 'Listing' && /^imageUrls\.[0-7]$/.test(key)),
+      )
+    )
+      throw new ValidationError({}, { message: 'В форме есть недопустимые поля.' });
+
+    const fields = flat.unflatten<Fields, Fields>(payload);
+    const row = await db.$transaction(async (tx) => {
+      const saved =
+        resource === 'Listing'
+          ? await createListing(tx, actorId, fields)
+          : await tx.bikePart.create({
+              data: {
+                id: randomUUID(),
+                name: text(fields, 'name', 160),
+                description: text(fields, 'description', 4000),
+              },
+            });
+      await recordStaffAction(tx, { actorId, recordId: saved.id, resource, action: 'new' });
+      return saved;
+    });
+    return {
+      record: context.resource.build(formFields(resource, row)).toJSON(context.currentAdmin),
+      redirectUrl: context.h.resourceUrl({ resourceId: resource }),
+      notice: { message: 'successfullyCreated', type: 'success' as const },
+    };
+  };
+}
+
+export function editRecord(db: PrismaClient, resource: ResourceId) {
+  return async (request: ActionRequest, _response: unknown, context: ActionContext) => {
+    const actorId = context.currentAdmin?.id;
+    const recordId = context.record?.id();
+    if (!actorId || !recordId) throw new ForbiddenError('forbiddenError');
+    const json = (row: Fields) =>
+      context.resource.build(formFields(resource, row)).toJSON(context.currentAdmin);
+    const event = { actorId, recordId, resource };
+    if (request.method === 'get') {
+      const row = await readRecord(db, recordId, resource);
+      await recordStaffAction(db, { ...event, action: 'show' });
+      return { record: json(row) };
+    }
+    if (request.method !== 'post') throw new ForbiddenError('forbiddenError');
+    const { id, ...payload } = request.payload ?? {};
+    const allowed = editable[resource];
+    if (
+      (id !== undefined && id !== recordId) ||
+      !Object.keys(payload).some((key) => key !== 'revision') ||
+      Object.keys(payload).some(
+        (key) =>
+          !allowed.includes(key) &&
+          !(resource === 'Listing' && (key === 'revision' || /^imageUrls\.[0-7]$/.test(key))),
+      )
+    )
+      throw new ValidationError({}, { message: 'В форме есть недопустимые поля.' });
+    // AdminJS merges validation responses into the open form. Retain the attempted values
+    // and the version the administrator opened so the same form can be corrected.
+    context.record = context.resource.build({ id: recordId, ...payload });
+    const fields = flat.unflatten<Fields, Fields>(payload);
+    const row = await db.$transaction(async (tx) => {
+      let saved;
+      if (resource === 'Listing') saved = await saveListing(tx, recordId, fields);
+      else if (resource === 'User')
+        saved = await tx.user.update({
+          where: { id: recordId },
+          data: userChanges(fields, actorId === recordId),
+        });
+      else
+        saved = await tx.bikePart.update({
+          where: { id: recordId },
+          data: {
+            name: 'name' in fields ? text(fields, 'name', 160) : undefined,
+            description: 'description' in fields ? text(fields, 'description', 4000) : undefined,
+          },
+        });
+      await recordStaffAction(tx, { ...event, action: 'edit' });
+      return saved;
+    });
+    return {
+      record: json(row),
+      redirectUrl: context.h.resourceUrl({ resourceId: resource }),
+      notice: { message: 'successfullyUpdated', type: 'success' as const },
+    };
+  };
+}

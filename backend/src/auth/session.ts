@@ -1,0 +1,159 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { PrismaClient, User } from '@prisma/client';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { isLoopback } from '../config.js';
+import { DraftError } from '../drafts/access.js';
+
+import type { Provider } from './oauth-providers.js';
+
+export type LoginProvider = Provider | 'dev';
+declare module 'fastify' {
+  interface FastifyInstance {
+    localLoginEnabled: boolean;
+  }
+}
+
+export function devLoginAvailable(request: FastifyRequest) {
+  return request.server.localLoginEnabled && isLoopback(request.hostname);
+}
+
+const lifetime = 30 * 24 * 60 * 60;
+
+function digest(value: string) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function legacyToken(request: FastifyRequest) {
+  return request.headers.cookie?.match(/(?:^|;\s*)la_moto_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+}
+
+function accountToken(request: FastifyRequest) {
+  return request.headers.cookie?.match(/(?:^|;\s*)la_moto_account=([a-f0-9]{64})(?:;|$)/)?.[1];
+}
+
+function setCookie(request: FastifyRequest, reply: FastifyReply, token: string, seconds: number) {
+  const secure = process.env.NODE_ENV === 'production' || request.protocol === 'https';
+  const attributes = '; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : '');
+  reply.header(
+    'set-cookie',
+    'la_moto_account=' + token + '; Path=/; Max-Age=' + seconds + attributes,
+  );
+  if (legacyToken(request))
+    reply.header('set-cookie', 'la_moto_session=; Path=/api/v1; Max-Age=0' + attributes);
+}
+
+function csrfToken(token: string) {
+  // Independent of the cookie digest kept in the database; the browser receives only this proof.
+  return digest('csrf:' + token);
+}
+
+function meResponse(user: User, provider: string, csrf: string) {
+  const { id, nickname, email, city, bikeIcon, role } = user;
+  return { user: { id, nickname, email, city, bikeIcon, role, provider }, csrfToken: csrf };
+}
+
+export async function getSession(db: PrismaClient, request: FastifyRequest) {
+  const token = accountToken(request) ?? legacyToken(request);
+  if (!token) return null;
+  const row = await db.session.findFirst({
+    where: {
+      id: digest(token),
+      expiresAt: { gt: new Date() },
+      ...(devLoginAvailable(request) ? {} : { provider: { not: 'dev' } }),
+    },
+    include: { user: true },
+  });
+  return row ? { ...row, csrfToken: csrfToken(token) } : null;
+}
+
+export async function requireSession(db: PrismaClient, request: FastifyRequest) {
+  const session = await getSession(db, request);
+  if (!session) throw new DraftError(401, 'AUTHENTICATION_REQUIRED', 'Войдите в аккаунт.');
+  if (
+    !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
+    !hasCsrfProof(request, session.csrfToken)
+  )
+    throw new DraftError(403, 'CSRF_INVALID', 'Обновите страницу и повторите действие.');
+  return session;
+}
+
+export function hasCsrfProof(request: FastifyRequest, expected: string) {
+  const token = request.headers['x-csrf-token'];
+  return (
+    typeof token === 'string' &&
+    /^[a-f0-9]{64}$/.test(token) &&
+    timingSafeEqual(Buffer.from(token), Buffer.from(expected))
+  );
+}
+
+export async function issueSession(
+  db: PrismaClient,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  userId: string,
+  provider: LoginProvider,
+) {
+  const priorSessions = [accountToken(request), legacyToken(request)].flatMap((value) =>
+    value ? [digest(value)] : [],
+  );
+  const token = randomBytes(32).toString('hex');
+  const user = await db.$transaction(async (tx) => {
+    await tx.session.deleteMany({
+      where: {
+        OR: [{ expiresAt: { lte: new Date() } }, { id: { in: priorSessions } }],
+      },
+    });
+    const { user } = await tx.session.create({
+      data: {
+        id: digest(token),
+        userId,
+        provider,
+        expiresAt: new Date(Date.now() + lifetime * 1000),
+      },
+      include: { user: true },
+    });
+    return user;
+  });
+  setCookie(request, reply, token, lifetime);
+  return meResponse(user, provider, csrfToken(token));
+}
+
+export async function logout(db: PrismaClient, request: FastifyRequest, reply: FastifyReply) {
+  const session = await requireSession(db, request);
+  const legacy = legacyToken(request);
+  await db.session.deleteMany({
+    where: { id: { in: legacy ? [session.id, digest(legacy)] : [session.id] } },
+  });
+  setCookie(request, reply, '', 0);
+  return reply.code(204).send();
+}
+
+export async function currentUser(db: PrismaClient, request: FastifyRequest, reply: FastifyReply) {
+  const session = await getSession(db, request);
+  const previous = legacyToken(request);
+  if (session && previous && !accountToken(request)) {
+    // Existing portal cookies only reach /api/v1. Preserve the original database expiry.
+    setCookie(
+      request,
+      reply,
+      previous,
+      Math.max(0, Math.ceil((session.expiresAt.getTime() - Date.now()) / 1000)),
+    );
+  }
+  return session
+    ? meResponse(session.user, session.provider, session.csrfToken)
+    : { user: null, csrfToken: null };
+}
+
+export async function updateProfile(
+  db: PrismaClient,
+  request: FastifyRequest,
+  fields: { city?: string; bikeIcon?: string },
+) {
+  const session = await requireSession(db, request);
+  const user = await db.user.update({
+    where: { id: session.userId },
+    data: { city: fields.city?.trim(), bikeIcon: fields.bikeIcon },
+  });
+  return meResponse(user, session.provider, session.csrfToken);
+}

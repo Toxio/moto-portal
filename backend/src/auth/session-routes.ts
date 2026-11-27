@@ -1,0 +1,127 @@
+import { UserRole, type PrismaClient } from '@prisma/client';
+import type { FastifyInstance } from 'fastify';
+import { providers } from './oauth-providers.js';
+import { bikeIcons } from './profile.js';
+import { DraftError } from '../drafts/access.js';
+import { currentUser, devLoginAvailable, issueSession, logout, updateProfile } from './session.js';
+
+const localAccounts = {
+  'dev-a': { nickname: 'Райдер A', role: 'user' },
+  'dev-b': { nickname: 'Райдер B', role: 'user' },
+  'dev-admin': { nickname: 'Администратор', role: 'admin' },
+} as const;
+
+const text = { type: 'string' };
+const icon = { type: 'string', enum: bikeIcons };
+const profileSchema = {
+  $id: 'SessionProfile',
+  type: 'object',
+  required: ['user', 'csrfToken'],
+  properties: {
+    user: {
+      type: 'object',
+      nullable: true,
+      required: ['id', 'nickname', 'email', 'city', 'bikeIcon', 'role', 'provider'],
+      properties: {
+        id: text,
+        nickname: text,
+        email: { type: 'string', nullable: true },
+        city: text,
+        bikeIcon: icon,
+        role: { type: 'string', enum: Object.values(UserRole) },
+        provider: { type: 'string', enum: [...providers, 'dev'] },
+      },
+    },
+    csrfToken: { type: 'string', nullable: true },
+  },
+};
+const error = { $ref: 'ApiError#' };
+const profile = { $ref: 'SessionProfile#' };
+
+export function registerSessionRoutes(
+  app: FastifyInstance,
+  db: PrismaClient,
+  options: { devLogin: boolean; providers: string[] },
+) {
+  app.addSchema(profileSchema);
+  app.decorate('localLoginEnabled', options.devLogin && process.env.NODE_ENV !== 'production');
+
+  app.get(
+    '/api/v1/auth/providers',
+    {
+      schema: {
+        operationId: 'authProviders',
+        response: {
+          200: {
+            type: 'object',
+            required: ['providers', 'devLogin'],
+            properties: {
+              providers: { type: 'array', items: { type: 'string', enum: providers } },
+              devLogin: { type: 'boolean' },
+            },
+          },
+        },
+      },
+    },
+    async (req) => ({ providers: options.providers, devLogin: devLoginAvailable(req) }),
+  );
+
+  app.get(
+    '/api/v1/me',
+    { schema: { operationId: 'getMe', response: { 200: profile } } },
+    (req, reply) => currentUser(db, req, reply),
+  );
+  app.patch<{ Body: { city?: string; bikeIcon?: string } }>(
+    '/api/v1/me',
+    {
+      schema: {
+        operationId: 'updateMe',
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          minProperties: 1,
+          propertyNames: { enum: ['city', 'bikeIcon'] },
+          properties: { city: { type: 'string', maxLength: 120 }, bikeIcon: icon },
+        },
+        response: { 200: profile, 400: error, 401: error, 403: error },
+      },
+    },
+    (req) => updateProfile(db, req, req.body),
+  );
+
+  app.post<{ Body: { persona: keyof typeof localAccounts } }>(
+    '/api/v1/auth/dev',
+    {
+      schema: {
+        operationId: 'devLogin',
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['persona'],
+          properties: { persona: { type: 'string', enum: Object.keys(localAccounts) } },
+        },
+        response: { 200: profile, 400: error, 403: error, 404: error },
+      },
+    },
+    async (req, reply) => {
+      if (!devLoginAvailable(req)) throw new DraftError(404, 'NOT_FOUND', 'Route not found');
+      const id = req.body.persona;
+      await db.user.upsert({
+        where: { id },
+        create: { id, ...localAccounts[id] },
+        update: {},
+      });
+      return issueSession(db, req, reply, id, 'dev');
+    },
+  );
+  app.post(
+    '/api/v1/auth/logout',
+    {
+      schema: {
+        operationId: 'logout',
+        response: { 204: { type: 'null' }, 401: error, 403: error },
+      },
+    },
+    (req, reply) => logout(db, req, reply),
+  );
+}

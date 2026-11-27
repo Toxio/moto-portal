@@ -13,7 +13,6 @@ interface BikersMapProps {
   showControls?: boolean;
   defaultRegion?: string;
   onlineOnly?: boolean;
-  onMessage?: (nickname: string) => void;
 }
 
 export function BikersMap({
@@ -21,7 +20,6 @@ export function BikersMap({
   showControls = true,
   defaultRegion = 'Киев и область',
   onlineOnly = false,
-  onMessage,
 }: BikersMapProps) {
   const { bikers, loading } = useMapBikers();
   const [onlineMode, setOnlineMode] = useState(true);
@@ -88,14 +86,6 @@ export function BikersMap({
                   <p>{biker.bikeType}</p>
                   <p>{biker.city}</p>
                   <p>{biker.kmToday} км сегодня</p>
-                  {onMessage && (
-                    <button
-                      className="text-accent mt-2 hover:underline"
-                      onClick={() => onMessage(biker.nickname)}
-                    >
-                      Написать
-                    </button>
-                  )}
                 </div>
               </Popup>
             </Marker>

@@ -1,0 +1,1973 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "La Moto API", "version": "1.0.0" },
+  "components": {
+    "schemas": {
+      "def-0": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "requestId": { "type": "string" },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "path": { "type": "string" }, "message": { "type": "string" } },
+              "required": ["path", "message"]
+            }
+          }
+        },
+        "required": ["code", "message", "requestId"],
+        "additionalProperties": false,
+        "title": "ApiError"
+      },
+      "def-1": {
+        "type": "object",
+        "required": ["user", "csrfToken"],
+        "properties": {
+          "user": {
+            "type": "object",
+            "nullable": true,
+            "required": ["id", "nickname", "email", "city", "bikeIcon", "role", "provider"],
+            "properties": {
+              "id": { "type": "string" },
+              "nickname": { "type": "string" },
+              "email": { "type": "string", "nullable": true },
+              "city": { "type": "string" },
+              "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
+              "role": { "type": "string", "enum": ["user", "admin"] },
+              "provider": { "type": "string", "enum": ["google", "telegram", "facebook", "dev"] }
+            }
+          },
+          "csrfToken": { "type": "string", "nullable": true }
+        },
+        "title": "SessionProfile"
+      },
+      "def-2": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+          "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+          "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
+          "category": {
+            "type": "string",
+            "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"]
+          },
+          "brand": { "type": "string" },
+          "model": { "type": "string" },
+          "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
+          "city": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "imageUrls": { "type": "array", "items": { "type": "string" } },
+          "partId": { "type": "string" },
+          "isPremium": { "type": "boolean" },
+          "source": { "type": "string", "enum": ["manual", "olx", "autoria"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "description",
+          "price",
+          "currency",
+          "condition",
+          "city",
+          "imageUrl",
+          "imageUrls",
+          "isPremium",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "title": "Listing"
+      },
+      "def-3": {
+        "type": "object",
+        "required": [
+          "version",
+          "filters",
+          "messages",
+          "prompt",
+          "suggestions",
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "version": { "type": "integer", "minimum": 0 },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "q": { "type": "string" },
+              "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+              "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
+              "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+              "brand": { "type": "string" },
+              "city": { "type": "string" },
+              "minPrice": { "type": "number" },
+              "maxPrice": { "type": "number" },
+              "maxMileageKm": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["text", "reply"],
+              "properties": { "text": { "type": "string" }, "reply": { "type": "string" } }
+            }
+          },
+          "prompt": { "type": "string" },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "action"],
+              "properties": { "label": { "type": "string" }, "action": { "type": "string" } }
+            }
+          },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-2" } },
+          "nextCursor": { "type": "string", "nullable": true }
+        },
+        "title": "SearchDialog"
+      },
+      "def-4": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+          "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+          "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
+          "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "brand": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "model": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999, "nullable": true },
+          "category": {
+            "type": "string",
+            "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"],
+            "nullable": true
+          },
+          "partId": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "additionalProperties": false,
+        "title": "DraftFields"
+      },
+      "def-5": {
+        "type": "object",
+        "required": ["id", "status", "version", "fields", "messages", "media"],
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "cancelled", "published"] },
+          "version": { "type": "integer", "minimum": 0 },
+          "fields": { "$ref": "#/components/schemas/def-4" },
+          "listingId": { "type": "string" },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["clientMessageId", "fields"],
+              "properties": {
+                "clientMessageId": { "type": "string" },
+                "fields": { "$ref": "#/components/schemas/def-4" }
+              }
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "status", "imageUrl", "thumbnailUrl"],
+              "properties": {
+                "id": { "type": "string" },
+                "status": { "type": "string", "enum": ["pending", "ready"] },
+                "imageUrl": { "type": "string" },
+                "thumbnailUrl": { "type": "string" }
+              }
+            }
+          }
+        },
+        "title": "ListingDraft"
+      },
+      "def-6": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+          "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+          "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
+          "category": {
+            "type": "string",
+            "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"]
+          },
+          "brand": { "type": "string" },
+          "model": { "type": "string" },
+          "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
+          "city": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "imageUrls": { "type": "array", "items": { "type": "string" } },
+          "partId": { "type": "string" },
+          "isPremium": { "type": "boolean" },
+          "source": { "type": "string", "enum": ["manual", "olx", "autoria"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["published", "sold", "archived"] },
+          "version": { "type": "integer", "minimum": 0 }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "description",
+          "price",
+          "currency",
+          "condition",
+          "city",
+          "imageUrl",
+          "imageUrls",
+          "isPremium",
+          "createdAt",
+          "status",
+          "version"
+        ],
+        "additionalProperties": false,
+        "title": "OwnedListing"
+      },
+      "def-7": {
+        "type": "object",
+        "required": ["id", "senderId", "clientMessageId", "sequence", "text", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "senderId": { "type": "string" },
+          "clientMessageId": { "type": "string", "format": "uuid" },
+          "sequence": { "type": "integer" },
+          "text": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "title": "ChatMessage"
+      },
+      "def-8": {
+        "type": "object",
+        "required": ["id", "listing", "otherUser", "updatedAt", "lastMessage"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "listing": {
+            "type": "object",
+            "required": ["id", "title", "status"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "status": { "type": "string", "enum": ["published", "sold", "archived"] }
+            }
+          },
+          "otherUser": {
+            "type": "object",
+            "required": ["id", "nickname"],
+            "properties": { "id": { "type": "string" }, "nickname": { "type": "string" } }
+          },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "lastMessage": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/def-7" },
+              { "type": "object", "nullable": true, "enum": [null] }
+            ]
+          }
+        },
+        "title": "ListingConversation"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/auth/providers": {
+      "get": {
+        "operationId": "authProviders",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["providers", "devLogin"],
+                  "properties": {
+                    "providers": {
+                      "type": "array",
+                      "items": { "type": "string", "enum": ["google", "telegram", "facebook"] }
+                    },
+                    "devLogin": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-1" } }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMe",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "propertyNames": { "enum": ["city", "bikeIcon"] },
+                "properties": {
+                  "city": { "type": "string", "maxLength": 120 },
+                  "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-1" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/dev": {
+      "post": {
+        "operationId": "devLogin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["persona"],
+                "properties": {
+                  "persona": { "type": "string", "enum": ["dev-a", "dev-b", "dev-admin"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-1" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "responses": {
+          "204": { "description": "Default Response" },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/{provider}/start": {
+      "get": {
+        "operationId": "startProviderLogin",
+        "parameters": [
+          {
+            "schema": { "type": "string", "maxLength": 2048 },
+            "in": "query",
+            "name": "returnTo",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["google", "telegram", "facebook"] },
+            "in": "path",
+            "name": "provider",
+            "required": true
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/{provider}/callback": {
+      "get": {
+        "operationId": "finishProviderLogin",
+        "parameters": [
+          {
+            "schema": { "type": "string", "maxLength": 2048 },
+            "in": "query",
+            "name": "code",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "maxLength": 100 },
+            "in": "query",
+            "name": "state",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "maxLength": 2048 },
+            "in": "query",
+            "name": "error",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["google", "telegram", "facebook"] },
+            "in": "path",
+            "name": "provider",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/listings": {
+      "get": {
+        "operationId": "listListings",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+            "in": "query",
+            "name": "type",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"]
+            },
+            "in": "query",
+            "name": "category",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["new", "used", "for-parts"] },
+            "in": "query",
+            "name": "condition",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "query",
+            "name": "brand",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "query",
+            "name": "model",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "query",
+            "name": "city",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "query",
+            "name": "partId",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+            "in": "query",
+            "name": "year",
+            "required": false
+          },
+          {
+            "schema": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+            "in": "query",
+            "name": "minPrice",
+            "required": false
+          },
+          {
+            "schema": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+            "in": "query",
+            "name": "maxPrice",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 9999999 },
+            "in": "query",
+            "name": "maxMileageKm",
+            "required": false
+          },
+          {
+            "schema": { "type": "boolean" },
+            "in": "query",
+            "name": "isPremium",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "nextCursor"],
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-2" } },
+                    "nextCursor": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/facets": {
+      "get": {
+        "operationId": "listingFacets",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["brands"],
+                  "properties": { "brands": { "type": "array", "items": { "type": "string" } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{id}": {
+      "get": {
+        "operationId": "getListing",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+                    "title": { "type": "string" },
+                    "description": { "type": "string" },
+                    "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+                    "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+                    "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "sport",
+                        "chopper",
+                        "touring",
+                        "cruiser",
+                        "enduro",
+                        "retro",
+                        "gear",
+                        "parts"
+                      ]
+                    },
+                    "brand": { "type": "string" },
+                    "model": { "type": "string" },
+                    "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+                    "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
+                    "city": { "type": "string" },
+                    "imageUrl": { "type": "string" },
+                    "imageUrls": { "type": "array", "items": { "type": "string" } },
+                    "partId": { "type": "string" },
+                    "isPremium": { "type": "boolean" },
+                    "source": { "type": "string", "enum": ["manual", "olx", "autoria"] },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "sellerId": { "type": "string" }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "title",
+                    "description",
+                    "price",
+                    "currency",
+                    "condition",
+                    "city",
+                    "imageUrl",
+                    "imageUrls",
+                    "isPremium",
+                    "createdAt",
+                    "sellerId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts": {
+      "get": {
+        "operationId": "listParts",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "nextCursor"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "name", "description"],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "description": { "type": "string" }
+                        }
+                      }
+                    },
+                    "nextCursor": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "globalSearch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "maxLength": 200 },
+            "in": "query",
+            "name": "q",
+            "required": true
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "nextCursor"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["type", "id", "title", "subtitle", "url"],
+                        "properties": {
+                          "type": { "type": "string", "enum": ["listing"] },
+                          "id": { "type": "string" },
+                          "title": { "type": "string" },
+                          "subtitle": { "type": "string" },
+                          "url": { "type": "string" }
+                        }
+                      }
+                    },
+                    "nextCursor": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search-dialog": {
+      "get": {
+        "operationId": "getSearchDialog",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-3" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search-dialog/messages": {
+      "post": {
+        "operationId": "answerSearchDialog",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["version", "clientMessageId"],
+                "additionalProperties": false,
+                "properties": {
+                  "version": { "type": "integer", "minimum": 0 },
+                  "clientMessageId": { "type": "string", "format": "uuid" },
+                  "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+                  "action": { "type": "string", "minLength": 1, "maxLength": 80 }
+                },
+                "oneOf": [{ "required": ["text"] }, { "required": ["action"] }]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-3" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts": {
+      "post": {
+        "operationId": "startListingDraft",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-5" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}": {
+      "get": {
+        "operationId": "getListingDraft",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-5" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelListingDraft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "version": { "type": "integer", "minimum": 0 } },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": { "id": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}/messages": {
+      "post": {
+        "operationId": "answerListingDraft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["version", "clientMessageId", "fields"],
+                "properties": {
+                  "version": { "type": "integer", "minimum": 0 },
+                  "clientMessageId": { "type": "string", "minLength": 1, "maxLength": 100 },
+                  "fields": { "$ref": "#/components/schemas/def-4" }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-5" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}/publish": {
+      "post": {
+        "operationId": "publishListingDraft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "version": { "type": "integer", "minimum": 0 } },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["listingId"],
+                  "properties": { "listingId": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/listings": {
+      "get": {
+        "operationId": "listMyListings",
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "nextCursor"],
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-6" } },
+                    "nextCursor": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/listings/{id}": {
+      "patch": {
+        "operationId": "updateMyListing",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["version"],
+                "properties": {
+                  "version": { "type": "integer", "minimum": 0 },
+                  "status": { "type": "string", "enum": ["sold", "archived"] },
+                  "fields": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": false,
+                    "properties": {
+                      "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+                      "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+                      "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
+                      "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
+                      "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
+                      "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "brand": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "model": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+                      "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "sport",
+                          "chopper",
+                          "touring",
+                          "cruiser",
+                          "enduro",
+                          "retro",
+                          "gear",
+                          "parts"
+                        ],
+                        "nullable": true
+                      },
+                      "partId": { "type": "string", "minLength": 1, "maxLength": 200 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-6" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/conversations": {
+      "post": {
+        "operationId": "openListingConversation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["listingId"],
+                "properties": {
+                  "listingId": { "type": "string", "minLength": 1, "maxLength": 200 }
+                },
+                "propertyNames": { "enum": ["listingId"] }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-8" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listMyConversations",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "nextCursor"],
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-8" } },
+                    "nextCursor": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/conversations/{id}/messages": {
+      "get": {
+        "operationId": "listConversationMessages",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "query",
+            "name": "after",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["conversation", "items", "nextCursor"],
+                  "properties": {
+                    "conversation": { "$ref": "#/components/schemas/def-8" },
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-7" } },
+                    "nextCursor": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendConversationMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["clientMessageId", "text"],
+                "properties": {
+                  "clientMessageId": { "type": "string", "format": "uuid" },
+                  "text": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                },
+                "propertyNames": { "enum": ["clientMessageId", "text"] }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-7" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}/media": {
+      "post": {
+        "operationId": "reserveDraftPhoto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "version": { "type": "integer", "minimum": 0 } },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["mediaId", "uploadUrl", "version"],
+                  "properties": {
+                    "mediaId": { "type": "string", "format": "uuid" },
+                    "uploadUrl": { "type": "string" },
+                    "version": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}/media/{mediaId}": {
+      "put": {
+        "operationId": "uploadDraftPhoto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+            "image/png": { "schema": { "type": "string", "format": "binary" } },
+            "image/webp": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 0 },
+            "in": "query",
+            "name": "version",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "mediaId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-5" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "507": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}/media/order": {
+      "put": {
+        "operationId": "orderDraftPhotos",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["version", "ids"],
+                "additionalProperties": false,
+                "properties": {
+                  "version": { "type": "integer", "minimum": 0 },
+                  "ids": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "maxItems": 8,
+                    "items": { "type": "string", "format": "uuid" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-5" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{id}": {
+      "get": {
+        "operationId": "getPhoto",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{id}/thumbnail": {
+      "get": {
+        "operationId": "getPhotoThumbnail",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "getLiveness",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string", "enum": ["ok"] } },
+                  "required": ["status"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string", "enum": ["ready"] } },
+                  "required": ["status"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "message": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    }
+                  },
+                  "required": ["code", "message", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

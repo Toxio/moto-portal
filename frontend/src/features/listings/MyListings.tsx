@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { paths } from '@/generated/api';
+import { ApiError, requestJson, type ResponseBody } from '@/lib/api';
+import { formatPrice } from '@/lib/utils';
+import { useApiGet } from '@/hooks/useApiGet';
+import { Button } from '@/components/ui/Button';
+import { RequestError } from '@/components/ui/RequestError';
+import { DraftQuestionForm } from './DraftQuestions';
+import type { DraftAnswer } from './listingDraft';
+
+type OwnedListing = ResponseBody<'/api/v1/me/listings'>['items'][number];
+type Update =
+  paths['/api/v1/me/listings/{id}']['patch']['requestBody']['content']['application/json'];
+const statuses = { published: 'Опубликовано', sold: 'Продано', archived: 'Снято с публикации' };
+
+function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () => void }) {
+  const [listing, setListing] = useState(initial);
+  const [editing, setEditing] = useState(false);
+  const [confirmation, setConfirmation] = useState<'sold' | 'archived' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [notice, setNotice] = useState('');
+  const stale = error instanceof ApiError && (error.status === 409 || error.status === 404);
+
+  async function save(update: Omit<Update, 'version'>) {
+    setBusy(true);
+    setError(null);
+    setNotice('');
+    try {
+      const saved = await requestJson<OwnedListing>(
+        '/api/v1/me/listings/' + encodeURIComponent(listing.id),
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...update, version: listing.version }),
+        },
+      );
+      setListing(saved);
+      setEditing(false);
+      setConfirmation(null);
+      setNotice(update.status ? statuses[saved.status] : 'Изменения сохранены.');
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function saveFields(values: DraftAnswer) {
+    const fields = Object.fromEntries(
+      Object.entries(values).filter(
+        ([key, value]) => key !== 'type' && listing[key as keyof OwnedListing] !== value,
+      ),
+    );
+    if (Object.keys(fields).length) void save({ fields });
+    else setEditing(false);
+  }
+  return (
+    <article className="glass-panel space-y-3 rounded-xl p-4">
+      <div className="flex gap-3">
+        <img src={listing.imageUrl} alt="" className="h-16 w-20 shrink-0 rounded-lg object-cover" />
+        <div className="min-w-0">
+          <h3 className="font-semibold wrap-anywhere">
+            {listing.status === 'published' ? (
+              <Link to={'/listings/' + encodeURIComponent(listing.id)} className="hover:underline">
+                {listing.title}
+              </Link>
+            ) : (
+              listing.title
+            )}
+          </h3>
+          <p>{formatPrice(listing.price, listing.currency)}</p>
+          <p className="text-muted text-sm">{statuses[listing.status]}</p>
+        </div>
+      </div>
+      <fieldset disabled={busy || stale} className="space-y-3">
+        {!editing && !confirmation && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setEditing(true);
+                setNotice('');
+              }}
+            >
+              Редактировать
+            </Button>
+            {listing.status === 'published' && (
+              <Button variant="ghost" size="sm" onClick={() => setConfirmation('sold')}>
+                Отметить проданным
+              </Button>
+            )}
+            {listing.status !== 'archived' && (
+              <Button variant="ghost" size="sm" onClick={() => setConfirmation('archived')}>
+                Снять с публикации
+              </Button>
+            )}
+          </div>
+        )}
+        {editing && (
+          <>
+            <DraftQuestionForm
+              step="edit"
+              fields={listing}
+              onAnswer={saveFields}
+              submitLabel="Сохранить изменения"
+            />
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Отменить редактирование
+            </Button>
+          </>
+        )}
+        {confirmation && (
+          <div className="space-y-2">
+            <p className="text-sm">
+              {confirmation === 'sold'
+                ? 'Отметить объявление проданным?'
+                : 'Снять объявление с публикации?'}{' '}
+              Оно исчезнет из каталога.
+            </p>
+            <Button size="sm" onClick={() => void save({ status: confirmation })}>
+              Подтвердить
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmation(null)}>
+              Отмена
+            </Button>
+          </div>
+        )}
+      </fieldset>
+      {notice && (
+        <p role="status" className="text-sm">
+          {notice}
+        </p>
+      )}
+      {stale ? (
+        <RequestError
+          message="Объявление изменилось. Загрузите актуальные данные."
+          retry={reload}
+        />
+      ) : (
+        error != null && (
+          <p role="alert" className="text-sm text-red-300">
+            {error instanceof ApiError && [400, 422].includes(error.status)
+              ? 'Проверьте заполненные поля.'
+              : 'Не удалось сохранить изменения. Повторите попытку.'}
+          </p>
+        )
+      )}
+    </article>
+  );
+}
+
+export function MyListings() {
+  const [cursor, setCursor] = useState('');
+  const { data, loading, error, retry } = useApiGet(
+    '/api/v1/me/listings',
+    new URLSearchParams(cursor ? { cursor } : {}).toString(),
+  );
+  return (
+    <section aria-labelledby="my-listings-title" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="my-listings-title" className="text-xl font-semibold">
+          Мои объявления
+        </h2>
+        <Link to="/listings/new" className="text-accent text-sm hover:underline">
+          Добавить объявление
+        </Link>
+      </div>
+      {loading && (
+        <p role="status" className="text-muted">
+          Загружаем объявления…
+        </p>
+      )}
+      {error && <RequestError message="Не удалось загрузить ваши объявления." retry={retry} />}
+      {data && !data.items.length && (
+        <p className="text-muted">
+          {cursor ? 'На этой странице больше нет объявлений.' : 'У вас пока нет объявлений.'}
+        </p>
+      )}
+      {data?.items.map((item) => (
+        <OwnerListing key={item.id} initial={item} reload={retry} />
+      ))}
+      <div className="flex gap-2">
+        {cursor && (
+          <Button size="sm" variant="secondary" onClick={() => setCursor('')}>
+            На первую страницу
+          </Button>
+        )}
+        {data?.nextCursor && (
+          <Button size="sm" variant="secondary" onClick={() => setCursor(data.nextCursor!)}>
+            Следующая страница →
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}

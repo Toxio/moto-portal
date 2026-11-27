@@ -1,0 +1,243 @@
+import type { FormEvent } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { RequestError } from '@/components/ui/RequestError';
+import { useBikeParts } from '@/hooks/useListings';
+import { BIKE_CATEGORIES } from '@/lib/types';
+import {
+  TYPES,
+  conditionOptions,
+  answerFor,
+  draftQuestions,
+  promptFor,
+  type Step,
+  type Question,
+} from './draftSteps';
+import type { DraftAnswer, DraftFields } from './listingDraft';
+
+function Field({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <label className="grid gap-1.5 text-sm">
+      <span>{name}</span>
+      {children}
+    </label>
+  );
+}
+
+export function DraftConversation({
+  fields,
+  step,
+  onEdit,
+  disabled,
+}: {
+  fields: DraftFields;
+  step: Step;
+  onEdit: (step: Question) => void;
+  disabled: boolean;
+}) {
+  const parts = useBikeParts();
+  const part = parts.data?.items.find((p) => p.id === fields.partId);
+  const steps = draftQuestions(fields);
+  const limit = steps.findIndex((s) => s === step);
+  return (
+    <div className="space-y-4">
+      {(limit < 0 ? steps : steps.slice(0, limit)).map((q) => {
+        const answer = answerFor(q, fields, part?.name);
+        if (!answer) return null;
+        return (
+          <div key={q} className="flex flex-col items-start gap-1.5">
+            <p className="text-muted text-sm">{promptFor(q, fields)}</p>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onEdit(q)}
+              aria-label={'Изменить ответ: ' + answer}
+              className="bg-accent/10 hover:bg-accent/20 self-end rounded-xl rounded-br-sm px-3.5 py-2 text-left text-sm wrap-anywhere"
+            >
+              {answer}
+              <span aria-hidden="true" className="text-muted ml-2">
+                ✎
+              </span>
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PartField({ partId }: { partId?: string }) {
+  const parts = useBikeParts();
+  return (
+    <>
+      <Field name="Деталь">
+        <Select
+          required
+          name="partId"
+          defaultValue={partId ?? ''}
+          options={[
+            { value: '', label: parts.loading ? 'Загружаем детали…' : 'Выберите деталь' },
+            ...(parts.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+      </Field>
+      {parts.error && <RequestError message="Не удалось загрузить детали." retry={parts.retry} />}
+    </>
+  );
+}
+
+export function DraftQuestionForm({
+  step,
+  fields,
+  onAnswer,
+  submitLabel = 'Сохранить и продолжить',
+}: {
+  step: Question | 'edit';
+  fields: DraftFields;
+  onAnswer: (fields: DraftAnswer) => void;
+  submitLabel?: string;
+}) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const patch: Record<string, string | number | null> = {};
+    for (const [key, value] of form) {
+      if (typeof value !== 'string') continue;
+      const clean = value.trim();
+      if (!clean) {
+        if (key === 'category' && fields.category) patch.category = null;
+        const input = event.currentTarget.elements.namedItem(key);
+        if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+          if (input.required) {
+            input.value = '';
+            input.reportValidity();
+            return;
+          }
+        }
+        continue;
+      }
+      patch[key] = ['year', 'price', 'mileageKm'].includes(key) ? Number(clean) : clean;
+    }
+    onAnswer(patch);
+  }
+
+  if (step === 'type')
+    return (
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(TYPES) as (keyof typeof TYPES)[]).map((type) => (
+          <Button
+            type="button"
+            key={type}
+            variant={type === fields.type ? 'primary' : 'secondary'}
+            onClick={() => onAnswer({ type })}
+          >
+            {TYPES[type]}
+          </Button>
+        ))}
+      </div>
+    );
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {(step === 'specifics' || (step === 'edit' && fields.type !== 'gear')) &&
+        (fields.type === 'part' ? (
+          <PartField partId={fields.partId} />
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field name="Марка">
+                <Input name="brand" required maxLength={120} defaultValue={fields.brand} />
+              </Field>
+              <Field name="Модель">
+                <Input name="model" required maxLength={120} defaultValue={fields.model} />
+              </Field>
+              <Field name="Год выпуска">
+                <Input
+                  name="year"
+                  type="number"
+                  required
+                  min={1800}
+                  max={new Date().getUTCFullYear() + 1}
+                  defaultValue={fields.year}
+                />
+              </Field>
+              <Field name="Пробег, км">
+                <Input
+                  name="mileageKm"
+                  type="number"
+                  min={0}
+                  max={9999999}
+                  step={1}
+                  required={step !== 'edit' || fields.mileageKm != null}
+                  defaultValue={fields.mileageKm ?? ''}
+                />
+              </Field>
+              <Field name="Категория">
+                <Select
+                  name="category"
+                  defaultValue={fields.category ?? ''}
+                  options={[
+                    { value: '', label: 'Без категории' },
+                    ...BIKE_CATEGORIES.filter((c) => !['gear', 'parts'].includes(c.id)).map(
+                      (c) => ({ value: c.id, label: c.label }),
+                    ),
+                  ]}
+                />
+              </Field>
+            </div>
+          </>
+        ))}
+      {(step === 'description' || step === 'edit') && (
+        <>
+          <Field name="Название">
+            <Input name="title" required maxLength={160} defaultValue={fields.title} />
+          </Field>
+          <Field name="Описание">
+            <textarea
+              className="bg-secondary/50 focus:border-accent w-full rounded-lg border border-white/10 px-4 py-2.5 outline-none"
+              name="description"
+              required
+              rows={4}
+              maxLength={4000}
+              defaultValue={fields.description}
+            />
+          </Field>
+        </>
+      )}
+      {(step === 'sale' || step === 'edit') && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field name="Цена">
+            <Input
+              name="price"
+              type="number"
+              min={0}
+              max={9999999999.99}
+              step="0.01"
+              required
+              defaultValue={fields.price}
+            />
+          </Field>
+          <Field name="Валюта">
+            <Select
+              name="currency"
+              defaultValue={fields.currency ?? 'UAH'}
+              options={['UAH', 'EUR', 'USD'].map((value) => ({ value, label: value }))}
+            />
+          </Field>
+          <Field name="Состояние">
+            <Select
+              name="condition"
+              defaultValue={fields.condition ?? 'used'}
+              options={conditionOptions}
+            />
+          </Field>
+          <Field name="Город">
+            <Input name="city" required maxLength={120} defaultValue={fields.city} />
+          </Field>
+        </div>
+      )}
+      <Button type="submit">{submitLabel}</Button>
+    </form>
+  );
+}

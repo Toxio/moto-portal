@@ -13,6 +13,8 @@ import { EventsPage } from '@/pages/EventsPage';
 import { JournalPage } from '@/pages/JournalPage';
 import { JournalModelDetailPage } from '@/pages/JournalModelDetailPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
+import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
 
 const MapPage = lazy(() => import('@/pages/MapPage').then((m) => ({ default: m.MapPage })));
@@ -20,6 +22,9 @@ const ModelsPage = lazy(() =>
   import('@/pages/ModelsPage').then((m) => ({ default: m.ModelsPage })),
 );
 const GamePage = lazy(() => import('@/game/GamePage').then((m) => ({ default: m.GamePage })));
+
+const ListingDraftPage = lazy(() => import('@/pages/ListingDraftPage'));
+const SearchDialogPage = lazy(() => import('@/pages/SearchDialogPage'));
 
 function PageLoader() {
   return (
@@ -49,7 +54,16 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'listings', element: <ListingsPage /> },
+      {
+        path: 'listings/new',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ListingDraftPage />
+          </Suspense>
+        ),
+      },
       { path: 'listings/:id', element: <ListingDetailPage /> },
+      { path: 'listings/:id/contact', element: <ContactSellerPage /> },
       {
         path: 'models',
         element: (
@@ -75,7 +89,17 @@ const router = createBrowserRouter([
       { path: 'encyclopedia', element: <Navigate to="/journal" replace /> },
       { path: 'encyclopedia/:id', element: <EncyclopediaRedirect /> },
       { path: 'profile', element: <ProfilePage /> },
+      { path: 'profile/messages/:id', element: <ConversationPage /> },
+      { path: 'status', element: <ServiceStatusPage /> },
       { path: 'search', element: <SearchPage /> },
+      {
+        path: 'search/dialog',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SearchDialogPage />
+          </Suspense>
+        ),
+      },
     ],
   },
 ]);

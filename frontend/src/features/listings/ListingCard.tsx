@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import type { Listing } from '@/lib/types';
-import { formatPrice } from '@/lib/utils';
+import type { ResponseBody } from '@/lib/api';
+import { formatMileage, formatPrice } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 
 interface ListingCardProps {
-  listing: Listing;
+  listing: ResponseBody<'/api/v1/listings'>['items'][number];
 }
 
 export function ListingCard({ listing }: ListingCardProps) {
@@ -30,7 +30,10 @@ export function ListingCard({ listing }: ListingCardProps) {
           <p className="text-accent mb-2 text-lg font-bold">
             {formatPrice(listing.price, listing.currency)}
           </p>
-          <div className="text-muted flex items-center gap-2 text-xs">
+          <div className="text-muted flex flex-wrap items-center gap-2 text-xs">
+            {listing.type === 'motorcycle' && listing.mileageKm != null && (
+              <span>{formatMileage(listing.mileageKm)}</span>
+            )}
             <span>{listing.city}</span>
             {listing.source && <Badge variant="source">{listing.source.toUpperCase()}</Badge>}
           </div>

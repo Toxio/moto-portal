@@ -1,89 +1,127 @@
-import { Navigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
-import { useAuth } from '@/features/auth/AuthContext';
-import { BIKE_ICONS } from '@/mocks/users';
-import { useState, useEffect } from 'react';
-import type { User } from '@/lib/types';
-import { setToStorage } from '@/lib/utils';
+import { Input } from '@/components/ui/Input';
+import { SignOutButton } from '@/features/auth/SignOutButton';
+import { AccountRequired } from '@/features/auth/AccountRequired';
+import { useAuth, type Account } from '@/features/auth/AuthContext';
+import { MyListings } from '@/features/listings/MyListings';
+import { Inbox } from '@/features/messaging/Inbox';
 
-const AUTH_KEY = 'la-moto-user';
+const bikeIcons = [
+  ['🏍️', 'Мотоцикл'],
+  ['🏁', 'Финишный флаг'],
+  ['🌍', 'Глобус'],
+  ['⚙️', 'Шестерня'],
+  ['🏔️', 'Горы'],
+  ['🕰️', 'Часы'],
+] as const;
+
+function ProfileForm({ user }: { user: Account }) {
+  const { updateProfile } = useAuth();
+  const [city, setCity] = useState(user.city);
+  const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setFeedback('');
+    try {
+      await updateProfile({ city: city.trim(), bikeIcon });
+      setCity(city.trim());
+      setFeedback('Профиль сохранён.');
+    } catch {
+      setFeedback('Не удалось сохранить профиль. Повторите попытку.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="glass-panel rounded-xl p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">{user.nickname}</h2>
+          {user.email && <p className="text-muted text-sm">{user.email}</p>}
+        </div>
+        <SignOutButton disabled={busy} />
+      </div>
+      <form onSubmit={save} className="space-y-4">
+        <fieldset disabled={busy} className="space-y-4">
+          <label className="grid gap-1 text-sm">
+            Город
+            <Input
+              maxLength={120}
+              value={city}
+              autoComplete="address-level2"
+              onChange={(e) => {
+                setCity(e.target.value);
+                setFeedback('');
+              }}
+            />
+          </label>
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-2 text-sm">Иконка мото</legend>
+            {bikeIcons.map(([icon, name]) => (
+              <label key={icon} title={name} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="bikeIcon"
+                  className="peer sr-only"
+                  checked={bikeIcon === icon}
+                  aria-label={name}
+                  onChange={() => {
+                    setBikeIcon(icon);
+                    setFeedback('');
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="peer-checked:bg-accent/30 peer-checked:ring-accent inline-block rounded-lg bg-white/5 p-2 text-xl peer-checked:ring-2 peer-focus-visible:outline"
+                >
+                  {icon}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <Button type="submit" disabled={user.city === city.trim() && user.bikeIcon === bikeIcon}>
+            Сохранить профиль
+          </Button>
+        </fieldset>
+        {feedback && (
+          <p role="status" className="text-sm">
+            {feedback}
+          </p>
+        )}
+      </form>
+    </section>
+  );
+}
 
 export function ProfilePage() {
-  const { user, isAuthenticated, logout } = useAuth();
-  const [profile, setProfile] = useState<User | null>(null);
-
-  useEffect(() => {
-    if (user) setProfile({ ...user });
-  }, [user]);
-
-  if (!isAuthenticated || !profile) {
-    return <Navigate to="/" replace />;
-  }
-
-  const updateProfile = (updates: Partial<User>) => {
-    const next = { ...profile, ...updates };
-    setProfile(next);
-    setToStorage(AUTH_KEY, next);
-  };
-
+  const { user } = useAuth();
   return (
     <>
       <Helmet>
         <title>Профиль — La Moto</title>
       </Helmet>
-
-      <div className="mx-auto max-w-lg px-4 py-8">
-        <h1 className="mb-6 text-3xl font-bold">Профиль</h1>
-        <div className="glass-panel space-y-4 rounded-xl p-6">
-          <div>
-            <label className="text-muted text-sm">Никнейм</label>
-            <p className="text-lg font-medium">{profile.nickname}</p>
-          </div>
-          <div>
-            <label className="text-muted text-sm">Email</label>
-            <p>{profile.email}</p>
-          </div>
-          <div>
-            <label className="text-muted mb-1 block text-sm">Город</label>
-            <Select
-              options={[
-                { value: 'Киев', label: 'Киев' },
-                { value: 'Львов', label: 'Львов' },
-                { value: 'Одесса', label: 'Одесса' },
-              ]}
-              value={profile.city}
-              onChange={(e) => updateProfile({ city: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="text-muted mb-1 block text-sm">Иконка мото</label>
-            <div className="flex gap-2">
-              {BIKE_ICONS.map((icon) => (
-                <button
-                  key={icon}
-                  onClick={() => updateProfile({ bikeIcon: icon })}
-                  className={`rounded-lg p-2 text-2xl ${profile.bikeIcon === icon ? 'bg-accent/30 ring-accent ring-2' : 'bg-white/5'}`}
-                >
-                  {icon}
-                </button>
-              ))}
+      <AccountRequired message="Войдите, чтобы открыть профиль и управлять своими объявлениями.">
+        {user && (
+          <div key={user.id} className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-3xl font-bold">Профиль</h1>
+              {user.role === 'admin' && (
+                <a href="/admin" className="text-accent text-sm font-medium hover:underline">
+                  Открыть панель администратора
+                </a>
+              )}
             </div>
+            <ProfileForm user={user} />
+            <Inbox userId={user.id} />
+            <MyListings />
           </div>
-          <div>
-            <label className="text-muted text-sm">Тип мотоцикла</label>
-            <p>{profile.bikeType}</p>
-          </div>
-          <div>
-            <label className="text-muted text-sm">Провайдер</label>
-            <p className="capitalize">{profile.provider}</p>
-          </div>
-          <Button variant="outline" onClick={logout} className="w-full">
-            Выйти
-          </Button>
-        </div>
-      </div>
+        )}
+      </AccountRequired>
     </>
   );
 }

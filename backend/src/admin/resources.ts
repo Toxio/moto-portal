@@ -1,0 +1,242 @@
+import { Resource, getModelByName } from '@adminjs/prisma';
+import { Prisma, type PrismaClient, type UserRole } from '@prisma/client';
+import {
+  ForbiddenError,
+  ValidationError,
+  flat,
+  type ActionContext,
+  type ActionRequest,
+  type Before,
+  type ResourceOptions,
+  type ResourceWithOptions,
+} from 'adminjs';
+import { recordStaffAction } from './audit.js';
+
+import { editable, editRecord, newRecord, type ResourceId } from './edit.js';
+import { bikeIcons } from '../auth/profile.js';
+type ReadAction = 'list' | 'show' | 'search';
+
+export function canUseAdminAction(role: UserRole, resource: string, action: string) {
+  return (
+    role === 'admin' &&
+    Object.hasOwn(editable, resource) &&
+    (['list', 'show', 'search', 'edit'].includes(action) ||
+      ((resource === 'Listing' || resource === 'BikePart') && action === 'new'))
+  );
+}
+
+function staffId(context: ActionContext) {
+  const id = context.currentAdmin?.id;
+  if (!id) throw new ForbiddenError('forbiddenError');
+  return id;
+}
+
+// The adapter uses substring matching for string fields, including opaque IDs.
+function listingFilters(where: Prisma.ListingWhereInput): Prisma.ListingWhereInput {
+  const result = { ...where };
+  for (const key of ['id', 'ownerId'] as const) {
+    const filter = where[key];
+    if (typeof filter === 'object' && typeof filter.contains === 'string')
+      result[key] = filter.contains;
+  }
+  if (typeof where.title === 'object' && where.title.contains)
+    result.title = { ...where.title, mode: 'insensitive' };
+  return result;
+}
+
+// Restrict the adapter's model itself. Hiding a UI column alone still returns it in record.params.
+class StaffResource extends Resource {
+  constructor(db: PrismaClient, id: ResourceId, columns: string[]) {
+    const model: Prisma.DMMF.Model = getModelByName(id);
+    super({
+      client: db,
+      model: {
+        ...model,
+        fields: model.fields
+          .filter((field) => columns.includes(field.name))
+          // Present foreign IDs as scalars, without auto-populating associated records.
+          .map((field) => ({ ...field, isReadOnly: false })),
+      },
+    });
+    if (id === 'Listing') {
+      this.manager = {
+        ...this.manager,
+        count: (args) => db.listing.count({ ...args, where: listingFilters(args.where) }),
+        findMany: (args) => db.listing.findMany({ ...args, where: listingFilters(args.where) }),
+      };
+    }
+  }
+
+  protected override prepareReturnValues(params: Record<string, unknown>) {
+    const values = super.prepareReturnValues(params);
+    // The contact address is available in the administrator's edit form only.
+    if (this.id() === 'User') delete values.email;
+    if (Prisma.Decimal.isDecimal(values.price)) values.price = values.price.toString();
+    return values;
+  }
+}
+
+function validateQuery(filterColumns: string[], columns: string[]): Before {
+  return (request) => {
+    const query = flat.flatten(request.query ?? {});
+    for (const [key, value] of Object.entries(query)) {
+      const [filterName] = key.slice('filters.'.length).split('~~');
+      if (
+        (key.startsWith('filters.') && !filterColumns.includes(filterName)) ||
+        (key === 'sortBy' && !columns.includes(String(value))) ||
+        (key === 'searchProperty' && !filterColumns.includes(String(value)))
+      )
+        throw new ValidationError({}, { message: 'Неизвестное поле поиска.' });
+      if (
+        (key === 'perPage' || key === 'page') &&
+        (!Number.isSafeInteger(Number(value)) ||
+          Number(value) < 1 ||
+          (key === 'perPage' && Number(value) > 100))
+      )
+        throw new ValidationError({}, { message: 'Недопустимая страница выдачи.' });
+    }
+    return request;
+  };
+}
+
+export function adminResources(db: PrismaClient): ResourceWithOptions[] {
+  function configure(
+    id: ResourceId,
+    options: Required<
+      Pick<
+        ResourceOptions,
+        'titleProperty' | 'listProperties' | 'showProperties' | 'filterProperties' | 'sort'
+      >
+    >,
+  ): ResourceWithOptions {
+    const visible = (action: string) => (context: ActionContext) =>
+      canUseAdminAction(context.currentAdmin?.role, id, action);
+    const checkQuery = validateQuery(options.filterProperties, options.showProperties);
+    const readAction = (action: ReadAction) => ({
+      isAccessible: visible(action),
+      isVisible: action === 'search' ? false : visible(action),
+      after: async <T>(result: T, _req: ActionRequest, context: ActionContext) => {
+        await recordStaffAction(db, {
+          actorId: staffId(context),
+          action,
+          resource: id,
+          recordId: context.record?.id(),
+        });
+        return result;
+      },
+    });
+    const disabled = { isAccessible: false, isVisible: false };
+    const actions: ResourceOptions['actions'] = {
+      list: { ...readAction('list'), before: checkQuery },
+      show: readAction('show'),
+      search: { ...readAction('search'), before: checkQuery },
+      new: disabled,
+      delete: disabled,
+      bulkDelete: disabled,
+      edit: {
+        isAccessible: visible('edit'),
+        isVisible: visible('edit'),
+        handler: editRecord(db, id),
+      },
+    };
+    if (id === 'Listing' || id === 'BikePart') {
+      actions.new = {
+        isAccessible: visible('new'),
+        isVisible: visible('new'),
+        handler: newRecord(db, id),
+        layout: editable[id].filter((key) => key !== 'status' && key !== 'source'),
+      };
+    }
+    if (id === 'Listing') {
+      actions.search = {
+        ...actions.search,
+        handler: async (request, _reply, context) => {
+          const query = request.params.query?.trim() ?? '';
+          const rows = await db.listing.findMany({
+            where: query
+              ? { OR: [{ id: query }, { title: { contains: query, mode: 'insensitive' } }] }
+              : {},
+            select: { id: true, title: true },
+            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+            take: 50,
+          });
+          return {
+            records: rows.map((row) => context.resource.build(row).toJSON(context.currentAdmin)),
+          };
+        },
+      };
+    }
+    return {
+      resource: new StaffResource(db, id, [...options.showProperties, ...editable[id]]),
+      options: {
+        id,
+        ...options,
+        navigation: id === 'BikePart' ? { name: 'Dictionaries', icon: 'BookOpen' } : null,
+        editProperties: editable[id],
+        properties:
+          id === 'User'
+            ? {
+                bikeIcon: { availableValues: bikeIcons.map((value) => ({ value, label: value })) },
+                city: { isRequired: false },
+              }
+            : {
+                description: { type: 'textarea' },
+                ...(id === 'Listing' && {
+                  partId: { reference: 'BikePart' },
+                  price: { props: { step: '0.01', min: 0 } },
+                  imageUrls: {
+                    isArray: true,
+                    isDraggable: true,
+                    description: 'Первая фотография станет обложкой.',
+                  },
+                }),
+              },
+        actions,
+      },
+    };
+  }
+  return [
+    configure('Listing', {
+      titleProperty: 'title',
+      listProperties: ['title', 'ownerId', 'price', 'currency', 'status', 'publishedAt'],
+      showProperties: [
+        'id',
+        'title',
+        'description',
+        'ownerId',
+        'type',
+        'category',
+        'partId',
+        'brand',
+        'model',
+        'year',
+        'mileageKm',
+        'price',
+        'currency',
+        'condition',
+        'city',
+        'source',
+        'status',
+        'isPremium',
+        'publishedAt',
+        'imageUrls',
+      ],
+      filterProperties: ['id', 'title', 'ownerId', 'status', 'publishedAt', 'type'],
+      sort: { sortBy: 'publishedAt', direction: 'desc' },
+    }),
+    configure('User', {
+      titleProperty: 'nickname',
+      listProperties: ['nickname', 'role', 'city', 'createdAt'],
+      showProperties: ['id', 'nickname', 'role', 'city', 'bikeIcon', 'createdAt'],
+      filterProperties: ['id', 'nickname', 'role', 'createdAt'],
+      sort: { sortBy: 'createdAt', direction: 'desc' },
+    }),
+    configure('BikePart', {
+      titleProperty: 'name',
+      listProperties: ['id', 'name'],
+      showProperties: ['id', 'name', 'description'],
+      filterProperties: ['id', 'name'],
+      sort: { sortBy: 'name', direction: 'asc' },
+    }),
+  ];
+}

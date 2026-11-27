@@ -4,13 +4,14 @@ import { NAV_ITEMS } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { SignOutButton } from '@/features/auth/SignOutButton';
 import { useAuth } from '@/features/auth/AuthContext';
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
-  const { isAuthenticated, user, openAuthModal, logout } = useAuth();
+  const { loading, user, openAuthModal } = useAuth();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,6 +32,9 @@ export function Header() {
         <form onSubmit={handleSearch} className="hidden flex-1 md:block md:max-w-sm lg:max-w-md">
           <Input
             placeholder="Поиск..."
+            type="search"
+            aria-label="Поиск по порталу"
+            maxLength={200}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -55,21 +59,25 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          {isAuthenticated ? (
+          {user ? (
             <>
-              <Link to="/profile" className="text-muted hidden text-sm hover:text-white sm:block">
-                {user?.bikeIcon} {user?.nickname}
+              <Link
+                to="/profile"
+                className="text-sm text-white hover:underline"
+                aria-label={'Профиль: ' + user.nickname}
+              >
+                {user.bikeIcon} <span className="hidden sm:inline">{user.nickname}</span>
               </Link>
-              <Button variant="ghost" size="sm" onClick={logout}>
-                Выйти
-              </Button>
+              <SignOutButton />
             </>
           ) : (
-            <Button size="sm" onClick={openAuthModal}>
+            <Button size="sm" disabled={loading} onClick={openAuthModal}>
               Войти
             </Button>
           )}
           <button
+            aria-label={mobileOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-expanded={mobileOpen}
             className="text-muted rounded-lg p-2 hover:bg-white/5 lg:hidden"
             onClick={() => setMobileOpen(!mobileOpen)}
           >
@@ -83,6 +91,9 @@ export function Header() {
           <form onSubmit={handleSearch} className="mb-4">
             <Input
               placeholder="Поиск..."
+              type="search"
+              aria-label="Поиск по порталу"
+              maxLength={200}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

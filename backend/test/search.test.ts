@@ -1,0 +1,97 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { databaseUrl } from '../src/config.js';
+import { connectDatabase } from '../src/database.js';
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with PostgreSQL', () => {
+  let db: ReturnType<typeof connectDatabase>;
+  let app: Awaited<ReturnType<typeof buildApp>>;
+  let partId: string | undefined;
+
+  beforeAll(async () => {
+    db = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
+    app = await buildApp({ checkDatabase: db.check, prisma: db.prisma, logger: false });
+    const part = await db.prisma.listing.create({
+      data: {
+        ownerId: 'demo-seller',
+        type: 'part',
+        title: 'Гальмівні колодки Yamaha',
+        model: 'MT-07',
+        description: 'Передні, м’яка суміш.',
+        price: 74.5,
+        currency: 'EUR',
+        condition: 'new',
+        city: 'Київ',
+        imageUrl: '/test-photo.webp',
+      },
+    });
+    partId = part.id;
+  });
+
+  afterAll(async () => {
+    if (partId) await db.prisma.listing.delete({ where: { id: partId } });
+    await app?.close();
+    await db?.prisma.$disconnect();
+  });
+
+  it('finds Ukrainian, Russian and Latin keywords across fields and links to the public card', async () => {
+    const q = new URLSearchParams({ q: 'ГАЛЬМІВНІ mt-07 Київ' });
+    const global = await app.inject('/api/v1/search?' + q);
+    expect(global.statusCode).toBe(200);
+    expect(global.json().items).toContainEqual({
+      id: partId,
+      type: 'listing',
+      title: 'Гальмівні колодки Yamaha',
+      subtitle: 'Київ',
+      url: '/listings/' + partId,
+    });
+    const catalog = await app.inject('/api/v1/listings?' + q + '&type=part&currency=EUR');
+    expect(catalog.statusCode).toBe(200);
+    expect(catalog.json().items).toContainEqual(expect.objectContaining({ id: partId }));
+    const otherCurrency = await app.inject('/api/v1/listings?' + q + '&currency=UAH');
+    expect(otherCurrency.json().items).toEqual([]);
+    const wheel = await app.inject(
+      '/api/v1/search?' + new URLSearchParams({ q: 'переднее Yamaha колес' }),
+    );
+    expect(wheel.json().items).toContainEqual(expect.objectContaining({ id: 'l12' }));
+  });
+
+  it('handles blank or punctuation-only input, malformed cursors and hidden listings', async () => {
+    for (const q of ['', '  ', "! | '%:_*"]) {
+      const response = await app.inject('/api/v1/search?' + new URLSearchParams({ q }));
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ items: [], nextCursor: null });
+    }
+    const invalid = await app.inject('/api/v1/search?q=Yamaha&cursor=oops');
+    expect(invalid.statusCode).toBe(400);
+    const hidden = await db.prisma.listing.findFirstOrThrow({ where: { status: 'archived' } });
+    const results = await app.inject('/api/v1/search?' + new URLSearchParams({ q: hidden.title }));
+    expect(results.json().items.map((r: { id: string }) => r.id)).not.toContain(hidden.id);
+  });
+
+  it('keeps pagination and visibility identical between global search and catalog', async () => {
+    const ids: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = new URLSearchParams({ q: 'Yamaha', limit: '2' });
+      if (cursor) query.set('cursor', cursor);
+      const [page, catalog] = await Promise.all([
+        app.inject('/api/v1/search?' + query),
+        app.inject('/api/v1/listings?' + query),
+      ]);
+      expect(page.statusCode).toBe(200);
+      expect(catalog.statusCode).toBe(200);
+      const result = page.json();
+      const next = result.items.map((row: { id: string }) => row.id);
+      expect(next).toEqual(catalog.json().items.map((row: { id: string }) => row.id));
+      expect(result.nextCursor).toBe(catalog.json().nextCursor);
+      for (const id of next) {
+        expect(ids).not.toContain(id);
+        ids.push(id);
+      }
+      cursor = result.nextCursor;
+    } while (cursor);
+    expect(ids.length).toBeGreaterThan(2);
+    expect(ids).toEqual(expect.arrayContaining(['l2', 'l12', partId]));
+  });
+});

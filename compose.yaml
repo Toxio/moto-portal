@@ -1,0 +1,51 @@
+name: la-moto
+
+x-postgres: &postgres
+  image: postgres:19-alpine
+  environment: &postgres-env
+    POSTGRES_USER: la_moto
+    POSTGRES_PASSWORD: la_moto
+  healthcheck:
+    test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  db:
+    <<: *postgres
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: la_moto
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - db-data-pg19:/var/lib/postgresql
+
+  db-test:
+    <<: *postgres
+    profiles: ['test']
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: la_moto_test
+    ports:
+      - '127.0.0.1:55433:5432'
+    tmpfs:
+      - /var/lib/postgresql
+
+  storage:
+    image: chrislusf/seaweedfs:4.55
+    command: ['mini', '-dir=/data']
+    profiles: ['media']
+    environment:
+      AWS_ACCESS_KEY_ID: local-dev
+      AWS_SECRET_ACCESS_KEY: local-dev-secret
+      S3_BUCKET: la-moto-dev
+    ports:
+      - '127.0.0.1:8333:8333'
+    volumes:
+      - media-data:/data
+
+volumes:
+  db-data-pg19:
+  media-data:

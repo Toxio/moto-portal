@@ -1,0 +1,230 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { databaseUrl } from '../src/config.js';
+import { connectDatabase } from '../src/database.js';
+
+const path = '/api/v1/me/conversations';
+type Actor = { id: string; headers: { cookie: string; 'x-csrf-token': string } };
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)(
+  'private listing conversations with PostgreSQL',
+  () => {
+    let app: FastifyInstance;
+    let db: ReturnType<typeof connectDatabase>;
+    const userIds: string[] = [];
+    beforeAll(async () => {
+      db = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
+      app = await buildApp({ prisma: db.prisma, checkDatabase: db.check, logger: false });
+    });
+    afterAll(async () => {
+      if (db) {
+        await db.prisma.$transaction([
+          db.prisma.listingChat.deleteMany({ where: { buyerId: { in: userIds } } }),
+          db.prisma.listing.deleteMany({ where: { ownerId: { in: userIds } } }),
+          db.prisma.user.deleteMany({ where: { id: { in: userIds } } }),
+        ]);
+        await app?.close();
+        await db.prisma.$disconnect();
+      }
+    });
+    async function actor(nickname: string): Promise<Actor> {
+      const token = randomBytes(32).toString('hex');
+      const { id } = await db.prisma.user.create({
+        data: {
+          nickname,
+          sessions: {
+            create: {
+              id: createHash('sha256').update(token).digest('hex'),
+              provider: 'google',
+              expiresAt: new Date(Date.now() + 600_000),
+            },
+          },
+        },
+        select: { id: true },
+      });
+      userIds.push(id);
+      const cookie = 'la_moto_account=' + token;
+      const { csrfToken } = (await app.inject({ url: '/api/v1/me', headers: { cookie } })).json();
+      return { id, headers: { cookie, 'x-csrf-token': csrfToken } };
+    }
+    async function listing(seller: Actor) {
+      return (
+        await db.prisma.listing.create({
+          data: {
+            ownerId: seller.id,
+            type: 'motorcycle',
+            title: 'Honda',
+            description: 'Тест переписки',
+            price: 900,
+            currency: 'EUR',
+            condition: 'used',
+            city: 'Киев',
+            imageUrl: '/bike.jpg',
+          },
+          select: { id: true },
+        })
+      ).id;
+    }
+    const open = (who: Actor, listingId: string) =>
+      app.inject({ method: 'POST', url: path, headers: who.headers, payload: { listingId } });
+    const inbox = (who: Actor, query = '') =>
+      app.inject({ url: path + query, headers: who.headers });
+    const history = (who: Actor, id: string, query = '') =>
+      app.inject({ url: path + '/' + id + '/messages' + query, headers: who.headers });
+    const send = (who: Actor, id: string, text: string, clientMessageId = randomUUID()) =>
+      app.inject({
+        method: 'POST',
+        url: path + '/' + id + '/messages',
+        headers: who.headers,
+        payload: { text, clientMessageId },
+      });
+    async function setup() {
+      const buyer = await actor('Покупатель');
+      const seller = await actor('Продавец');
+      const listingId = await listing(seller);
+      const reply = await open(buyer, listingId);
+      expect(reply.statusCode, reply.body).toBe(200);
+      return { buyer, seller, listingId, chat: reply.json() };
+    }
+    it('takes the recipient from the listing, deduplicates opening and waits for the first message', async () => {
+      const { buyer, seller, listingId, chat } = await setup();
+      expect(chat).toMatchObject({
+        otherUser: { id: seller.id, nickname: 'Продавец' },
+        listing: { id: listingId, status: 'published' },
+        lastMessage: null,
+      });
+      expect(chat.otherUser).not.toHaveProperty('email');
+      const newListing = await listing(seller);
+      const concurrent = await Promise.all([open(buyer, newListing), open(buyer, newListing)]);
+      expect(new Set(concurrent.map((r) => r.json().id)).size).toBe(1);
+      expect((await open(seller, listingId)).json().code).toBe('OWN_LISTING');
+      expect((await open(buyer, 'missing')).statusCode).toBe(404);
+      expect((await inbox(seller)).json().items).toEqual([]);
+      expect((await history(seller, chat.id)).statusCode).toBe(404);
+      const first = (await inbox(buyer, '?limit=1')).json();
+      const second = (await inbox(buyer, '?limit=1&cursor=' + first.nextCursor)).json();
+      expect(second.items).toHaveLength(1);
+      expect(second.items[0].id).not.toBe(first.items[0].id);
+      expect(second.nextCursor).toBeNull();
+      const sent = await send(buyer, chat.id, '  Какой пробег?  ');
+      expect(sent.statusCode, sent.body).toBe(200);
+      expect(sent.json()).toMatchObject({ sequence: 1, text: 'Какой пробег?', senderId: buyer.id });
+      const threads = await inbox(seller);
+      expect(threads.headers['cache-control']).toContain('no-store');
+      expect(threads.json().items).toMatchObject([
+        { id: chat.id, otherUser: { id: buyer.id }, lastMessage: sent.json() },
+      ]);
+      expect((await send(seller, chat.id, '21 000 км')).json().sequence).toBe(2);
+      await db.prisma.listing.update({ where: { id: listingId }, data: { status: 'archived' } });
+      const saved = (await history(buyer, chat.id)).json();
+      expect(saved.conversation.listing).toMatchObject({ id: listingId, status: 'archived' });
+      expect(saved.items.map((r: { text: string }) => r.text)).toEqual([
+        'Какой пробег?',
+        '21 000 км',
+      ]);
+      expect((await open(buyer, listingId)).json().id).toBe(chat.id);
+      expect((await open(await actor('Новый покупатель'), listingId)).statusCode).toBe(404);
+    });
+    it('restricts access to the two participants and requires CSRF for mutations', async () => {
+      const { buyer, seller, listingId, chat } = await setup();
+      const third = await actor('Третий пользователь');
+      await send(buyer, chat.id, 'Личное сообщение');
+      expect((await inbox(third)).json().items).toEqual([]);
+      expect((await history(third, chat.id)).statusCode).toBe(404);
+      expect((await send(third, chat.id, 'test')).statusCode).toBe(404);
+      expect((await app.inject(path)).statusCode).toBe(401);
+      const url = path + '/' + chat.id + '/messages';
+      const payload = { clientMessageId: randomUUID(), text: 'Ответ' };
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url,
+            payload,
+            headers: { cookie: seller.headers.cookie },
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url,
+            payload,
+            headers: { ...seller.headers, origin: 'https://foreign.example' },
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: path,
+            payload: { listingId, sellerId: third.id },
+            headers: buyer.headers,
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect((await send(buyer, chat.id, '   ')).statusCode).toBe(400);
+      expect((await history(buyer, chat.id)).json().items).toHaveLength(1);
+    });
+    it('orders concurrent messages and paginates history and live updates without gaps', async () => {
+      const { buyer, seller, chat } = await setup();
+      const key = randomUUID();
+      const replay = await Promise.all([
+        send(buyer, chat.id, 'Старт', key),
+        send(buyer, chat.id, 'Старт', key),
+      ]);
+      expect(replay[0].json()).toEqual(replay[1].json());
+      expect((await send(buyer, chat.id, 'Другой текст', key)).json().code).toBe(
+        'MESSAGE_ID_REUSED',
+      );
+      const responses = await Promise.all([
+        send(seller, chat.id, 'Один'),
+        send(buyer, chat.id, 'Два'),
+        send(seller, chat.id, 'Три'),
+      ]);
+      expect(responses.every((r) => r.statusCode === 200)).toBe(true);
+      const values = (r: { sequence: number }[]) => r.map((m) => m.sequence);
+      const last = (await history(buyer, chat.id, '?limit=2')).json();
+      expect(values(last.items)).toEqual([3, 4]);
+      const first = (await history(buyer, chat.id, '?limit=2&cursor=' + last.nextCursor)).json();
+      expect(values(first.items)).toEqual([1, 2]);
+      expect(first.nextCursor).toBeNull();
+      const live = (await history(seller, chat.id, '?limit=2&after=' + first.items[0].id)).json();
+      expect(values(live.items)).toEqual([2, 3]);
+      expect(live.nextCursor).toBe(last.items[0].id);
+      const tail = (await history(seller, chat.id, '?after=' + live.nextCursor)).json();
+      expect(values(tail.items)).toEqual([4]);
+      expect(tail.nextCursor).toBeNull();
+      const other = (await open(buyer, await listing(seller))).json();
+      expect((await history(buyer, other.id, '?cursor=' + last.nextCursor)).statusCode).toBe(400);
+    });
+    it('limits concurrent sends across conversations and accepts retries at the limit', async () => {
+      const { buyer, seller, chat } = await setup();
+      const other = (await open(buyer, await listing(seller))).json();
+      const messages = Array.from({ length: 19 }, (_, i) => ({
+        text: 'Тест',
+        sequence: i + 1,
+        chatId: chat.id,
+        senderId: buyer.id,
+        clientMessageId: randomUUID(),
+      }));
+      await db.prisma.$transaction([
+        db.prisma.chatMessage.createMany({ data: messages }),
+        db.prisma.listingChat.update({ where: { id: chat.id }, data: { messageCount: 19 } }),
+      ]);
+      const simultaneous = await Promise.all([
+        send(buyer, chat.id, 'Следующее'),
+        send(buyer, other.id, 'Другое'),
+      ]);
+      expect(simultaneous.map((r) => r.statusCode).sort()).toEqual([200, 429]);
+      expect(simultaneous.find((r) => r.statusCode === 429)?.headers['retry-after']).toBe('60');
+      expect(
+        (await send(buyer, chat.id, 'Тест', messages[0].clientMessageId)).json().sequence,
+      ).toBe(1);
+    });
+  },
+);

@@ -1,0 +1,113 @@
+import type { BikeCategory, Currency, ListingType } from '@prisma/client';
+import { categories, conditions, currencies, mileageKmSchema, types } from '../catalog.js';
+
+export type DraftFields = {
+  type?: ListingType;
+  title?: string;
+  description?: string;
+  price?: number;
+  currency?: Currency;
+  condition?: (typeof conditions)[number];
+  city?: string;
+  brand?: string;
+  model?: string;
+  year?: number;
+  mileageKm?: number | null;
+  category?: BikeCategory | null;
+  partId?: string;
+};
+
+const text = { type: 'string' } as const;
+const term = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength });
+const enumString = (values: readonly string[]) => ({ type: 'string', enum: values });
+
+export const draftFieldsSchema = {
+  $id: 'DraftFields',
+  type: 'object',
+  properties: {
+    type: enumString(types),
+    title: term(160),
+    description: term(4000),
+    price: { type: 'number', minimum: 0, maximum: 9999999999.99 },
+    currency: enumString(currencies),
+    condition: enumString(conditions),
+    city: term(120),
+    brand: term(120),
+    model: term(120),
+    year: { type: 'integer', minimum: 1800, maximum: 9999 },
+    mileageKm: { ...mileageKmSchema, nullable: true },
+    category: { anyOf: [enumString(categories), { type: 'null' }] },
+    partId: term(200),
+  },
+  additionalProperties: false,
+} as const;
+
+export const versionProperty = { type: 'integer', minimum: 0 } as const;
+export const versionBody = {
+  type: 'object',
+  properties: { version: versionProperty },
+  required: ['version'],
+  additionalProperties: false,
+} as const;
+export const draftParams = {
+  type: 'object',
+  properties: { id: term(200) },
+  required: ['id'],
+} as const;
+const fields = { $ref: 'DraftFields#' };
+
+export const draftSchema = {
+  $id: 'ListingDraft',
+  type: 'object',
+  required: ['id', 'status', 'version', 'fields', 'messages', 'media'],
+  properties: {
+    id: text,
+    status: enumString(['active', 'cancelled', 'published']),
+    version: versionProperty,
+    fields,
+    listingId: text,
+    messages: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['clientMessageId', 'fields'],
+        properties: { clientMessageId: text, fields },
+      },
+    },
+    media: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'status', 'imageUrl', 'thumbnailUrl'],
+        properties: {
+          id: text,
+          status: enumString(['pending', 'ready']),
+          imageUrl: text,
+          thumbnailUrl: text,
+        },
+      },
+    },
+  },
+} as const;
+
+export const messageBody = {
+  type: 'object',
+  required: ['version', 'clientMessageId', 'fields'],
+  properties: { version: versionProperty, clientMessageId: term(100), fields },
+  additionalProperties: false,
+} as const;
+
+export const idResponse = (key: string) => ({
+  type: 'object',
+  required: [key],
+  properties: { [key]: text },
+});
+
+export const draftResponse = {
+  200: { $ref: 'ListingDraft#' },
+  400: { $ref: 'ApiError#' },
+  401: { $ref: 'ApiError#' },
+  403: { $ref: 'ApiError#' },
+  404: { $ref: 'ApiError#' },
+  409: { $ref: 'ApiError#' },
+};

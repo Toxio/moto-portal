@@ -1,0 +1,191 @@
+import type { ListingStatus, Prisma, PrismaClient } from '@prisma/client';
+import type { FastifyInstance } from 'fastify';
+import { requireSession } from './auth/session.js';
+import {
+  cursorFor,
+  InvalidListingQuery,
+  listingDto,
+  listingSchema,
+  mileageKmSchema,
+  publicFields,
+  readCursor,
+} from './catalog.js';
+import { DraftError } from './drafts/access.js';
+import { cleanAnswer } from './drafts/data.js';
+import {
+  draftFieldsSchema,
+  draftParams,
+  versionProperty,
+  type DraftFields,
+} from './drafts/schema.js';
+
+const ownedFields = { ...publicFields, status: true, revision: true } as const;
+type OwnedRow = Prisma.ListingGetPayload<{ select: typeof ownedFields }>;
+
+function ownedDto({ status, revision, ...listing }: OwnedRow) {
+  return { ...listingDto(listing), status, version: revision };
+}
+
+const ownerSchema = {
+  ...listingSchema,
+  $id: 'OwnedListing',
+  required: [...listingSchema.required, 'status', 'version'],
+  properties: {
+    ...listingSchema.properties,
+    status: { type: 'string', enum: ['published', 'sold', 'archived'] },
+    version: versionProperty,
+  },
+};
+
+const { type: _type, ...editableFields } = draftFieldsSchema.properties;
+const patchSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['version'],
+  properties: {
+    version: versionProperty,
+    status: { type: 'string', enum: ['sold', 'archived'] },
+    fields: {
+      type: 'object',
+      minProperties: 1,
+      additionalProperties: false,
+      properties: { ...editableFields, mileageKm: mileageKmSchema },
+    },
+  },
+};
+type ListingPatch = {
+  version: number;
+  status?: Exclude<ListingStatus, 'published'>;
+  fields?: Omit<DraftFields, 'type' | 'mileageKm'> & { mileageKm?: number };
+};
+
+function invalidField(path: string, message: string): never {
+  throw new DraftError(400, 'INVALID_LISTING', message, [{ path, message }]);
+}
+
+export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
+  app.addSchema(ownerSchema);
+  const prefix = '/api/v1/me/listings';
+  const item = { $ref: 'OwnedListing#' };
+  const error = { $ref: 'ApiError#' };
+  app.get<{ Querystring: { limit?: number; cursor?: string } }>(
+    prefix,
+    {
+      schema: {
+        operationId: 'listMyListings',
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+            cursor: { type: 'string', minLength: 1, maxLength: 512 },
+          },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['items', 'nextCursor'],
+            properties: {
+              items: { type: 'array', items: item },
+              nextCursor: { type: 'string', nullable: true },
+            },
+          },
+          400: error,
+          401: error,
+        },
+      },
+    },
+    async (request) => {
+      const ownerId = (await requireSession(db, request)).user.id;
+      const { limit = 20, cursor } = request.query;
+      const after = cursor ? readCursor(cursor) : null;
+      if (cursor && !after) throw new InvalidListingQuery('Invalid cursor');
+      const records = await db.listing.findMany({
+        where: {
+          ownerId,
+          ...(after && {
+            OR: [
+              { publishedAt: { lt: after.at } },
+              { publishedAt: after.at, id: { lt: after.id } },
+            ],
+          }),
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        select: ownedFields,
+      });
+      const items = records.slice(0, limit);
+      return {
+        items: items.map(ownedDto),
+        nextCursor:
+          records.length > limit
+            ? cursorFor(items[limit - 1].publishedAt, items[limit - 1].id)
+            : null,
+      };
+    },
+  );
+
+  app.patch<{ Params: { id: string }; Body: ListingPatch }>(
+    prefix + '/:id',
+    {
+      schema: {
+        operationId: 'updateMyListing',
+        params: draftParams,
+        body: patchSchema,
+        response: { 200: item, 400: error, 401: error, 403: error, 404: error, 409: error },
+      },
+      preValidation: async (request) => {
+        // Reject JSON null, booleans and numeric strings before Ajv coerces them.
+        for (const key of ['price', 'year', 'mileageKm'] as const) {
+          const value = request.body?.fields?.[key];
+          if (value !== undefined && typeof value !== 'number') invalidField(key, 'Введите число.');
+        }
+      },
+    },
+    async (request) => {
+      const ownerId = (await requireSession(db, request)).user.id;
+      const { id } = request.params;
+      const { fields, status, version } = request.body;
+      if (!fields && !status) invalidField('fields', 'Укажите изменения или новый статус.');
+      const changes = fields ? cleanAnswer(fields, invalidField) : {};
+      const stale = () =>
+        new DraftError(409, 'STALE_LISTING', 'Объявление изменилось. Обновите список.');
+      return db.$transaction(async (tx) => {
+        const row = await tx.listing.findFirst({
+          where: { id, ownerId },
+          select: { type: true, revision: true, status: true },
+        });
+        if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
+        if (row.revision !== version) throw stale();
+        if (row.status === 'archived' && status === 'sold')
+          invalidField('status', 'Объявление уже снято с публикации.');
+        for (const key of ['brand', 'model', 'year', 'mileageKm', 'category'] as const) {
+          if (row.type !== 'motorcycle' && changes[key] !== undefined)
+            invalidField(key, 'Поле доступно только для мотоциклов.');
+        }
+        if (changes.category === 'gear' || changes.category === 'parts')
+          invalidField('category', 'Выберите категорию мотоцикла.');
+        if (changes.partId !== undefined) {
+          if (row.type !== 'part') invalidField('partId', 'Поле доступно только для запчастей.');
+          if (
+            !(await tx.bikePart.findUnique({ where: { id: changes.partId }, select: { id: true } }))
+          )
+            invalidField('partId', 'Выберите деталь из справочника.');
+        }
+        const { condition, ...values } = changes;
+        const [updated] = await tx.listing.updateManyAndReturn({
+          where: { id, ownerId, revision: version },
+          data: {
+            ...values,
+            condition: condition === 'for-parts' ? 'for_parts' : condition,
+            status,
+            revision: { increment: 1 },
+          },
+          select: ownedFields,
+        });
+        if (!updated) throw stale();
+        return ownedDto(updated);
+      });
+    },
+  );
+}

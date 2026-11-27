@@ -1,0 +1,281 @@
+import { Prisma, type ListingStatus, type PrismaClient } from '@prisma/client';
+import type { FastifyInstance } from 'fastify';
+import { requireSession } from './auth/session.js';
+import { cursorFor, readCursor } from './catalog.js';
+import { DraftError } from './drafts/access.js';
+import {
+  chatListSchema,
+  chatParams,
+  chatRef,
+  chatSchema,
+  historySchema,
+  listQuery,
+  messageBody,
+  messageRef,
+  messageSchema,
+  messagesQuery,
+  openBody,
+} from './chat-schemas.js';
+
+const prefix = '/api/v1/me/conversations';
+const error = { $ref: 'ApiError#' };
+const errors = { 400: error, 401: error, 403: error, 404: error };
+const peer = { id: true, nickname: true } as const;
+const messageFields = {
+  id: true,
+  clientMessageId: true,
+  senderId: true,
+  sequence: true,
+  text: true,
+  createdAt: true,
+} as const;
+const chatFields = {
+  id: true,
+  listing: { select: { id: true, title: true, status: true } },
+  buyer: { select: peer },
+  seller: { select: peer },
+  updatedAt: true,
+  messages: { select: messageFields, orderBy: { sequence: 'desc' }, take: 1 },
+} satisfies Prisma.ListingChatSelect;
+type Chat = Prisma.ListingChatGetPayload<{ select: typeof chatFields }>;
+type Paging = { limit?: number; cursor?: string };
+type NewMessage = { clientMessageId: string; text: string };
+
+function summary(chat: Chat, userId: string) {
+  return {
+    id: chat.id,
+    listing: chat.listing,
+    otherUser: chat.buyer.id === userId ? chat.seller : chat.buyer,
+    updatedAt: chat.updatedAt,
+    lastMessage: chat.messages[0] ?? null,
+  };
+}
+function membership(userId: string): Prisma.ListingChatWhereInput {
+  // The seller sees an inquiry after its first message, even if the listing has since closed.
+  return { OR: [{ buyerId: userId }, { sellerId: userId, messageCount: { gt: 0 } }] };
+}
+function missingChat() {
+  return new DraftError(404, 'NOT_FOUND', 'Переписка не найдена.');
+}
+function invalidCursor() {
+  return new DraftError(400, 'INVALID_CURSOR', 'Некорректный курсор переписки.');
+}
+
+async function openChat(db: PrismaClient, listingId: string, buyerId: string) {
+  return db.$transaction(async (tx) => {
+    // Archiving the listing and starting a new conversation must have a definite order.
+    const [listing] = await tx.$queryRaw<{ ownerId: string; status: ListingStatus }[]>`
+      SELECT "ownerId", status FROM listings WHERE id = ${listingId} FOR SHARE
+    `;
+    const notFound = () => new DraftError(404, 'NOT_FOUND', 'Объявление недоступно.');
+    if (!listing) throw notFound();
+    if (listing.ownerId === buyerId)
+      throw new DraftError(409, 'OWN_LISTING', 'Это ваше объявление.');
+    if (listing.status === 'published')
+      await tx.listingChat.createMany({
+        data: [{ listingId, buyerId, sellerId: listing.ownerId }],
+        skipDuplicates: true,
+      });
+    const chat = await tx.listingChat.findUnique({
+      where: { listingId_buyerId: { listingId, buyerId } },
+      select: chatFields,
+    });
+    if (!chat) throw notFound();
+    return summary(chat, buyerId);
+  });
+}
+
+async function sendMessage(db: PrismaClient, id: string, senderId: string, input: NewMessage) {
+  const text = input.text.trim();
+  if (!text) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
+  return db.$transaction(async (tx) => {
+    // Serialize this sender across conversations and API processes for one rate window.
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
+    const [chat] = await tx.$queryRaw<{ messageCount: number }[]>`
+      SELECT "messageCount" FROM listing_chats WHERE id = ${id}
+      AND ("buyerId" = ${senderId} OR ("sellerId" = ${senderId} AND "messageCount" > 0))
+      FOR UPDATE
+    `;
+    if (!chat) throw missingChat();
+    const existing = await tx.chatMessage.findUnique({
+      where: {
+        chatId_senderId_clientMessageId: {
+          chatId: id,
+          senderId,
+          clientMessageId: input.clientMessageId,
+        },
+      },
+      select: messageFields,
+    });
+    if (existing) {
+      if (existing.text !== text)
+        throw new DraftError(
+          409,
+          'MESSAGE_ID_REUSED',
+          'Этот идентификатор уже использован для другого сообщения.',
+        );
+      return existing;
+    }
+    const now = new Date();
+    const recent = await tx.chatMessage.count({
+      where: { senderId, createdAt: { gt: new Date(now.getTime() - 60_000) } },
+    });
+    if (recent >= 20)
+      throw new DraftError(
+        429,
+        'MESSAGE_RATE_LIMIT',
+        'Слишком много сообщений. Повторите через минуту.',
+      );
+    const sequence = chat.messageCount + 1;
+    const message = await tx.chatMessage.create({
+      data: {
+        chatId: id,
+        senderId,
+        clientMessageId: input.clientMessageId,
+        text,
+        sequence,
+        createdAt: now,
+      },
+      select: messageFields,
+    });
+    await tx.listingChat.update({
+      where: { id },
+      data: { updatedAt: now, messageCount: sequence },
+    });
+    return message;
+  });
+}
+
+export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
+  app.addSchema(messageSchema);
+  app.addSchema(chatSchema);
+
+  app.post<{ Body: { listingId: string } }>(
+    prefix,
+    {
+      schema: {
+        operationId: 'openListingConversation',
+        body: openBody,
+        response: { 200: chatRef, ...errors, 409: error },
+      },
+    },
+    async (request) =>
+      openChat(db, request.body.listingId, (await requireSession(db, request)).userId),
+  );
+
+  app.get<{ Querystring: Paging }>(
+    prefix,
+    {
+      schema: {
+        operationId: 'listMyConversations',
+        querystring: listQuery,
+        response: { 200: chatListSchema, ...errors },
+      },
+    },
+    async (request) => {
+      const { userId } = await requireSession(db, request);
+      const { cursor, limit = 30 } = request.query;
+      const cutoff = cursor ? readCursor(cursor) : null;
+      if (cursor && !cutoff) throw invalidCursor();
+      const chats = await db.listingChat.findMany({
+        where: {
+          ...membership(userId),
+          ...(cutoff && {
+            AND: [
+              {
+                OR: [
+                  { updatedAt: { lt: cutoff.at } },
+                  { updatedAt: cutoff.at, id: { lt: cutoff.id } },
+                ],
+              },
+            ],
+          }),
+        },
+        select: chatFields,
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+      });
+      const page = chats.slice(0, limit);
+      const last = page.at(-1);
+      return {
+        items: page.map((chat) => summary(chat, userId)),
+        nextCursor: last && chats.length > limit ? cursorFor(last.updatedAt, last.id) : null,
+      };
+    },
+  );
+
+  app.get<{ Params: { id: string }; Querystring: Paging & { after?: string } }>(
+    prefix + '/:id/messages',
+    {
+      schema: {
+        operationId: 'listConversationMessages',
+        params: chatParams,
+        querystring: messagesQuery,
+        response: { 200: historySchema, ...errors },
+      },
+    },
+    async (request) => {
+      const { userId } = await requireSession(db, request);
+      const { id } = request.params;
+      const { cursor, after, limit = 50 } = request.query;
+      if (cursor && after) throw invalidCursor();
+      return db.$transaction(
+        async (tx) => {
+          const chat = await tx.listingChat.findFirst({
+            where: { id, ...membership(userId) },
+            select: chatFields,
+          });
+          if (!chat) throw missingChat();
+          const boundary = cursor ?? after;
+          const marker = boundary
+            ? await tx.chatMessage.findFirst({
+                where: { id: boundary, chatId: id },
+                select: { sequence: true },
+              })
+            : null;
+          if (boundary && !marker) throw invalidCursor();
+          const rows = await tx.chatMessage.findMany({
+            where: {
+              chatId: id,
+              ...(marker && {
+                sequence: after ? { gt: marker.sequence } : { lt: marker.sequence },
+              }),
+            },
+            select: messageFields,
+            orderBy: { sequence: after ? 'asc' : 'desc' },
+            take: limit + 1,
+          });
+          const items = rows.slice(0, limit);
+          const nextCursor = rows.length > limit ? items[limit - 1].id : null;
+          return {
+            conversation: summary(chat, userId),
+            items: after ? items : items.reverse(),
+            nextCursor,
+          };
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      );
+    },
+  );
+
+  app.post<{ Params: { id: string }; Body: NewMessage }>(
+    prefix + '/:id/messages',
+    {
+      schema: {
+        operationId: 'sendConversationMessage',
+        params: chatParams,
+        body: messageBody,
+        response: { 200: messageRef, ...errors, 409: error, 429: error },
+      },
+    },
+    async (request, reply) => {
+      const { userId } = await requireSession(db, request);
+      try {
+        return await sendMessage(db, request.params.id, userId, request.body);
+      } catch (err) {
+        if (err instanceof DraftError && err.statusCode === 429) reply.header('retry-after', '60');
+        throw err;
+      }
+    },
+  );
+}

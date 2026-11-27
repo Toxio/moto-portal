@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { bikeParts } from '@/mocks/parts';
+import { useBikeParts } from '@/hooks/useListings';
+import { RequestError } from '@/components/ui/RequestError';
 import { DEFAULT_SKETCHFAB_FOV, DEFAULT_SKETCHFAB_ZOOM } from '@/features/parts/sketchfab';
 import { SketchfabMotoViewer } from '@/features/parts/SketchfabMotoViewer';
 import type { PartInteractionController } from '@/features/parts/sketchfabViewer';
@@ -30,6 +31,8 @@ export function InteractiveBikeModel({
   cameraZoom = DEFAULT_SKETCHFAB_ZOOM,
 }: InteractiveBikeModelProps) {
   const navigate = useNavigate();
+  const { data, loading, error, retry } = useBikeParts();
+  const bikeParts = data?.items ?? [];
   const interactionControllerRef = useRef<PartInteractionController | null>(null);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
 
@@ -43,7 +46,7 @@ export function InteractiveBikeModel({
         return;
       }
       if (linkToListings) {
-        navigate(`/listings?tab=parts&part=${partId}`);
+        navigate(`/listings?tab=parts&part=${encodeURIComponent(partId)}`);
       }
     },
     [linkToListings, navigate, onPartSelect],
@@ -58,16 +61,9 @@ export function InteractiveBikeModel({
     (partId: string) => {
       focusPart(partId);
 
-      if (onPartSelect) {
-        onPartSelect(partId);
-        return;
-      }
-
-      if (!isCoarsePointer() && linkToListings) {
-        navigate(`/listings?tab=parts&part=${partId}`);
-      }
+      if (onPartSelect || !isCoarsePointer()) handlePartClick(partId);
     },
-    [focusPart, linkToListings, navigate, onPartSelect],
+    [focusPart, handlePartClick, onPartSelect],
   );
 
   const handlePartButtonPress = useCallback(
@@ -142,6 +138,15 @@ export function InteractiveBikeModel({
         <span className="sm:hidden">Нажмите на деталь в модели или выберите кнопкой ниже</span>
       </p>
 
+      {loading && (
+        <p role="status" className="text-muted text-sm">
+          Загружаем детали…
+        </p>
+      )}
+      {error && <RequestError message="Не удалось загрузить справочник деталей." retry={retry} />}
+      {data?.items.length === 0 && (
+        <p className="text-muted text-sm">Справочник деталей пока пуст.</p>
+      )}
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         {bikeParts.map((part) => (
           <button

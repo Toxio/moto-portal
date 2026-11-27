@@ -1,24 +1,28 @@
-import { useEffect, useState } from 'react';
-import type { Listing } from '@/lib/types';
-import { delay } from '@/lib/utils';
-import { mockListings } from '@/mocks/listings';
-import { useMockCollection } from './useMockCollection';
+import type { paths } from '@/generated/api';
+import { ApiError } from '@/lib/api';
+import { useApiGet } from './useApiGet';
 
-export function useListings() {
-  const { items, loading } = useMockCollection(mockListings);
-  return { listings: items, loading };
+export type ListingQuery = NonNullable<paths['/api/v1/listings']['get']['parameters']['query']>;
+export function useListings(filters: ListingQuery) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+  return useApiGet('/api/v1/listings', params.toString());
 }
 
 export function useListing(id: string) {
-  const [listing, setListing] = useState<Listing | null>(null);
-  const [loading, setLoading] = useState(true);
+  const request = useApiGet('/api/v1/listings/{id}', '', id);
+  return {
+    ...request,
+    notFound: request.error instanceof ApiError && request.error.status === 404,
+  };
+}
 
-  useEffect(() => {
-    delay(200).then(() => {
-      setListing(mockListings.find((l) => l.id === id) ?? null);
-      setLoading(false);
-    });
-  }, [id]);
+export function useListingFacets() {
+  return useApiGet('/api/v1/listings/facets');
+}
 
-  return { listing, loading };
+export function useBikeParts() {
+  return useApiGet('/api/v1/parts');
 }

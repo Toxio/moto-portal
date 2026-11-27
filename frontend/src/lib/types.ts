@@ -1,30 +1,6 @@
 export type BikeCategory =
   'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts';
 
-export type ListingType = 'motorcycle' | 'part' | 'gear';
-
-export type ListingCondition = 'new' | 'used' | 'for-parts';
-
-export interface Listing {
-  id: string;
-  type: ListingType;
-  title: string;
-  description: string;
-  price: number;
-  currency: 'UAH' | 'EUR' | 'USD';
-  brand?: string;
-  model?: string;
-  year?: number;
-  condition: ListingCondition;
-  category?: BikeCategory;
-  partId?: string;
-  city: string;
-  imageUrl: string;
-  isPremium: boolean;
-  source?: 'manual' | 'olx' | 'autoria';
-  createdAt: string;
-}
-
 export interface ForumCategory {
   id: string;
   name: string;
@@ -108,16 +84,6 @@ export interface JournalVideo {
   views: number;
   description: string;
   featured?: boolean;
-}
-
-export interface User {
-  id: string;
-  nickname: string;
-  email: string;
-  city: string;
-  bikeType: string;
-  bikeIcon: string;
-  provider: 'google' | 'telegram' | 'facebook';
 }
 
 export interface BikePart {

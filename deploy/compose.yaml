@@ -1,0 +1,77 @@
+x-db-client: &db-client
+  PGHOST: db
+  PGDATABASE: la_moto
+  PGUSER: la_moto
+  PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: la_moto
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/01-app.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'la_moto']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: ${API_IMAGE:?set API_IMAGE to an immutable release tag}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: &database-url postgresql://la_moto:${APP_DB_PASSWORD}@db:5432/la_moto
+      APP_ORIGIN: ${APP_ORIGIN:?set the frontend HTTPS origin}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
+      TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
+      FACEBOOK_CLIENT_ID: ${FACEBOOK_CLIENT_ID:-}
+      FACEBOOK_CLIENT_SECRET: ${FACEBOOK_CLIENT_SECRET:-}
+      MEDIA_STORAGE_BUDGET_BYTES: ${MEDIA_STORAGE_BUDGET_BYTES:-5368709120}
+    ports:
+      - '127.0.0.1:${API_PORT:?set API_PORT}:3001'
+    volumes:
+      - media:/var/lib/la-moto/media
+    logging:
+      options: { max-size: '10m', max-file: '3' }
+
+  migrate:
+    profiles: [ops]
+    image: ${API_IMAGE}
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    command: [/app/node_modules/.bin/prisma, migrate, deploy]
+
+  snapshot:
+    profiles: [ops]
+    image: postgres:18-alpine
+    entrypoint: [sh, /ops/snapshot.sh]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-client
+      MEDIA_DIRECTORY: /data/la-moto-media
+    volumes:
+      - ./snapshot.sh:/ops/snapshot.sh:ro
+      - media:/data/la-moto-media
+      - ${BACKUP_DIRECTORY:?set a private absolute BACKUP_DIRECTORY}:/backups
+
+volumes:
+  db:
+  media:

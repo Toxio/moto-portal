@@ -6,8 +6,13 @@ export function formatPrice(price: number, currency: string): string {
   return new Intl.NumberFormat('uk-UA', {
     style: 'currency',
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(price);
+}
+
+export function formatMileage(km: number): string {
+  return km.toLocaleString('uk-UA') + ' км';
 }
 
 export function formatDate(date: string): string {

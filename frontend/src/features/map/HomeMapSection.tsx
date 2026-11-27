@@ -12,7 +12,7 @@ export function HomeMapSection() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Байкеры онлайн</h2>
-          <p className="text-muted mt-1 text-sm">Киев и область — кто сейчас на дороге</p>
+          <p className="text-muted mt-1 text-sm">Киев и область · демонстрационные отметки</p>
         </div>
         <Link to="/map" className="text-accent text-sm hover:underline">
           Открыть полную карту →

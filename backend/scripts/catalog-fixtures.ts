@@ -1,7 +1,7 @@
-import type { Listing } from '@/lib/types';
-import { mockImage } from '@/mocks/images';
+import type { Prisma } from '@prisma/client';
 
-export const mockListings: Listing[] = [
+// Keep the original listing IDs so links from the portal and shared bookmarks still resolve.
+export const catalogFixtures = [
   {
     id: 'l1',
     type: 'motorcycle',
@@ -15,16 +15,18 @@ export const mockListings: Listing[] = [
     condition: 'used',
     category: 'cruiser',
     city: 'Киев',
-    imageUrl: mockImage('cruiserHarley'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1558981000-f294a6ed32b2?w=800&q=80&auto=format&fit=crop',
     isPremium: true,
     source: 'manual',
-    createdAt: '2026-01-15',
+    createdAt: '2026-01-15T12:00:00.000Z',
   },
   {
     id: 'l2',
     type: 'motorcycle',
     title: 'Yamaha YZF-R1 2019',
     description: 'Спортбайк в идеале, пробег 12000 км.',
+    mileageKm: 12000,
     price: 420000,
     currency: 'UAH',
     brand: 'Yamaha',
@@ -33,16 +35,17 @@ export const mockListings: Listing[] = [
     condition: 'used',
     category: 'sport',
     city: 'Львов',
-    imageUrl: mockImage('sportYamahaR1'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1571646036117-8015cc02547c?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'olx',
-    createdAt: '2026-01-20',
+    createdAt: '2026-01-20T12:00:00.000Z',
   },
   {
     id: 'l3',
     type: 'motorcycle',
     title: 'Honda Africa Twin 2022',
-    description: 'Туристический эндuro, полный комплект багажа.',
+    description: 'Туристический эндуро, полный комплект багажа.',
     price: 680000,
     currency: 'UAH',
     brand: 'Honda',
@@ -51,10 +54,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     category: 'touring',
     city: 'Одесса',
-    imageUrl: mockImage('adventureTouring'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1633920456892-b63e78d6114c?w=800&q=80&auto=format&fit=crop',
     isPremium: true,
     source: 'autoria',
-    createdAt: '2026-02-01',
+    createdAt: '2026-02-01T12:00:00.000Z',
   },
   {
     id: 'l4',
@@ -69,10 +73,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     category: 'retro',
     city: 'Киев',
-    imageUrl: mockImage('retroBmw'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1611112443065-18ba328bf289?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'manual',
-    createdAt: '2026-02-05',
+    createdAt: '2026-02-05T12:00:00.000Z',
   },
   {
     id: 'l5',
@@ -85,10 +90,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     partId: 'brakes',
     city: 'Харьков',
-    imageUrl: mockImage('brakeDisc'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1762012507780-060fe0bcc783?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'olx',
-    createdAt: '2026-01-28',
+    createdAt: '2026-01-28T12:00:00.000Z',
   },
   {
     id: 'l6',
@@ -101,10 +107,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     partId: 'seat',
     city: 'Киев',
-    imageUrl: mockImage('motorcycleSeat'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1698721565802-93304e318d77?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'manual',
-    createdAt: '2026-02-03',
+    createdAt: '2026-02-03T12:00:00.000Z',
   },
   {
     id: 'l12',
@@ -117,10 +124,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     partId: 'front-wheel',
     city: 'Киев',
-    imageUrl: mockImage('frontWheel'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1770400770372-fc8eed990bd8?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'olx',
-    createdAt: '2026-02-12',
+    createdAt: '2026-02-12T12:00:00.000Z',
   },
   {
     id: 'l13',
@@ -133,10 +141,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     partId: 'rear-wheel',
     city: 'Львов',
-    imageUrl: mockImage('rearWheel'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1749339368059-271e1e59d1d4?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'manual',
-    createdAt: '2026-02-13',
+    createdAt: '2026-02-13T12:00:00.000Z',
   },
   {
     id: 'l8',
@@ -148,10 +157,11 @@ export const mockListings: Listing[] = [
     condition: 'new',
     partId: 'exhaust',
     city: 'Киев',
-    imageUrl: mockImage('exhaust'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1769537754889-8d731b83547f?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'manual',
-    createdAt: '2026-02-10',
+    createdAt: '2026-02-10T12:00:00.000Z',
   },
   {
     id: 'l11',
@@ -160,14 +170,15 @@ export const mockListings: Listing[] = [
     description: 'Оригинальный руль с грипсами, без люфта.',
     price: 15000,
     currency: 'UAH',
-    brand: 'Harley-Davidson',
+    brand: 'Yamaha',
     condition: 'used',
     partId: 'handlebar',
     city: 'Киев',
-    imageUrl: mockImage('handlebar'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1770923898118-b4f25f7e18eb?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'manual',
-    createdAt: '2026-02-11',
+    createdAt: '2026-02-11T12:00:00.000Z',
   },
   {
     id: 'l9',
@@ -179,10 +190,11 @@ export const mockListings: Listing[] = [
     condition: 'used',
     category: 'gear',
     city: 'Киев',
-    imageUrl: mockImage('helmet'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1771574207619-ebf770550c16?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
     source: 'olx',
-    createdAt: '2026-01-25',
+    createdAt: '2026-01-25T12:00:00.000Z',
   },
   {
     id: 'l10',
@@ -194,9 +206,57 @@ export const mockListings: Listing[] = [
     condition: 'used',
     category: 'gear',
     city: 'Львов',
-    imageUrl: mockImage('leatherJacket'),
+    imageUrl:
+      'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=80&auto=format&fit=crop',
     isPremium: true,
     source: 'manual',
-    createdAt: '2026-02-06',
+    createdAt: '2026-02-06T12:00:00.000Z',
   },
-];
+  {
+    id: 'demo-honda-eur',
+    type: 'motorcycle',
+    title: 'Honda CB500F 2018',
+    description: 'Мотоцикл с сервисной историей и двумя ключами.',
+    price: 4800,
+    currency: 'EUR',
+    brand: 'Honda',
+    model: 'CB500F',
+    year: 2018,
+    condition: 'used',
+    category: 'sport',
+    city: 'Львов',
+    imageUrl:
+      'https://images.unsplash.com/photo-1571646036117-8015cc02547c?w=800&q=80&auto=format&fit=crop',
+    createdAt: '2026-02-14T12:00:00.000Z',
+  },
+  {
+    id: 'demo-helmet-usd',
+    type: 'gear',
+    title: 'Шлем HJC i71',
+    description: 'Интегральный шлем, размер M.',
+    price: '205.50',
+    currency: 'USD',
+    brand: 'HJC',
+    condition: 'new',
+    category: 'gear',
+    city: 'Киев',
+    imageUrl:
+      'https://images.unsplash.com/photo-1771574207619-ebf770550c16?w=800&q=80&auto=format&fit=crop',
+    createdAt: '2026-02-14T12:00:00.000Z',
+  },
+  {
+    id: 'demo-archived',
+    type: 'part',
+    title: 'Передний тормозной диск',
+    description: 'Объявление снято владельцем.',
+    price: 3000,
+    currency: 'UAH',
+    condition: 'used',
+    partId: 'brakes',
+    city: 'Одесса',
+    imageUrl:
+      'https://images.unsplash.com/photo-1762012507780-060fe0bcc783?w=800&q=80&auto=format&fit=crop',
+    status: 'archived',
+    createdAt: '2026-02-15T12:00:00.000Z',
+  },
+] satisfies Omit<Prisma.ListingUncheckedCreateInput, 'ownerId'>[];

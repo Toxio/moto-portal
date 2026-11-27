@@ -1,0 +1,283 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  user
+  admin
+}
+
+model User {
+  id           String             @id @default(cuid())
+  nickname     String
+  email        String?
+  city         String             @default("")
+  bikeIcon     String             @default("🏍️")
+  role         UserRole           @default(user)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  identities   ExternalIdentity[]
+  sessions     Session[]
+  listings     Listing[]
+  drafts       ListingDraft[]
+  buyingChats  ListingChat[]      @relation("ChatBuyer")
+  sellingChats ListingChat[]      @relation("ChatSeller")
+  chatMessages ChatMessage[]
+
+  @@map("users")
+}
+
+model StaffAuditLog {
+  id        String   @id @default(cuid())
+  // Historical account ID retained when a local account is deleted.
+  actorId   String
+  action    String
+  resource  String
+  recordId  String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([resource, recordId, createdAt(sort: Desc)])
+  @@map("staff_audit_log")
+}
+
+model ExternalIdentity {
+  id       String @id @default(cuid())
+  provider String
+  subject  String
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@map("external_identities")
+}
+
+model Session {
+  // Only a SHA-256 digest of the opaque cookie is stored in PostgreSQL.
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  String
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@index([userId])
+  @@map("sessions")
+}
+
+model OAuthAttempt {
+  stateHash   String   @id
+  browserHash String
+  provider    String
+  verifier    String
+  returnTo    String
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("oauth_attempts")
+}
+
+model BikePart {
+  id          String    @id
+  name        String
+  description String
+  listings    Listing[]
+
+  @@map("bike_parts")
+}
+
+enum ListingType {
+  motorcycle
+  part
+  gear
+}
+
+enum ListingCondition {
+  new
+  used
+  for_parts @map("for-parts")
+}
+
+enum BikeCategory {
+  sport
+  chopper
+  touring
+  cruiser
+  enduro
+  retro
+  gear
+  parts
+}
+
+enum Currency {
+  EUR
+  UAH
+  USD
+}
+
+enum ListingSource {
+  manual
+  olx
+  autoria
+}
+
+enum ListingStatus {
+  published
+  sold
+  archived
+}
+
+model Listing {
+  id          String           @id @default(cuid())
+  ownerId     String
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  revision    Int              @default(0)
+  type        ListingType
+  title       String
+  description String
+  price       Decimal          @db.Decimal(12, 2)
+  currency    Currency
+  brand       String?
+  model       String?
+  year        Int?
+  mileageKm   Int?
+  condition   ListingCondition
+  category    BikeCategory?
+  partId      String?
+  part        BikePart?        @relation(fields: [partId], references: [id], onDelete: Restrict)
+  city        String
+  imageUrl    String
+  imageUrls   String[]         @default([])
+  chats       ListingChat[]
+  draft       ListingDraft?
+  isPremium   Boolean          @default(false)
+  source      ListingSource    @default(manual)
+  status      ListingStatus    @default(published)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  publishedAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, type, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([partId])
+  @@index([ownerId, publishedAt(sort: Desc), id(sort: Desc)])
+  @@map("listings")
+}
+
+enum DraftStatus {
+  active
+  published
+  cancelled
+}
+
+enum MediaStatus {
+  pending
+  ready
+  removed
+}
+
+model ListingDraft {
+  id           String        @id @default(uuid())
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  status       DraftStatus   @default(active)
+  version      Int           @default(0)
+  fields       Json          @default("{}")
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  conversation Conversation?
+  media        Media[]
+  listingId    String?       @unique
+  listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@map("listing_drafts")
+}
+
+model Conversation {
+  id       String       @id @default(uuid())
+  draftId  String       @unique
+  draft    ListingDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id              String       @id @default(uuid())
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  clientMessageId String
+  version         Int
+  fields          Json
+
+  @@unique([conversationId, clientMessageId])
+  @@unique([conversationId, version])
+  @@map("messages")
+}
+
+model Media {
+  id        String       @id @default(uuid())
+  draftId   String
+  draft     ListingDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  status    MediaStatus  @default(pending)
+  position  Int
+  width     Int?
+  height    Int?
+  byteSize  Int?
+  storageBytes Int?
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([draftId, position])
+  @@map("media")
+}
+
+model SearchDialog {
+  // SHA-256 of the guest's random HttpOnly cookie.
+  id        String   @id
+  version   Int      @default(0)
+  filters   Json     @default("{}")
+  turns     Json     @default("[]")
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("search_dialogs")
+}
+
+model ListingChat {
+  id           String        @id @default(uuid())
+  listingId    String
+  listing      Listing       @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  buyerId      String
+  buyer        User          @relation("ChatBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  sellerId     String
+  seller       User          @relation("ChatSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  updatedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  messageCount Int           @default(0)
+  messages     ChatMessage[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@index([sellerId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@map("listing_chats")
+}
+
+model ChatMessage {
+  id              String      @id @default(uuid())
+  chatId          String
+  chat            ListingChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId        String
+  sender          User        @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  clientMessageId String      @db.Uuid
+  sequence        Int
+  text            String      @db.VarChar(2000)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@unique([chatId, sequence])
+  @@unique([chatId, senderId, clientMessageId])
+  @@index([senderId, createdAt])
+  @@map("chat_messages")
+}

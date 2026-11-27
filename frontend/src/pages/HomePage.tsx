@@ -9,13 +9,13 @@ import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
 import { HomeForumSection } from '@/features/forum/HomeForumSection';
 import { HomeEventsSection } from '@/features/events/HomeEventsSection';
 import { GameTeaser } from '@/game';
+import { RequestError } from '@/components/ui/RequestError';
 import { useListings } from '@/hooks/useListings';
 import { mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function HomePage() {
-  const { listings, loading } = useListings();
-  const featured = listings.filter((l) => l.isPremium).slice(0, 3);
+  const { data, loading, error, retry } = useListings({ isPremium: true, limit: 3 });
 
   return (
     <>
@@ -76,6 +76,12 @@ export function HomePage() {
                 </Button>
               </Link>
             </div>
+            <Link
+              to="/search/dialog"
+              className="mt-5 inline-block text-sm text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
+            >
+              Подобрать объявление в диалоге →
+            </Link>
           </div>
         </div>
       </section>
@@ -116,8 +122,10 @@ export function HomePage() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {loading
             ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
-            : featured.map((l) => <ListingCard key={l.id} listing={l} />)}
+            : data?.items.map((l) => <ListingCard key={l.id} listing={l} />)}
         </div>
+        {error && <RequestError message="Не удалось загрузить премиум-объявления." retry={retry} />}
+        {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
       </section>
 
       <HomeEventsSection />

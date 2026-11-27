@@ -1,0 +1,58 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://la_moto:la_moto@127.0.0.1:55433/la_moto_test
+      TEST_DATABASE_URL: postgresql://la_moto:la_moto@127.0.0.1:55433/la_moto_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start clean PostgreSQL 19 test instance
+        run: docker compose up --wait -d db-test
+      - name: Generate Prisma client and build API
+        run: npm run build --workspace backend
+      - name: Apply migrations to empty database
+        run: npm run db:migrate --workspace backend
+      - name: Seed test database
+        run: npm run db:seed --workspace backend
+        env:
+          NODE_ENV: test
+      - name: Check API contract and generated types
+        run: npm run contract:check --workspace backend
+      - name: Run API tests against PostgreSQL
+        run: npm test --workspace backend
+      - name: Build React client against API contract
+        run: npm run build --workspace frontend
+      - name: Test game
+        run: npm run test:game --workspace frontend
+      - name: Boot the release image on PostgreSQL 18 and verify proxy routes
+        env:
+          COMPOSE_PROJECT_NAME: la-moto-ci-release
+          API_IMAGE: la-moto-api:ci
+          API_PORT: '3101'
+          APP_ORIGIN: https://ci.example.test
+          APP_DB_PASSWORD: ci_app
+          POSTGRES_PASSWORD: ci_db
+          BACKUP_DIRECTORY: ${{ runner.temp }}/la-moto-backups
+          API_PROXY_TARGET: http://127.0.0.1:3101
+        run: |
+          dc() { docker compose -f deploy/compose.yaml "$@"; }
+          dc build api
+          dc up -d --wait db
+          dc run --rm migrate
+          dc up -d --no-build --wait --wait-timeout 120 api
+          npm run preview -w frontend -- --host 127.0.0.1 --port 5173 --strictPort &
+          trap 'kill "$!" 2>/dev/null || true; dc down -v' EXIT
+          curl --fail --retry 10 --retry-delay 1 --retry-connrefused --silent --output /dev/null http://127.0.0.1:5173/
+          node deploy/smoke.mjs http://127.0.0.1:5173

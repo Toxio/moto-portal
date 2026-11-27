@@ -3,27 +3,16 @@ import type { SearchResult } from '@/lib/types';
 import { mockEvents } from '@/mocks/events';
 import { mockJournalModels } from '@/mocks/journal';
 import { mockForumThreads } from '@/mocks/forum';
-import { mockListings } from '@/mocks/listings';
+import { useApiGet } from './useApiGet';
 
-export function useGlobalSearch(query: string): SearchResult[] {
-  return useMemo(() => {
-    if (!query.trim()) return [];
+export function useGlobalSearch(query: string, cursor: string | null) {
+  const params = new URLSearchParams({ q: query });
+  if (cursor) params.set('cursor', cursor);
+  const listings = useApiGet('/api/v1/search', params.toString());
+
+  const otherResults = useMemo(() => {
+    if (cursor) return [];
     const q = query.toLowerCase();
-
-    const listingResults: SearchResult[] = mockListings
-      .filter(
-        (l) =>
-          l.title.toLowerCase().includes(q) ||
-          l.description.toLowerCase().includes(q) ||
-          l.brand?.toLowerCase().includes(q),
-      )
-      .map((l) => ({
-        id: l.id,
-        type: 'listing' as const,
-        title: l.title,
-        subtitle: l.city,
-        url: `/listings/${l.id}`,
-      }));
 
     const eventResults: SearchResult[] = mockEvents
       .filter((e) => e.title.toLowerCase().includes(q))
@@ -55,6 +44,8 @@ export function useGlobalSearch(query: string): SearchResult[] {
         url: `/forum/${t.categoryId}/${t.id}`,
       }));
 
-    return [...listingResults, ...eventResults, ...journalResults, ...forumResults];
-  }, [query]);
+    return [...eventResults, ...journalResults, ...forumResults];
+  }, [cursor, query]);
+
+  return { listings, otherResults };
 }

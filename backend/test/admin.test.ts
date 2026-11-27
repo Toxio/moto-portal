@@ -1,0 +1,473 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import type { UserRole } from '@prisma/client';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { databaseUrl } from '../src/config.js';
+import { connectDatabase } from '../src/database.js';
+
+const resources = '/admin/api/resources';
+const origin = 'http://localhost:5173';
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with PostgreSQL', () => {
+  let db: ReturnType<typeof connectDatabase>;
+  let app: FastifyInstance;
+  let member: Awaited<ReturnType<typeof account>>;
+  let admin: Awaited<ReturnType<typeof account>>;
+  const teamIds: string[] = [];
+  const sample = randomUUID();
+  const partIds = [sample];
+  const title = 'Honda ' + randomUUID();
+  const privateEmail = sample + '@example.invalid';
+
+  async function account(role: UserRole) {
+    const token = randomBytes(32).toString('hex');
+    const id = createHash('sha256').update(token).digest('hex');
+    const user = await db.prisma.user.create({
+      data: {
+        nickname: 'Тест ' + role,
+        email: role === 'user' ? privateEmail : null,
+        role,
+        sessions: {
+          create: { id, provider: 'google', expiresAt: new Date(Date.now() + 60000 * 10) },
+        },
+      },
+    });
+    teamIds.push(user.id);
+    return { id: user.id, cookie: 'la_moto_account=' + token, sessionId: id };
+  }
+
+  beforeAll(async () => {
+    db = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
+    app = await buildApp({ prisma: db.prisma, checkDatabase: db.check, logger: false });
+    member = await account('user');
+    admin = await account('admin');
+    await db.prisma.bikePart.create({
+      data: { id: sample, name: 'Поворотник', description: 'Указатель поворота' },
+    });
+    await createListing(member.id, sample, title);
+  });
+
+  function createListing(ownerId: string, id: string, title: string) {
+    return db.prisma.listing.create({
+      data: {
+        id,
+        ownerId,
+        type: 'motorcycle',
+        title,
+        description: 'Тест панели',
+        currency: 'UAH',
+        price: 10000,
+        condition: 'used',
+        brand: 'Honda',
+        model: 'CB500F',
+        year: 2020,
+        mileageKm: 3000,
+        city: 'Київ',
+        imageUrl: '/fixture.png',
+      },
+    });
+  }
+
+  afterAll(async () => {
+    if (db) {
+      await db.prisma.$transaction([
+        db.prisma.staffAuditLog.deleteMany({ where: { actorId: { in: teamIds } } }),
+        db.prisma.listing.deleteMany({ where: { ownerId: { in: teamIds } } }),
+        db.prisma.bikePart.deleteMany({ where: { id: { in: partIds } } }),
+        db.prisma.user.deleteMany({ where: { id: { in: teamIds } } }),
+      ]);
+      await app?.close();
+      await db.prisma.$disconnect();
+    }
+  });
+
+  const listing = resources + '/Listing';
+  const part = resources + '/BikePart/records/' + sample;
+  const listingRecord = listing + '/records/' + sample;
+  function save(
+    url: string,
+    payload: object,
+    headers: Record<string, string> = { cookie: admin.cookie, origin },
+  ) {
+    return app.inject({ method: 'POST', url: url + '/edit', headers, payload });
+  }
+
+  function editAudits(resource: string, recordId: string) {
+    return db.prisma.staffAuditLog.count({
+      where: { actorId: admin.id, resource, action: 'edit', recordId },
+    });
+  }
+
+  it('restricts the page and resource API to current administrator sessions', async () => {
+    for (const url of ['/admin', listing + '/actions/list']) {
+      expect((await app.inject({ url, headers: { accept: 'application/json' } })).statusCode).toBe(
+        401,
+      );
+      expect((await app.inject({ url, headers: { cookie: member.cookie } })).statusCode).toBe(403);
+    }
+    const entry = await app.inject({
+      url: '/admin',
+      headers: { cookie: admin.cookie, accept: 'text/html' },
+    });
+    expect(entry.statusCode).toBe(302);
+    expect(entry.headers.location).toBe('/admin/resources/Listing');
+    const reply = await app.inject({
+      url: entry.headers.location!,
+      headers: { cookie: admin.cookie, accept: 'text/html' },
+    });
+    expect(reply.statusCode).toBe(200);
+    expect(reply.headers['content-type']).toContain('text/html');
+    expect(reply.headers['cache-control']).toContain('no-store');
+  });
+
+  it('shows freshly published listings in search, list and detail, exposing only approved fields', async () => {
+    const headers = { cookie: admin.cookie };
+    for (const term of [sample, title]) {
+      const found = await app.inject({
+        url: listing + '/actions/search/' + encodeURIComponent(term),
+        headers,
+      });
+      expect(found.statusCode, found.body).toBe(200);
+      expect(found.json().records).toContainEqual(expect.objectContaining({ id: sample }));
+    }
+    const list = await app.inject({
+      url: listing + '/actions/list',
+      headers,
+      query: { 'filters.ownerId': member.id, 'filters.status': 'published' },
+    });
+    expect(list.statusCode, list.body).toBe(200);
+    expect(list.json().records.map((r: { id: string }) => r.id)).toEqual([sample]);
+    const old = await app.inject({
+      url: listing + '/actions/list',
+      headers,
+      query: { 'filters.ownerId': member.id, 'filters.publishedAt~~to': '2000-01-01T00:00:00Z' },
+    });
+    expect(old.statusCode, old.body).toBe(200);
+    expect(old.json().records).toEqual([]);
+    const detail = await app.inject({ url: listing + '/records/' + sample + '/show', headers });
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.json().record.params).toMatchObject({ title, status: 'published' });
+    expect(detail.json().record.params).not.toHaveProperty('revision');
+    expect(detail.body).not.toContain(privateEmail);
+    const person = await app.inject({
+      url: resources + '/User/records/' + member.id + '/show',
+      headers,
+    });
+    expect(person.statusCode, person.body).toBe(200);
+    expect(person.json().record.params).not.toHaveProperty('email');
+    expect(person.body).not.toContain(privateEmail);
+
+    const events = await db.prisma.staffAuditLog.findMany({ where: { actorId: admin.id } });
+    expect(events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ resource: 'Listing', action: 'search', recordId: null }),
+        expect.objectContaining({ resource: 'Listing', action: 'list', recordId: null }),
+        expect.objectContaining({
+          resource: 'Listing',
+          action: 'show',
+          recordId: sample,
+          createdAt: expect.any(Date),
+        }),
+        expect.objectContaining({ resource: 'User', action: 'show', recordId: member.id }),
+      ]),
+    );
+  });
+
+  it('blocks edits by ordinary users and retains the limits on admin actions', async () => {
+    for (const url of [listingRecord, resources + '/User/records/' + member.id, part]) {
+      const denied = await save(url, {}, { cookie: member.cookie, origin });
+      expect(denied.statusCode, url).toBe(403);
+    }
+    for (const action of [
+      '/records/' + sample + '/delete',
+      '/bulk/bulkDelete?recordIds=' + sample,
+    ]) {
+      const reply = await app.inject({
+        method: 'POST',
+        url: listing + action,
+        headers: { cookie: admin.cookie, origin },
+        payload: {},
+      });
+      expect(reply.statusCode, action).toBe(403);
+    }
+  });
+
+  it('publishes a listing from the admin form and audits the creation', async () => {
+    const url = listing + '/actions/new';
+    const headers = { cookie: admin.cookie, origin };
+    const payload = {
+      type: 'motorcycle',
+      title: 'Honda CB500',
+      description: 'Сервисная история',
+      city: 'Киев',
+      price: '4500.50',
+      currency: 'EUR',
+      condition: 'used',
+      brand: 'Honda',
+      model: 'CB500',
+      year: '2021',
+      mileageKm: '0',
+      'imageUrls.0': '/fixture.png',
+    };
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url,
+          headers: { cookie: member.cookie, origin },
+          payload,
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: 'POST', url, headers: { cookie: admin.cookie }, payload }))
+        .statusCode,
+    ).toBe(403);
+    for (const changes of [
+      { mileageKm: '' },
+      { ownerId: member.id },
+      { type: 'part', partId: 'missing' },
+    ]) {
+      const failed = await app.inject({
+        method: 'POST',
+        url,
+        headers,
+        payload: { ...payload, ...changes },
+      });
+      expect(failed.json().notice.type, failed.body).toBe('error');
+    }
+    const multipart = new FormData();
+    for (const [key, value] of Object.entries(payload)) multipart.append(key, value);
+    const body = new Response(multipart);
+    const saved = await app.inject({
+      method: 'POST',
+      url,
+      headers: { ...headers, 'content-type': body.headers.get('content-type')! },
+      payload: Buffer.from(await body.arrayBuffer()),
+    });
+    expect(saved.json().notice.type, saved.body).toBe('success');
+    const id = saved.json().record.id;
+    expect((await app.inject('/api/v1/listings/' + id)).json()).toMatchObject({
+      title: payload.title,
+      sellerId: admin.id,
+      mileageKm: 0,
+      price: 4500.5,
+      imageUrl: '/fixture.png',
+    });
+    expect(
+      await db.prisma.staffAuditLog.count({
+        where: { action: 'new', actorId: admin.id, recordId: id },
+      }),
+    ).toBe(1);
+  });
+
+  it('renders the listing photo editor as a list of URLs', async () => {
+    const page = await app.inject({
+      url: '/admin/resources/Listing/records/' + sample + '/edit',
+      headers: { cookie: admin.cookie, accept: 'text/html' },
+    });
+    expect(page.statusCode).toBe(200);
+    const state = page.body.match(/window\.REDUX_STATE = (.*);/)?.[1];
+    expect(state).toBeDefined();
+    const { resources } = JSON.parse(state!);
+    const listing = resources.find((resource: { id: string }) => resource.id === 'Listing');
+    expect(listing?.editProperties).toContainEqual(
+      expect.objectContaining({ propertyPath: 'imageUrls', isArray: true }),
+    );
+  });
+
+  it('changes a published listing and rejects stale admin and seller updates', async () => {
+    const seller = await account('user');
+    const bike = await createListing(seller.id, randomUUID(), 'Honda CB500');
+    const editUrl = listing + '/records/' + bike.id;
+    const publicUrl = '/api/v1/listings/' + bike.id;
+    const headers = { cookie: admin.cookie };
+    const form = await app.inject({ url: editUrl + '/edit', headers });
+    expect(form.statusCode, form.body).toBe(200);
+    const { params } = form.json().record;
+    const { revision } = params;
+    expect(Number(revision)).toBe(0);
+    const newTitle = 'Honda CB500F ' + sample;
+    const imageUrls = [
+      'https://photos.example.invalid/front.jpg',
+      'https://photos.example.invalid/side.jpg',
+    ];
+    const fields = {
+      ...params,
+      title: newTitle,
+      mileageKm: 4900,
+      price: '12345.67',
+      isPremium: true,
+      'imageUrls.0': imageUrls[0],
+      'imageUrls.1': imageUrls[1],
+    };
+    const multipart = new FormData();
+    for (const [key, value] of Object.entries(fields)) {
+      if (key !== 'imageUrls')
+        multipart.append(key, value == null ? '__FORM_VALUE_NULL__' : String(value));
+    }
+    const body = new Response(multipart);
+    const saved = await app.inject({
+      method: 'POST',
+      url: editUrl + '/edit',
+      headers: { ...headers, origin, 'content-type': body.headers.get('content-type')! },
+      payload: Buffer.from(await body.arrayBuffer()),
+    });
+    expect(saved.json().notice.type, saved.body).toBe('success');
+    expect((await app.inject(publicUrl)).json()).toMatchObject({
+      title: newTitle,
+      mileageKm: 4900,
+      price: 12345.67,
+      isPremium: true,
+      imageUrl: imageUrls[0],
+      imageUrls,
+    });
+    const stale = await save(editUrl, { title: 'Старая версия', revision });
+    expect(stale.json().notice.type, stale.body).toBe('error');
+    const me = await app.inject({ url: '/api/v1/me', headers: { cookie: seller.cookie } });
+    const staleOwner = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/me/listings/' + bike.id,
+      headers: { cookie: seller.cookie, 'x-csrf-token': me.json().csrfToken },
+      payload: { version: 0, fields: { title: 'Старая правка владельца' } },
+    });
+    expect(staleOwner.statusCode, staleOwner.body).toBe(409);
+    expect((await save(editUrl, { status: 'sold' })).json().notice.type).toBe('success');
+    expect((await app.inject(publicUrl)).statusCode).toBe(404);
+    expect(await editAudits('Listing', bike.id)).toBe(2);
+  });
+
+  it('preserves the catalog rules when a listing changes type', async () => {
+    const seller = await account('user');
+    const bike = await createListing(seller.id, randomUUID(), 'Honda CB500');
+    const url = listing + '/records/' + bike.id;
+    const publicItem = () => app.inject('/api/v1/listings/' + bike.id);
+    expect((await save(url, { type: 'part' })).json().notice.type).toBe('error');
+    const part = await save(url, { type: 'part', partId: sample });
+    expect(part.json().notice.type, part.body).toBe('success');
+    const partItem = (await publicItem()).json();
+    expect(partItem).toMatchObject({ type: 'part', category: 'parts', partId: sample });
+    expect(partItem).not.toHaveProperty('mileageKm');
+    const motor = await save(url, {
+      type: 'motorcycle',
+      brand: 'Honda',
+      model: 'CB500',
+      year: 2020,
+      mileageKm: 900,
+    });
+    expect(motor.json().notice.type, motor.body).toBe('success');
+    const motorcycle = (await publicItem()).json();
+    expect(motorcycle).toMatchObject({ type: 'motorcycle', mileageKm: 900 });
+    expect(motorcycle.category).not.toBe('parts');
+    expect(motorcycle).not.toHaveProperty('partId');
+  });
+
+  it('edits profiles on the portal and applies role changes to live sessions', async () => {
+    const user = await account('user');
+    const url = resources + '/User/records/' + user.id;
+    const profile = {
+      nickname: 'Марина',
+      city: 'Одеса',
+      bikeIcon: '🏁',
+      email: 'marina@example.invalid',
+    };
+    const saved = await save(url, { ...profile, role: 'admin' });
+    expect(saved.json().notice.type, saved.body).toBe('success');
+    const headers = { cookie: user.cookie };
+    expect((await app.inject({ url: '/api/v1/me', headers })).json().user).toMatchObject({
+      ...profile,
+      role: 'admin',
+    });
+    expect((await app.inject({ url: listing + '/actions/list', headers })).statusCode).toBe(200);
+    expect((await save(url, { role: 'user' })).json().notice.type).toBe('success');
+    expect((await app.inject({ url: listing + '/actions/list', headers })).statusCode).toBe(403);
+    expect(await editAudits('User', user.id)).toBe(2);
+  });
+
+  it('rejects changes to identifiers and protected fields without writing an audit entry', async () => {
+    const user = await account('user');
+    const invalid = [
+      { resource: 'Listing', url: listingRecord, id: sample, data: { ownerId: admin.id } },
+      {
+        resource: 'User',
+        url: resources + '/User/records/' + user.id,
+        id: user.id,
+        data: { createdAt: '2020-01-01' },
+      },
+      {
+        resource: 'BikePart',
+        url: part,
+        id: sample,
+        data: { id: 'changed-id', name: 'Changed', description: 'test' },
+      },
+    ];
+    for (const { resource, url, id, data } of invalid) {
+      const before = await editAudits(resource, id);
+      const rejected = await save(url, data);
+      expect(rejected.json().notice.type, rejected.body).toBe('error');
+      expect(await editAudits(resource, id)).toBe(before);
+    }
+    expect((await db.prisma.listing.findUniqueOrThrow({ where: { id: sample } })).ownerId).toBe(
+      member.id,
+    );
+  });
+
+  it('groups parts under dictionaries and lets only the administrator add a part', async () => {
+    const url = resources + '/BikePart/actions/new';
+    const headers = { cookie: admin.cookie, origin };
+    const page = await app.inject({
+      url: '/admin/resources/BikePart/actions/new',
+      headers: { ...headers, accept: 'text/html' },
+    });
+    expect(page.statusCode).toBe(200);
+    const state = JSON.parse(page.body.match(/window\.REDUX_STATE = (.*);/)![1]);
+    const parts = state.resources.find((r: { id: string }) => r.id === 'BikePart');
+    expect(parts.navigation.name).toBe('Dictionaries');
+    expect(parts.resourceActions).toContainEqual(expect.objectContaining({ name: 'new' }));
+    const payload = { name: 'Зеркало', description: 'Левое зеркало заднего вида' };
+    const post = (headers: Record<string, string>, fields: object) =>
+      app.inject({ method: 'POST', url, headers, payload: fields });
+    expect((await post({ cookie: member.cookie, origin }, payload)).statusCode).toBe(403);
+    expect((await post({ cookie: admin.cookie }, payload)).statusCode).toBe(403);
+    expect(
+      (await post(headers, { ...payload, name: '  ' })).json().record.errors.name,
+    ).toBeDefined();
+    const saved = (await post(headers, payload)).json();
+    expect(saved.notice.type).toBe('success');
+    const id = saved.record.id;
+    partIds.push(id);
+    const catalog = await app.inject('/api/v1/parts');
+    expect(catalog.json().items).toContainEqual({ id, ...payload });
+    expect(
+      await db.prisma.staffAuditLog.count({
+        where: { actorId: admin.id, resource: 'BikePart', action: 'new', recordId: id },
+      }),
+    ).toBe(1);
+  });
+
+  it('requires CSRF proof and records a successful change to the public parts dictionary', async () => {
+    const fields = { name: 'LED-поворотник', description: 'Светодиодный указатель' };
+    const headers = { cookie: admin.cookie };
+    for (const proof of [headers, { ...headers, origin: 'https://foreign.example' }]) {
+      expect((await save(part, fields, proof)).statusCode).toBe(403);
+    }
+    const me = await app.inject({ url: '/api/v1/me', headers });
+    const saved = await save(part, fields, { ...headers, 'x-csrf-token': me.json().csrfToken });
+    expect(saved.json().notice.type, saved.body).toBe('success');
+    const catalog = await app.inject('/api/v1/parts');
+    expect(catalog.json().items).toContainEqual(expect.objectContaining({ id: sample, ...fields }));
+    expect(await editAudits('BikePart', sample)).toBe(1);
+  });
+
+  it('checks current privileges and session revocation on every request', async () => {
+    const temp = await account('admin');
+    const list = () =>
+      app.inject({ url: listing + '/actions/list', headers: { cookie: temp.cookie } });
+    expect((await list()).statusCode).toBe(200);
+    await db.prisma.user.update({ where: { id: temp.id }, data: { role: 'user' } });
+    expect((await list()).statusCode).toBe(403);
+    await db.prisma.session.delete({ where: { id: temp.sessionId } });
+    expect((await list()).statusCode).toBe(401);
+  });
+});

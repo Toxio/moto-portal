@@ -1,0 +1,120 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { databaseUrl } from '../src/config.js';
+import { connectDatabase } from '../src/database.js';
+
+// Uses the development fixtures loaded into a dedicated test DB by CI.
+describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL', () => {
+  let app: Awaited<ReturnType<typeof buildApp>>;
+  let database: ReturnType<typeof connectDatabase>;
+
+  beforeAll(async () => {
+    database = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
+    app = await buildApp({ prisma: database.prisma, checkDatabase: database.check, logger: false });
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await database?.prisma.$disconnect();
+  });
+
+  it('resolves the front wheel from the parts dictionary to its public detail URL', async () => {
+    const parts = await app.inject('/api/v1/parts');
+    expect(parts.json().items).toContainEqual(expect.objectContaining({ id: 'front-wheel' }));
+    const result = await app.inject('/api/v1/listings?type=part&partId=front-wheel');
+    expect(result.statusCode).toBe(200);
+    const { items } = result.json();
+    expect(items).toContainEqual(expect.objectContaining({ id: 'l12' }));
+    for (const item of items) {
+      expect(item.partId).toBe('front-wheel');
+      const detail = await app.inject('/api/v1/listings/' + encodeURIComponent(item.id));
+      expect(detail.statusCode).toBe(200);
+      expect(detail.json()).toEqual({ ...item, sellerId: expect.any(String) });
+    }
+  });
+
+  it('compares prices only in the requested currency', async () => {
+    expect((await app.inject('/api/v1/listings?maxPrice=5000')).statusCode).toBe(400);
+    const query = await app.inject('/api/v1/listings?currency=EUR&maxPrice=9999999');
+    expect(query.statusCode).toBe(200);
+    const { items } = query.json();
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.currency).toBe('EUR');
+      expect(item.price).toBeLessThanOrEqual(9999999);
+    }
+  });
+
+  it('filters motorcycles by an inclusive maximum and leaves unknown mileage unset', async () => {
+    const matches = await app.inject('/api/v1/listings?maxMileageKm=12000');
+    expect(matches.statusCode).toBe(200);
+    expect(matches.json().items).toContainEqual(
+      expect.objectContaining({ id: 'l2', type: 'motorcycle', mileageKm: 12000 }),
+    );
+    for (const listing of matches.json().items) {
+      expect(listing.type).toBe('motorcycle');
+      expect(listing.mileageKm).toBeLessThanOrEqual(12000);
+    }
+    expect((await app.inject('/api/v1/listings/l1')).json()).not.toHaveProperty('mileageKm');
+    expect((await app.inject('/api/v1/listings/l12')).json()).not.toHaveProperty('mileageKm');
+    const below = await app.inject('/api/v1/listings?maxMileageKm=11999');
+    const ids = below.json().items.map((listing: { id: string }) => listing.id);
+    expect(ids).not.toContain('l1');
+    expect(ids).not.toContain('l2');
+    expect(
+      (await app.inject('/api/v1/listings?type=gear&maxMileageKm=9999999')).json().items,
+    ).toEqual([]);
+    for (const invalid of [-1, 0.5, 10000000]) {
+      expect((await app.inject('/api/v1/listings?maxMileageKm=' + invalid)).statusCode).toBe(400);
+    }
+  });
+
+  it('paginates all public listings without dropping or repeating equal-date records', async () => {
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    do {
+      const params = new URLSearchParams({ limit: '2' });
+      if (cursor) params.set('cursor', cursor);
+      const response = await app.inject('/api/v1/listings?' + params);
+      expect(response.statusCode).toBe(200);
+      const page = response.json();
+      expect(page.items.length).toBeGreaterThan(0);
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      for (const { id } of page.items) {
+        expect(seen.has(id)).toBe(false);
+        seen.add(id);
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+
+    const published = await database.prisma.listing.count({ where: { status: 'published' } });
+    expect(seen.size).toBe(published);
+    const hidden = await database.prisma.listing.findFirstOrThrow({
+      where: { status: 'archived' },
+    });
+    expect(seen.has(hidden.id)).toBe(false);
+    expect((await app.inject('/api/v1/listings/' + hidden.id)).statusCode).toBe(404);
+    expect((await app.inject('/api/v1/listings/nonexistent-test-id')).statusCode).toBe(404);
+  });
+
+  it('returns brands independently of page size and filters premium listings', async () => {
+    const facets = await app.inject('/api/v1/listings/facets');
+    expect(facets.json().brands).toEqual(
+      expect.arrayContaining(['Honda', 'Harley-Davidson', 'BMW']),
+    );
+    const response = await app.inject(
+      '/api/v1/listings?type=motorcycle&brand=honda&isPremium=true',
+    );
+    expect(response.json().items).toContainEqual(
+      expect.objectContaining({ id: 'l3', isPremium: true }),
+    );
+    for (const item of response.json().items) {
+      expect(item.brand).toBe('Honda');
+      expect(item.isPremium).toBe(true);
+    }
+    expect((await app.inject('/api/v1/listings?brand=Unknown-Test-Brand')).json()).toEqual({
+      items: [],
+      nextCursor: null,
+    });
+  });
+});

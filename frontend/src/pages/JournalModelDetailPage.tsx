@@ -4,18 +4,46 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { useJournal, useJournalModel } from '@/hooks/useJournal';
+import { RequestError } from '@/components/ui/RequestError';
 import { useListings } from '@/hooks/useListings';
+
+function RelatedListings({ brand, model }: { brand: string; model: string }) {
+  const byBrand = useListings({ type: 'motorcycle', brand, limit: 4 });
+  const byModel = useListings({ type: 'motorcycle', model, limit: 4 });
+  if (byBrand.loading || byModel.loading) return <Skeleton className="h-28" />;
+  if (byBrand.error || byModel.error) {
+    return (
+      <RequestError
+        message="Не удалось загрузить похожие объявления."
+        retry={() => {
+          byBrand.retry();
+          byModel.retry();
+        }}
+      />
+    );
+  }
+  const listings = new Map(
+    [...(byModel.data?.items ?? []), ...(byBrand.data?.items ?? [])].map((item) => [item.id, item]),
+  );
+  if (!listings.size) return null;
+  return (
+    <>
+      <h2 className="mb-4 font-semibold">Объявления о продаже</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {Array.from(listings.values())
+          .slice(0, 4)
+          .map((item) => (
+            <ListingCard key={item.id} listing={item} />
+          ))}
+      </div>
+    </>
+  );
+}
 
 export function JournalModelDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { model, loading } = useJournalModel(id!);
   const { favorites, toggleFavorite } = useJournal();
-  const { listings } = useListings();
-
-  const related = listings.filter(
-    (l) => l.type === 'motorcycle' && (l.brand === model?.brand || l.model === model?.model),
-  );
-
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
@@ -70,16 +98,7 @@ export function JournalModelDetailPage() {
               ))}
             </div>
 
-            {related.length > 0 && (
-              <>
-                <h2 className="mb-4 font-semibold">Объявления о продаже</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {related.map((l) => (
-                    <ListingCard key={l.id} listing={l} />
-                  ))}
-                </div>
-              </>
-            )}
+            <RelatedListings brand={model.brand} model={model.model} />
           </div>
         </div>
       </div>

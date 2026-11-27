@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AccountRequired } from '@/features/auth/AccountRequired';
+import { useAuth } from '@/features/auth/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { ApiError } from '@/lib/api';
+import { formatMileage, formatPrice } from '@/lib/utils';
+import {
+  draftError,
+  listingDraftApi,
+  type DraftAnswer,
+  type ListingDraft,
+} from '@/features/listings/listingDraft';
+import { answerFor, draftQuestions, promptFor, type Step } from '@/features/listings/draftSteps';
+import { DraftConversation, DraftQuestionForm } from '@/features/listings/DraftQuestions';
+import { DraftPhotos } from '@/features/listings/DraftPhotos';
+
+export default function ListingDraftPage() {
+  const { user } = useAuth();
+  return (
+    <AccountRequired message="Войдите, чтобы создать объявление или продолжить сохранённый черновик.">
+      {user && <ListingDraftEditor key={user.id} />}
+    </AccountRequired>
+  );
+}
+
+function ListingDraftEditor() {
+  const [params, setParams] = useSearchParams();
+  const id = params.get('draft');
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState<ListingDraft | null>(null);
+  const [step, setStep] = useState<Step | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const locked = useRef(false);
+  const currentMessage = useRef<{ key: string; id: string } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listingDraftApi
+      .open(id, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.status === 'published' && result.listingId) {
+          navigate('/listings/' + encodeURIComponent(result.listingId), { replace: true });
+          return;
+        }
+        setDraft(result);
+        setStep(null);
+        setConfirmCancel(false);
+        setError(null);
+        if (!id) setParams({ draft: result.id }, { replace: true });
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setError(reason);
+      });
+    return () => controller.abort();
+  }, [id, attempt, navigate, setParams]);
+
+  const visibleDraft = draft?.id === id ? draft : null;
+  const closed = visibleDraft?.status === 'cancelled';
+  const conflict = error instanceof ApiError && error.status === 409;
+  const missing = !visibleDraft && error instanceof ApiError && error.status === 404;
+  function reload() {
+    setDraft(null);
+    setError(null);
+    setAttempt((n) => n + 1);
+  }
+  async function run(action: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+  function answer(fields: DraftAnswer) {
+    if (!visibleDraft) return;
+    const key = JSON.stringify([visibleDraft.id, visibleDraft.version, fields]);
+    if (key !== currentMessage.current?.key)
+      currentMessage.current = { key, id: crypto.randomUUID() };
+    const messageId = currentMessage.current.id;
+    void run(async () => {
+      const result = await listingDraftApi.answer(visibleDraft, messageId, fields);
+      setDraft(result);
+      setStep(null);
+    });
+  }
+  function publish() {
+    if (!visibleDraft) return;
+    void run(async () => {
+      const { listingId } = await listingDraftApi.publish(visibleDraft);
+      navigate('/listings/' + encodeURIComponent(listingId), { replace: true });
+    });
+  }
+  function cancel() {
+    if (!visibleDraft) return;
+    void run(async () => {
+      await listingDraftApi.cancel(visibleDraft);
+      navigate('/listings', { replace: true });
+    });
+  }
+  const fields = visibleDraft?.fields ?? {};
+  const unanswered = draftQuestions(fields).find((q) => !answerFor(q, fields));
+  const hasPhotos = Boolean(
+    visibleDraft?.media.length && visibleDraft.media.every((p) => p.status === 'ready'),
+  );
+  const activeStep = step ?? unanswered ?? (hasPhotos ? 'preview' : 'photos');
+  return (
+    <>
+      <Helmet>
+        <title>Новое объявление — La Moto</title>
+      </Helmet>
+      <div className="mx-auto w-full max-w-2xl px-4 py-8">
+        <Link to="/listings" className="text-accent text-sm hover:underline">
+          ← Все объявления
+        </Link>
+        <h1 className="mt-4 mb-6 text-3xl font-bold">Новое объявление</h1>
+        <section className="glass-panel space-y-5 rounded-xl p-4 sm:p-6" aria-busy={busy}>
+          {!error && !visibleDraft && <p role="status">Открываем черновик…</p>}
+          {closed && (
+            <div className="space-y-3">
+              <p>Этот черновик отменён.</p>
+              <Button onClick={() => setParams({}, { replace: true })}>Начать заново</Button>
+            </div>
+          )}
+          {visibleDraft && !closed && (
+            <>
+              <DraftConversation
+                fields={fields}
+                step={activeStep}
+                onEdit={setStep}
+                disabled={busy || conflict}
+              />
+              <fieldset disabled={busy || conflict} className="min-w-0 space-y-4">
+                <legend className="mb-3 text-xl font-semibold">
+                  {promptFor(activeStep, fields)}
+                </legend>
+                {activeStep === 'preview' ? (
+                  <>
+                    <div className="bg-secondary/50 overflow-hidden rounded-lg border border-white/10">
+                      {visibleDraft.media[0] && (
+                        <img
+                          className="aspect-video w-full object-contain"
+                          src={visibleDraft.media[0].imageUrl}
+                          alt="Обложка объявления"
+                        />
+                      )}
+                      <div className="space-y-1 p-4">
+                        <h2 className="text-xl font-semibold wrap-anywhere">{fields.title}</h2>
+                        <p className="text-accent font-semibold">
+                          {formatPrice(fields.price!, fields.currency!)}
+                        </p>
+                        <p className="text-muted text-sm">{fields.city}</p>
+                        {fields.type === 'motorcycle' && fields.mileageKm != null && (
+                          <p className="text-muted text-sm">
+                            Пробег {formatMileage(fields.mileageKm)}
+                          </p>
+                        )}
+                        <p className="mt-3 text-sm wrap-anywhere whitespace-pre-line">
+                          {fields.description}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button onClick={publish}>Опубликовать</Button>
+                      <Button variant="secondary" onClick={() => setStep('photos')}>
+                        Изменить фото
+                      </Button>
+                    </div>
+                  </>
+                ) : activeStep === 'photos' ? (
+                  <DraftPhotos
+                    draft={visibleDraft}
+                    run={run}
+                    onUpdate={(next) => {
+                      setDraft(next);
+                      setStep('photos');
+                    }}
+                    onPreview={() => setStep('preview')}
+                  />
+                ) : (
+                  <DraftQuestionForm
+                    key={activeStep}
+                    step={activeStep}
+                    fields={fields}
+                    onAnswer={answer}
+                  />
+                )}
+              </fieldset>
+            </>
+          )}
+          {error != null && (
+            <div role="alert" className="space-y-2">
+              <p className="text-sm text-red-300">{draftError(error)}</p>
+              {missing && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setParams({}, { replace: true })}
+                >
+                  Открыть свой черновик
+                </Button>
+              )}
+              {(conflict || (!visibleDraft && !missing)) && (
+                <Button size="sm" variant="secondary" onClick={reload}>
+                  {conflict ? 'Загрузить актуальную версию' : 'Повторить'}
+                </Button>
+              )}
+            </div>
+          )}
+          {visibleDraft && !closed && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+              <span className="text-muted text-xs" role="status">
+                {busy ? 'Сохраняем…' : 'Ответы сохранены в черновике'}
+              </span>
+              {confirmCancel ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  Отменить черновик?
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={cancel}>
+                    Да, отменить
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => setConfirmCancel(false)}
+                  >
+                    Оставить
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setConfirmCancel(true)}
+                >
+                  Отменить черновик
+                </Button>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,438 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { FastifyInstance, InjectOptions } from 'fastify';
+import sharp from 'sharp';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { databaseUrl, readConfig } from '../src/config.js';
+import { connectDatabase } from '../src/database.js';
+import { cleanupMedia } from '../src/media-cleanup.js';
+import { diskMediaStorage } from '../src/media-storage.js';
+import { reserveStorage, storedMediaBytes } from '../src/media-budget.js';
+
+const collection = '/api/v1/listing-drafts';
+const fields = {
+  type: 'motorcycle',
+  title: 'Тест публикации Yamaha',
+  description: 'Проверка публикации объявления через диалог',
+  condition: 'used',
+  city: 'Одесса',
+  price: 3249.95,
+  currency: 'EUR',
+  brand: 'Yamaha',
+  model: 'MT-03',
+  year: 2019,
+} as const;
+
+it('enables local test login only for an explicit local development or test server', () => {
+  const env = { DATABASE_URL: 'postgresql://localhost/test', DEV_DRAFT_OWNER: 'dev-a' };
+  for (const extra of [
+    { NODE_ENV: 'production' },
+    { NODE_ENV: 'development', HOST: '0.0.0.0' },
+    { NODE_ENV: 'test', DEV_DRAFT_OWNER: 'other' },
+  ]) {
+    expect(() => readConfig({ ...env, ...extra })).toThrow();
+  }
+  expect(readConfig({ ...env, NODE_ENV: 'development' }).draftOwner).toBe('dev-a');
+});
+
+async function asPerson(app: FastifyInstance, persona: 'dev-a' | 'dev-b') {
+  const login = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/dev',
+    headers: { host: 'localhost', origin: 'http://localhost' },
+    payload: { persona },
+  });
+  expect(login.statusCode, login.body).toBe(200);
+  const cookie = login.cookies.map(({ name, value }) => name + '=' + value).join('; ');
+  const csrf = login.json().csrfToken as string;
+  return {
+    inject(input: string | InjectOptions) {
+      const options = typeof input === 'string' ? { url: input } : input;
+      return app.inject({
+        ...options,
+        headers: { cookie, 'x-csrf-token': csrf, ...options.headers },
+      });
+    },
+    async logout() {
+      return app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/logout',
+        headers: { cookie, 'x-csrf-token': csrf },
+      });
+    },
+  };
+}
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with PostgreSQL', () => {
+  let db: ReturnType<typeof connectDatabase>;
+  type Actor = Awaited<ReturnType<typeof asPerson>>;
+  let seller: Actor;
+  let other: Actor;
+  let reader: FastifyInstance;
+  let directory: string;
+  let draftId: string | undefined;
+  let listingId: string | undefined;
+  let photo: Buffer;
+
+  beforeAll(async () => {
+    db = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
+    const active = await db.prisma.listingDraft.count({
+      where: { ownerId: 'dev-a', status: 'active' },
+    });
+    if (active) throw new Error('Use a dedicated TEST_DATABASE_URL with no active dev-a draft');
+    directory = await mkdtemp(join(tmpdir(), 'la-moto-test-media-'));
+    const options = {
+      prisma: db.prisma,
+      checkDatabase: db.check,
+      logger: false,
+      storage: diskMediaStorage(directory),
+    };
+    reader = await buildApp({ ...options, draftOwner: 'dev-a' });
+    seller = await asPerson(reader, 'dev-a');
+    other = await asPerson(reader, 'dev-b');
+    photo = await sharp({ create: { width: 320, height: 240, channels: 3, background: '#ab2233' } })
+      .png()
+      .toBuffer();
+  });
+
+  afterEach(async () => {
+    if (draftId) await db.prisma.listingDraft.deleteMany({ where: { id: draftId } });
+    if (listingId) await db.prisma.listing.deleteMany({ where: { id: listingId } });
+    draftId = undefined;
+    listingId = undefined;
+  });
+
+  afterAll(async () => {
+    await Promise.all([seller?.logout(), other?.logout()]);
+    await reader?.close();
+    await db?.prisma.$disconnect();
+    if (directory) await rm(directory, { recursive: true, force: true });
+  });
+
+  async function start() {
+    const reply = await seller.inject({ method: 'POST', url: collection, payload: {} });
+    expect(reply.statusCode, reply.body).toBeLessThan(300);
+    const draft = reply.json();
+    draftId = draft.id;
+    return { url: collection + '/' + draft.id, draft };
+  }
+
+  async function reserve(url: string, version: number) {
+    const result = await seller.inject({
+      method: 'POST',
+      url: url + '/media',
+      payload: { version },
+    });
+    expect(result.statusCode, result.body).toBeLessThan(300);
+    return result.json() as { mediaId: string; uploadUrl: string };
+  }
+
+  async function upload(app: Actor, url: string, bytes: Buffer) {
+    return app.inject({
+      method: 'PUT',
+      url,
+      headers: { 'content-type': 'image/png' },
+      payload: bytes,
+    });
+  }
+
+  it('reserves space for concurrent uploads and counts a retried upload only once', async () => {
+    const { url, draft } = await start();
+    const first = await reserve(url, draft.version);
+    const fresh = (await seller.inject(url)).json();
+    const second = await reserve(url, fresh.version);
+    const ids = [first.mediaId, second.mediaId];
+    const used = await storedMediaBytes(db.prisma);
+    const budget = Number(used) + 450;
+    const results = await Promise.allSettled(
+      ids.map((id) => reserveStorage(db.prisma, id, 400, budget)),
+    );
+    expect(results.filter((result) => result.status === 'rejected')).toMatchObject([
+      { reason: { code: 'MEDIA_STORAGE_FULL', statusCode: 507 } },
+    ]);
+    const claimed = ids[results.findIndex((result) => result.status === 'fulfilled')];
+    await reserveStorage(db.prisma, claimed, 380, budget);
+    expect(await storedMediaBytes(db.prisma)).toBe(used + 400n);
+  });
+
+  it('resumes one draft, deduplicates replies and rejects stale edits and foreign requests', async () => {
+    const { url, draft } = await start();
+    const second = await seller.inject({ method: 'POST', url: collection, payload: {} });
+    expect(second.json().id).toBe(draft.id);
+    expect((await other.inject(url)).statusCode).toBe(404);
+    expect((await reader.inject({ method: 'POST', url: collection, payload: {} })).statusCode).toBe(
+      401,
+    );
+    expect(
+      (
+        await seller.inject({
+          method: 'POST',
+          url: collection,
+          headers: { 'x-csrf-token': '' },
+          payload: {},
+        })
+      ).statusCode,
+    ).toBeGreaterThanOrEqual(400);
+    const payload = {
+      version: draft.version,
+      clientMessageId: randomUUID(),
+      fields: { type: 'gear', title: 'Мотошлем HJC' },
+    };
+    const send = () => seller.inject({ method: 'POST', url: url + '/messages', payload });
+    const [first, replay] = await Promise.all([send(), send()]);
+    for (const reply of [first, replay]) {
+      expect(reply.statusCode, reply.body).toBeLessThan(300);
+      expect(reply.json().messages).toHaveLength(1);
+    }
+    const saved = (await seller.inject(url)).json();
+    expect(saved.fields.title).toBe('Мотошлем HJC');
+    expect(saved.version).toBe(draft.version + 1);
+    const stale = await seller.inject({
+      method: 'POST',
+      url: url + '/messages',
+      payload: { ...payload, clientMessageId: randomUUID() },
+    });
+    expect(stale.statusCode).toBe(409);
+    const badPrice = await seller.inject({
+      method: 'POST',
+      url: url + '/messages',
+      payload: { version: saved.version, clientMessageId: randomUUID(), fields: { price: -1 } },
+    });
+    expect(badPrice.statusCode).toBeGreaterThanOrEqual(400);
+    expect((await seller.inject(url)).json().version).toBe(saved.version);
+    expect(
+      (await other.inject({ method: 'DELETE', url, payload: { version: saved.version } }))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await seller.inject({ method: 'DELETE', url, payload: { version: saved.version } }))
+        .statusCode,
+    ).toBeLessThan(300);
+    expect(
+      (
+        await seller.inject({
+          method: 'POST',
+          url: url + '/publish',
+          payload: { version: saved.version },
+        })
+      ).statusCode,
+    ).toBeGreaterThanOrEqual(400);
+  });
+
+  it('paginates only the current seller’s listings when publication dates match', async () => {
+    const ids = [randomUUID(), randomUUID(), randomUUID()].sort();
+    try {
+      await db.prisma.listing.createMany({
+        data: ids.map((id, i) => ({
+          id,
+          ownerId: i === 1 ? 'dev-b' : 'dev-a',
+          type: 'gear' as const,
+          title: 'Тест порядка объявлений',
+          description: 'Шлем',
+          city: 'Київ',
+          condition: 'used' as const,
+          price: 100,
+          currency: 'UAH' as const,
+          imageUrl: '/fixture.png',
+          publishedAt: new Date('9999-01-01T00:00:00Z'),
+        })),
+      });
+      const page = '/api/v1/me/listings?limit=1';
+      const first = (await seller.inject(page)).json();
+      expect(first.items.map((item: { id: string }) => item.id)).toEqual([ids[2]]);
+      expect(first.nextCursor).toBeTruthy();
+      const next = (
+        await seller.inject(page + '&cursor=' + encodeURIComponent(first.nextCursor))
+      ).json();
+      expect(next.items.map((item: { id: string }) => item.id)).toEqual([ids[0]]);
+    } finally {
+      await db.prisma.listing.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
+  it('revokes cancelled photos immediately and cleans up their stored files', async () => {
+    const { url, draft } = await start();
+    const intent = await reserve(url, draft.version);
+    const ready = await upload(seller, intent.uploadUrl, photo);
+    expect(ready.statusCode, ready.body).toBe(200);
+    const { version, media } = ready.json();
+    const storage = diskMediaStorage(directory);
+    expect((await storage.get(intent.mediaId, 'main')).length).toBeGreaterThan(0);
+    expect((await seller.inject({ method: 'DELETE', url, payload: { version } })).statusCode).toBe(
+      200,
+    );
+    expect((await seller.inject(media[0].imageUrl)).statusCode).toBe(404);
+    await cleanupMedia(db.prisma, storage);
+    expect(await db.prisma.media.findUnique({ where: { id: intent.mediaId } })).toBeNull();
+    for (const size of ['main', 'thumbnail'] as const) {
+      await expect(storage.get(intent.mediaId, size)).rejects.toMatchObject({ code: 'ENOENT' });
+    }
+  });
+
+  it('supports editing and clearing optional mileage without turning an empty reading into zero', async () => {
+    const { url, draft } = await start();
+    let version = draft.version;
+    const save = (fields: object) =>
+      seller.inject({
+        method: 'POST',
+        url: url + '/messages',
+        payload: { version, clientMessageId: randomUUID(), fields },
+      });
+    const first = await save({ type: 'motorcycle', mileageKm: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().fields.mileageKm).toBe(0);
+    version = first.json().version;
+    for (const invalid of [false, -1, 12.5, 10000000]) {
+      expect((await save({ mileageKm: invalid })).statusCode).toBe(400);
+    }
+    const cleared = await save({ mileageKm: null });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().fields).not.toHaveProperty('mileageKm');
+    version = cleared.json().version;
+    const corrected = await save({ mileageKm: 23000 });
+    expect(corrected.statusCode).toBe(200);
+    version = corrected.json().version;
+    const changedType = await save({ type: 'gear' });
+    expect(changedType.statusCode).toBe(200);
+    expect(changedType.json().fields).not.toHaveProperty('mileageKm');
+  });
+
+  it('protects photos throughout publication, owner edits and sale, including concurrent retries', async () => {
+    const { url, draft } = await start();
+    const answer = await seller.inject({
+      method: 'POST',
+      url: url + '/messages',
+      payload: {
+        version: draft.version,
+        clientMessageId: randomUUID(),
+        fields,
+      },
+    });
+    expect(answer.statusCode, answer.body).toBeLessThan(300);
+    let version = answer.json().version;
+    const publish = () =>
+      seller.inject({ method: 'POST', url: url + '/publish', payload: { version } });
+    expect((await publish()).statusCode).toBeGreaterThanOrEqual(400);
+    const first = await reserve(url, version);
+    expect((await upload(other, first.uploadUrl, photo)).statusCode).toBe(404);
+    expect(
+      (await upload(seller, first.uploadUrl, Buffer.from('invalid image'))).statusCode,
+    ).toBeGreaterThanOrEqual(400);
+    const ready = await upload(seller, first.uploadUrl, photo);
+    expect(ready.statusCode, ready.body).toBeLessThan(300);
+    version = ready.json().version;
+    const firstPhoto = ready.json().media.find((m: { id: string }) => m.id === first.mediaId);
+    expect(firstPhoto.status).toBe('ready');
+    expect((await upload(seller, first.uploadUrl, photo)).json().version).toBe(version);
+    expect((await other.inject(firstPhoto.imageUrl)).statusCode).toBe(404);
+    expect((await reader.inject(firstPhoto.thumbnailUrl)).statusCode).toBe(404);
+
+    const second = await reserve(url, version);
+    const next = await upload(seller, second.uploadUrl, photo);
+    expect(next.statusCode, next.body).toBeLessThan(300);
+    const order = await seller.inject({
+      method: 'PUT',
+      url: url + '/media/order',
+      payload: { version: next.json().version, ids: [second.mediaId, first.mediaId] },
+    });
+    expect(order.statusCode, order.body).toBeLessThan(300);
+    const ordered = order.json();
+    version = ordered.version;
+    expect(ordered.media[0].id).toBe(second.mediaId);
+    const missingMileage = await publish();
+    expect(missingMileage.statusCode).toBe(400);
+    expect(missingMileage.json().fields).toContainEqual(
+      expect.objectContaining({ path: 'mileageKm' }),
+    );
+    const mileage = await seller.inject({
+      method: 'POST',
+      url: url + '/messages',
+      payload: { version, clientMessageId: randomUUID(), fields: { mileageKm: 0 } },
+    });
+    expect(mileage.statusCode).toBe(200);
+    version = mileage.json().version;
+    const attempts = await Promise.all([publish(), publish()]);
+    listingId = attempts.find((reply) => reply.statusCode < 300)?.json().listingId;
+    expect(listingId).toBeTruthy();
+    for (const response of attempts) {
+      expect(response.statusCode, response.body).toBeLessThan(300);
+      expect(response.json().listingId).toBe(listingId);
+    }
+    expect((await publish()).json().listingId).toBe(listingId);
+    const listing = (await reader.inject('/api/v1/listings/' + listingId)).json();
+    expect(listing).toMatchObject({
+      title: fields.title,
+      mileageKm: 0,
+      price: fields.price,
+      currency: fields.currency,
+      imageUrls: ordered.media.map((m: { imageUrl: string }) => m.imageUrl),
+    });
+    const cover = await reader.inject(listing.imageUrl);
+    expect(cover.statusCode).toBe(200);
+    expect((await sharp(cover.rawPayload).metadata()).format).toBe('webp');
+    const visible = await reader.inject('/api/v1/listings?brand=Yamaha&model=MT-03&maxMileageKm=0');
+    expect(visible.json().items.filter((row: { id: string }) => row.id === listingId)).toHaveLength(
+      1,
+    );
+    const search = await reader.inject(
+      '/api/v1/search?' + new URLSearchParams({ q: fields.title }),
+    );
+    expect(search.statusCode).toBe(200);
+    expect(search.json().items).toContainEqual(
+      expect.objectContaining({ id: listingId, type: 'listing', url: '/listings/' + listingId }),
+    );
+    expect((await seller.inject(url)).json()).toMatchObject({ status: 'published', listingId });
+
+    const owned = '/api/v1/me/listings';
+    const mine = await seller.inject(owned);
+    expect(mine.statusCode, mine.body).toBe(200);
+    const posted = mine.json().items.find((item: { id: string }) => item.id === listingId);
+    expect(posted).toMatchObject({ version: 0, status: 'published', imageUrl: listing.imageUrl });
+    const change = (actor: Actor, payload: object) =>
+      actor.inject({ method: 'PATCH', url: owned + '/' + listingId, payload });
+    expect((await reader.inject(owned)).statusCode).toBe(401);
+    expect((await change(other, { version: 0, status: 'sold' })).statusCode).toBe(404);
+    expect((await other.inject(owned)).json().items).not.toContainEqual(
+      expect.objectContaining({ id: listingId }),
+    );
+
+    const correction = {
+      version: 0,
+      fields: { title: 'Yamaha MT-03 после ТО', price: 3000, mileageKm: 75 },
+    };
+    const results = await Promise.all([change(seller, correction), change(seller, correction)]);
+    expect(results.map((reply) => reply.statusCode).sort()).toEqual([200, 409]);
+    expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject(
+      correction.fields,
+    );
+    for (const invalid of [
+      { mileageKm: false },
+      { mileageKm: -2 },
+      { price: null },
+      { city: '  ' },
+      { partId: 'front-wheel' },
+    ]) {
+      expect((await change(seller, { version: 1, fields: invalid })).statusCode).toBe(400);
+    }
+
+    const sold = await change(seller, { version: 1, status: 'sold' });
+    expect(sold.statusCode, sold.body).toBe(200);
+    expect(sold.json()).toMatchObject({ status: 'sold', version: 2, imageUrls: listing.imageUrls });
+    expect((await reader.inject('/api/v1/listings/' + listingId)).statusCode).toBe(404);
+    expect((await reader.inject(listing.imageUrl)).statusCode).toBe(404);
+    expect((await other.inject(listing.imageUrl)).statusCode).toBe(404);
+    expect((await seller.inject(listing.imageUrl)).statusCode).toBe(200);
+    const archived = await change(seller, { version: 2, status: 'archived' });
+    expect(archived.statusCode, archived.body).toBe(200);
+    expect((await seller.inject(owned)).json().items).toContainEqual(
+      expect.objectContaining({
+        id: listingId,
+        status: 'archived',
+        version: 3,
+      }),
+    );
+  });
+});

@@ -1,0 +1,2 @@
+ALTER TYPE "MediaStatus" ADD VALUE 'removed';
+ALTER TABLE "media" ADD COLUMN "width" INTEGER, ADD COLUMN "height" INTEGER, ADD COLUMN "byteSize" INTEGER;

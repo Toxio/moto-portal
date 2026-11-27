@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dev-dist/
+.adminjs/
 dist-ssr
 *.local
 
@@ -21,3 +22,8 @@ dist-ssr
 # OS
 .DS_Store
 Thumbs.db
+
+# Local API credentials
+.env
+.env.*
+!.env.example

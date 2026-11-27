@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "workspaces": [
-    "frontend"
+    "frontend",
+    "backend"
   ],
   "scripts": {
     "dev": "npm run dev --workspace frontend",
@@ -16,7 +17,11 @@
     "check": "npm run check --workspace frontend",
     "preview": "npm run preview --workspace frontend",
     "test:game": "npm run test:game --workspace frontend",
-    "prepare": "node --input-type=module -e \"if (!process.env.CI && !process.env.VERCEL && process.env.NODE_ENV !== 'production' && process.env.HUSKY !== '0') process.stdout.write((await import('husky')).default())\""
+    "prepare": "node --input-type=module -e \"if (!process.env.CI && !process.env.VERCEL && process.env.NODE_ENV !== 'production' && process.env.HUSKY !== '0') process.stdout.write((await import('husky')).default())\"",
+    "dev:api": "npm run dev --workspace backend",
+    "build:api": "npm run build --workspace backend",
+    "test:api": "npm test --workspace backend",
+    "check:contract": "npm run contract:check --workspace backend"
   },
   "devDependencies": {
     "husky": "^9.1.7",

@@ -4,7 +4,15 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3001';
+
 export default defineConfig({
+  server: {
+    proxy: {
+      '/api': apiTarget,
+      '/admin': apiTarget,
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -50,6 +58,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        navigateFallbackDenylist: [/^\/(?:api|admin)(?:\/|$)/],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },

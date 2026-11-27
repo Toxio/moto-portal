@@ -1,0 +1,82 @@
+const text = { type: 'string' } as const;
+const date = { type: 'string', format: 'date-time' } as const;
+export const uuid = { type: 'string', format: 'uuid' } as const;
+export const messageLength = 2000;
+const cursor = { type: 'string', minLength: 1, maxLength: 512 } as const;
+
+export const messageSchema = {
+  $id: 'ChatMessage',
+  type: 'object',
+  required: ['id', 'senderId', 'clientMessageId', 'sequence', 'text', 'createdAt'],
+  properties: {
+    id: uuid,
+    senderId: text,
+    clientMessageId: uuid,
+    sequence: { type: 'integer' },
+    text,
+    createdAt: date,
+  },
+} as const;
+export const messageRef = { $ref: 'ChatMessage#' } as const;
+
+export const chatSchema = {
+  $id: 'ListingConversation',
+  type: 'object',
+  required: ['id', 'listing', 'otherUser', 'updatedAt', 'lastMessage'],
+  properties: {
+    id: uuid,
+    listing: {
+      type: 'object',
+      required: ['id', 'title', 'status'],
+      properties: {
+        id: text,
+        title: text,
+        status: { type: 'string', enum: ['published', 'sold', 'archived'] },
+      },
+    },
+    otherUser: {
+      type: 'object',
+      required: ['id', 'nickname'],
+      properties: { id: text, nickname: text },
+    },
+    updatedAt: date,
+    lastMessage: { anyOf: [messageRef, { type: 'null' }] },
+  },
+} as const;
+export const chatRef = { $ref: 'ListingConversation#' } as const;
+export const listQuery = {
+  type: 'object',
+  properties: { cursor, limit: { type: 'integer', minimum: 1, maximum: 100 } },
+  additionalProperties: false,
+} as const;
+export const messagesQuery = {
+  ...listQuery,
+  properties: { ...listQuery.properties, after: uuid, cursor: uuid },
+} as const;
+const nextCursor = { type: 'string', nullable: true };
+export const chatListSchema = {
+  type: 'object',
+  required: ['items', 'nextCursor'],
+  properties: { items: { type: 'array', items: chatRef }, nextCursor },
+} as const;
+export const historySchema = {
+  type: 'object',
+  required: ['conversation', 'items', 'nextCursor'],
+  properties: { conversation: chatRef, items: { type: 'array', items: messageRef }, nextCursor },
+} as const;
+export const chatParams = { type: 'object', required: ['id'], properties: { id: uuid } } as const;
+export const openBody = {
+  type: 'object',
+  required: ['listingId'],
+  properties: { listingId: { type: 'string', minLength: 1, maxLength: 200 } },
+  propertyNames: { enum: ['listingId'] },
+} as const;
+export const messageBody = {
+  type: 'object',
+  required: ['clientMessageId', 'text'],
+  properties: {
+    clientMessageId: uuid,
+    text: { type: 'string', minLength: 1, maxLength: messageLength },
+  },
+  propertyNames: { enum: ['clientMessageId', 'text'] },
+} as const;

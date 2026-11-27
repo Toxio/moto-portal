@@ -3,10 +3,6 @@ import { Helmet } from 'react-helmet-async';
 import { Tabs } from '@/components/ui/Tabs';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
-import { Toast } from '@/components/ui/Toast';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useEvents } from '@/hooks/useEvents';
 import { formatDate } from '@/lib/utils';
@@ -19,15 +15,8 @@ const TABS = [
 export function EventsPage() {
   const { events, loading } = useEvents();
   const [tab, setTab] = useState('upcoming');
-  const [showAdd, setShowAdd] = useState(false);
-  const [toast, setToast] = useState(false);
 
   const filtered = events.filter((e) => (tab === 'upcoming' ? !e.isPast : e.isPast));
-
-  const handleSubmit = () => {
-    setShowAdd(false);
-    setToast(true);
-  };
 
   return (
     <>
@@ -38,7 +27,6 @@ export function EventsPage() {
       <div className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold">Мотособытия</h1>
-          <Button onClick={() => setShowAdd(true)}>+ Добавить событие</Button>
         </div>
 
         <Tabs tabs={TABS} active={tab} onChange={setTab} />
@@ -81,23 +69,6 @@ export function EventsPage() {
               ))}
         </div>
       </div>
-
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Добавить событие">
-        <div className="space-y-3">
-          <Input placeholder="Название" />
-          <Input placeholder="Дата" type="date" />
-          <Input placeholder="Место" />
-          <Button className="w-full" onClick={handleSubmit}>
-            Отправить на модерацию
-          </Button>
-        </div>
-      </Modal>
-
-      <Toast
-        message="Событие отправлено на модерацию"
-        visible={toast}
-        onHide={() => setToast(false)}
-      />
     </>
   );
 }

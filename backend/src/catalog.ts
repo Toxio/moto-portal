@@ -1,0 +1,361 @@
+import type { FastifyInstance } from 'fastify';
+import { Prisma, type PrismaClient } from '@prisma/client';
+
+export const types = ['motorcycle', 'part', 'gear'] as const;
+export const categories = [
+  'sport',
+  'chopper',
+  'touring',
+  'cruiser',
+  'enduro',
+  'retro',
+  'gear',
+  'parts',
+] as const;
+export const conditions = ['new', 'used', 'for-parts'] as const;
+export const currencies = ['UAH', 'EUR', 'USD'] as const;
+export const mileageKmSchema = { type: 'integer', minimum: 0, maximum: 9_999_999 } as const;
+
+export type ListingFilters = {
+  q?: string;
+  type?: (typeof types)[number];
+  category?: (typeof categories)[number];
+  condition?: (typeof conditions)[number];
+  currency?: (typeof currencies)[number];
+  year?: number;
+  brand?: string;
+  model?: string;
+  city?: string;
+  partId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  maxMileageKm?: number;
+  isPremium?: boolean;
+  cursor?: string;
+  limit?: number;
+};
+
+const text = { type: 'string' } as const;
+const term = { type: 'string', minLength: 1, maxLength: 200 } as const;
+const price = { type: 'number', minimum: 0, maximum: 9999999999.99 } as const;
+const year = { type: 'integer', minimum: 1800, maximum: 9999 } as const;
+const nullableCursor = { type: 'string', nullable: true } as const;
+const enumeration = (values: readonly string[]) => ({ type: 'string', enum: values });
+
+const querySchema = {
+  type: 'object',
+  properties: {
+    q: term,
+    type: enumeration(types),
+    category: enumeration(categories),
+    condition: enumeration(conditions),
+    currency: enumeration(currencies),
+    brand: term,
+    model: term,
+    city: term,
+    partId: term,
+    year,
+    minPrice: price,
+    maxPrice: price,
+    maxMileageKm: mileageKmSchema,
+    isPremium: { type: 'boolean' },
+    limit: { type: 'integer', minimum: 1, maximum: 100 },
+    cursor: { type: 'string', minLength: 1, maxLength: 512 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const listingSchema = {
+  $id: 'Listing',
+  type: 'object',
+  properties: {
+    id: text,
+    type: enumeration(types),
+    title: text,
+    description: text,
+    price,
+    currency: enumeration(currencies),
+    condition: enumeration(conditions),
+    category: enumeration(categories),
+    brand: text,
+    model: text,
+    year,
+    mileageKm: mileageKmSchema,
+    city: text,
+    imageUrl: text,
+    imageUrls: { type: 'array', items: text },
+    partId: text,
+    isPremium: { type: 'boolean' },
+    source: enumeration(['manual', 'olx', 'autoria']),
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+  required: [
+    'id',
+    'type',
+    'title',
+    'description',
+    'price',
+    'currency',
+    'condition',
+    'city',
+    'imageUrl',
+    'imageUrls',
+    'isPremium',
+    'createdAt',
+  ],
+  additionalProperties: false,
+} as const;
+
+// Keep private columns out of public queries, including the owner's identity.
+export const publicFields = {
+  id: true,
+  type: true,
+  title: true,
+  description: true,
+  price: true,
+  currency: true,
+  brand: true,
+  model: true,
+  year: true,
+  mileageKm: true,
+  condition: true,
+  category: true,
+  partId: true,
+  city: true,
+  imageUrl: true,
+  imageUrls: true,
+  isPremium: true,
+  source: true,
+  createdAt: true,
+  publishedAt: true,
+} as const satisfies Prisma.ListingSelect;
+
+type PublicListingRow = Prisma.ListingGetPayload<{ select: typeof publicFields }>;
+// PostgreSQL returns the persisted enum label in raw queries; Prisma maps it in findFirst.
+type ListingRow = Omit<PublicListingRow, 'condition'> & {
+  condition: PublicListingRow['condition'] | 'for-parts';
+};
+
+export function listingDto(row: ListingRow) {
+  const {
+    publishedAt: _publishedAt,
+    brand,
+    model,
+    year,
+    mileageKm,
+    category,
+    partId,
+    ...fields
+  } = row;
+  return {
+    ...fields,
+    price: row.price.toNumber(),
+    imageUrls: row.imageUrls.length ? row.imageUrls : [row.imageUrl],
+    createdAt: row.createdAt.toISOString(),
+    condition: row.condition === 'for_parts' ? 'for-parts' : row.condition,
+    ...(brand !== null && { brand }),
+    ...(model !== null && { model }),
+    ...(year !== null && { year }),
+    ...(mileageKm !== null && { mileageKm }),
+    ...(category !== null && { category }),
+    ...(partId !== null && { partId }),
+  };
+}
+
+export function cursorFor(at: Date, id: string) {
+  return Buffer.from(JSON.stringify([at.toISOString(), id])).toString('base64url');
+}
+
+export function readCursor(value: string) {
+  try {
+    const pair: unknown = JSON.parse(Buffer.from(value, 'base64url').toString());
+    if (!Array.isArray(pair) || pair.length !== 2) return null;
+    const [date, id] = pair;
+    if (typeof date !== 'string' || typeof id !== 'string' || !id.length) return null;
+    const at = new Date(date);
+    if (at.toISOString() !== date || cursorFor(at, id) !== value) return null;
+    return { at, id };
+  } catch {
+    return null;
+  }
+}
+
+// All column names come exclusively from the public projection above.
+const publicColumns = Prisma.join(
+  Object.keys(publicFields).map((key) => Prisma.raw('"' + key + '"')),
+);
+
+export class InvalidListingQuery extends Error {}
+
+export async function searchListings(db: Prisma.TransactionClient, q: ListingFilters = {}) {
+  const predicates = [Prisma.sql`status = 'published'`];
+  if (q.cursor) {
+    const cursor = readCursor(q.cursor);
+    if (!cursor) throw new InvalidListingQuery('Invalid cursor');
+    predicates.push(Prisma.sql`("publishedAt", id) < (${cursor.at}, ${cursor.id})`);
+  }
+  if ((q.minPrice !== undefined || q.maxPrice !== undefined) && !q.currency)
+    throw new InvalidListingQuery('Select a currency for the price filter');
+  if (q.minPrice !== undefined && q.maxPrice !== undefined && q.minPrice > q.maxPrice)
+    throw new InvalidListingQuery('Minimum price exceeds maximum price');
+
+  if (q.type) predicates.push(Prisma.sql`type = ${q.type}::"ListingType"`);
+  if (q.category) predicates.push(Prisma.sql`category = ${q.category}::"BikeCategory"`);
+  if (q.condition) predicates.push(Prisma.sql`condition = ${q.condition}::"ListingCondition"`);
+  if (q.currency) predicates.push(Prisma.sql`currency = ${q.currency}::"Currency"`);
+  if (q.year !== undefined) predicates.push(Prisma.sql`year = ${q.year}`);
+  if (q.partId) predicates.push(Prisma.sql`"partId" = ${q.partId}`);
+  if (q.isPremium !== undefined) predicates.push(Prisma.sql`"isPremium" = ${q.isPremium}`);
+  if (q.brand) predicates.push(Prisma.sql`lower(brand) = lower(${q.brand.trim()})`);
+  if (q.model) predicates.push(Prisma.sql`lower(model) = lower(${q.model.trim()})`);
+  if (q.city) predicates.push(Prisma.sql`lower(city) = lower(${q.city.trim()})`);
+  if (q.minPrice !== undefined) predicates.push(Prisma.sql`price >= ${q.minPrice}`);
+  if (q.maxPrice !== undefined) predicates.push(Prisma.sql`price <= ${q.maxPrice}`);
+  // The database allows a known odometer reading only for a motorcycle.
+  if (q.maxMileageKm !== undefined) predicates.push(Prisma.sql`"mileageKm" <= ${q.maxMileageKm}`);
+
+  if (q.q !== undefined) {
+    // Prefixes allow partial model names. Only literal word tokens enter the tsquery grammar.
+    const words = q.q.normalize('NFC').match(/[\p{L}\p{N}]+/gu);
+    if (!words?.length) return { items: [], nextCursor: null };
+    const expression = words.map((word) => word + ':*').join(' & ');
+    predicates.push(Prisma.sql`
+      to_tsvector('simple', regexp_replace(
+        concat_ws(' ', title, brand, model, year, city, description), '[^[:alnum:]]+', ' ', 'g'
+      ))
+      @@ to_tsquery('simple', ${expression})
+    `);
+  }
+
+  const limit = q.limit ?? 20;
+  const rows = await db.$queryRaw<ListingRow[]>`
+    SELECT ${publicColumns}
+    FROM listings
+    WHERE ${Prisma.join(predicates, ' AND ')}
+    ORDER BY "publishedAt" DESC, id DESC
+    LIMIT ${limit + 1}
+  `;
+  const more = rows.length > limit;
+  if (more) rows.pop();
+  return {
+    items: rows.map(listingDto),
+    nextCursor: more
+      ? cursorFor(rows[rows.length - 1].publishedAt, rows[rows.length - 1].id)
+      : null,
+  };
+}
+
+export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
+  app.addSchema(listingSchema);
+  const listing = { $ref: 'Listing#' };
+  const error = { $ref: 'ApiError#' };
+  app.get<{ Querystring: ListingFilters }>(
+    '/api/v1/listings',
+    {
+      schema: {
+        operationId: 'listListings',
+        querystring: querySchema,
+        response: {
+          200: {
+            type: 'object',
+            required: ['items', 'nextCursor'],
+            properties: {
+              items: { type: 'array', items: listing },
+              nextCursor: nullableCursor,
+            },
+          },
+          400: error,
+        },
+      },
+    },
+    async (request) => searchListings(db, request.query),
+  );
+
+  app.get(
+    '/api/v1/listings/facets',
+    {
+      schema: {
+        operationId: 'listingFacets',
+        response: {
+          200: {
+            type: 'object',
+            required: ['brands'],
+            properties: { brands: { type: 'array', items: text } },
+          },
+        },
+      },
+    },
+    async () => {
+      const rows = await db.listing.groupBy({
+        by: ['brand'],
+        where: { status: 'published', brand: { not: null } },
+        orderBy: { brand: 'asc' },
+      });
+      return { brands: rows.flatMap(({ brand }) => (brand ? [brand] : [])) };
+    },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/api/v1/listings/:id',
+    {
+      schema: {
+        operationId: 'getListing',
+        params: { type: 'object', required: ['id'], properties: { id: term } },
+        response: {
+          200: {
+            ...listingSchema,
+            $id: undefined,
+            properties: { ...listingSchema.properties, sellerId: text },
+            required: [...listingSchema.required, 'sellerId'],
+          },
+          404: error,
+        },
+      },
+    },
+    async (request, reply) => {
+      const row = await db.listing.findFirst({
+        where: { id: request.params.id, status: 'published' },
+        select: { ...publicFields, ownerId: true },
+      });
+      if (!row)
+        return reply
+          .code(404)
+          .send({ code: 'NOT_FOUND', message: 'Listing not found', requestId: request.id });
+      const { ownerId, ...publicRow } = row;
+      return { ...listingDto(publicRow), sellerId: ownerId };
+    },
+  );
+
+  app.get(
+    '/api/v1/parts',
+    {
+      schema: {
+        operationId: 'listParts',
+        response: {
+          200: {
+            type: 'object',
+            required: ['items', 'nextCursor'],
+            properties: {
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['id', 'name', 'description'],
+                  properties: { id: text, name: text, description: text },
+                },
+              },
+              nextCursor: nullableCursor,
+            },
+          },
+        },
+      },
+    },
+    async () => ({
+      items: await db.bikePart.findMany({
+        select: { id: true, name: true, description: true },
+        orderBy: { id: 'asc' },
+      }),
+      nextCursor: null,
+    }),
+  );
+}

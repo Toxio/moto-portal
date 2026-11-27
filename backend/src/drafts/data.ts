@@ -1,0 +1,132 @@
+import { Prisma } from '@prisma/client';
+import { DraftError } from './access.js';
+import type { DraftFields } from './schema.js';
+
+export function mediaUrl(id: string, thumbnail = false) {
+  return '/api/v1/media/' + encodeURIComponent(id) + (thumbnail ? '/thumbnail' : '');
+}
+
+export function invalidField(path: string, message: string): never {
+  throw new DraftError(400, 'INVALID_DRAFT', message, [{ path, message }]);
+}
+
+export async function getDraftDto(tx: Prisma.TransactionClient, id: string) {
+  const draft = await tx.listingDraft.findUniqueOrThrow({
+    where: { id },
+    include: {
+      conversation: {
+        select: {
+          messages: {
+            select: { clientMessageId: true, fields: true },
+            orderBy: { version: 'asc' },
+          },
+        },
+      },
+      media: {
+        where: { status: { not: 'removed' } },
+        orderBy: [{ position: 'asc' }, { id: 'asc' }],
+        select: { id: true, status: true },
+      },
+    },
+  });
+  return {
+    id: draft.id,
+    version: draft.version,
+    status: draft.status,
+    fields: draft.fields,
+    messages: draft.conversation?.messages ?? [],
+    media: draft.media.map(({ id, status }) => ({
+      id,
+      status,
+      imageUrl: mediaUrl(id),
+      thumbnailUrl: mediaUrl(id, true),
+    })),
+    ...(draft.listingId && { listingId: draft.listingId }),
+  };
+}
+
+export function cleanAnswer(input: DraftFields, invalid = invalidField): DraftFields {
+  const answer = Object.fromEntries(
+    Object.entries(input).map(([key, value]) => {
+      if (typeof value !== 'string') return [key, value];
+      const trimmed = value.trim();
+      if (!trimmed) invalid(key, 'Введите значение поля.');
+      return [key, trimmed];
+    }),
+  ) as DraftFields;
+  if (!Object.keys(answer).length) invalid('fields', 'Добавьте хотя бы одно поле.');
+  if (answer.year !== undefined && answer.year > new Date().getUTCFullYear() + 1)
+    invalid('year', 'Проверьте год выпуска.');
+  if (answer.price !== undefined && new Prisma.Decimal(answer.price).decimalPlaces() > 2)
+    invalid('price', 'Укажите цену с точностью до сотых.');
+  return answer;
+}
+
+export async function mergeAnswer(
+  tx: Prisma.TransactionClient,
+  current: DraftFields,
+  answer: DraftFields,
+) {
+  const fields = { ...current };
+  if (answer.type && answer.type !== fields.type) {
+    delete fields.category;
+    delete fields.partId;
+    delete fields.brand;
+    delete fields.model;
+    delete fields.year;
+  }
+  Object.assign(fields, answer);
+  if (fields.type !== 'motorcycle') {
+    delete fields.brand;
+    delete fields.model;
+    delete fields.year;
+    delete fields.category;
+    delete fields.mileageKm;
+  } else if (fields.category === 'parts' || fields.category === 'gear') {
+    invalidField('category', 'Выберите категорию мотоцикла.');
+  }
+  if (fields.category === null) delete fields.category;
+  if (fields.mileageKm === null) delete fields.mileageKm;
+  if (fields.type !== 'part') {
+    delete fields.partId;
+  } else if (
+    answer.partId &&
+    !(await tx.bikePart.findUnique({ where: { id: answer.partId }, select: { id: true } }))
+  ) {
+    invalidField('partId', 'Выберите деталь из справочника.');
+  }
+  return fields;
+}
+
+export function listingFromDraft(
+  fields: DraftFields,
+  ownerId: string,
+  imageUrls: string[],
+  invalid = invalidField,
+): Prisma.ListingUncheckedCreateInput {
+  function required<K extends keyof DraftFields>(key: K): NonNullable<DraftFields[K]> {
+    return fields[key] ?? invalid(key, 'Заполните поле перед публикацией.');
+  }
+  const type = required('type');
+  const condition = required('condition');
+  return {
+    ownerId,
+    type,
+    title: required('title'),
+    description: required('description'),
+    price: required('price'),
+    currency: required('currency'),
+    city: required('city'),
+    condition: condition === 'for-parts' ? 'for_parts' : condition,
+    category: type === 'part' ? 'parts' : type === 'gear' ? 'gear' : fields.category,
+    ...(type === 'motorcycle' && {
+      brand: required('brand'),
+      model: required('model'),
+      year: required('year'),
+      mileageKm: required('mileageKm'),
+    }),
+    ...(type === 'part' && { partId: required('partId') }),
+    imageUrl: imageUrls[0],
+    imageUrls,
+  };
+}
