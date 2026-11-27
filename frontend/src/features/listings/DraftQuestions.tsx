@@ -1,3 +1,4 @@
+import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -39,12 +40,14 @@ export function DraftConversation({
 }) {
   const parts = useBikeParts();
   const part = parts.data?.items.find((p) => p.id === fields.partId);
+  const types = useApiGet('/api/v1/motorcycle-types');
+  const categoryLabel = types.data?.items.find((t) => t.id === fields.category)?.label;
   const steps = draftQuestions(fields);
   const limit = steps.findIndex((s) => s === step);
   return (
     <div className="space-y-4">
       {(limit < 0 ? steps : steps.slice(0, limit)).map((q) => {
-        const answer = answerFor(q, fields, part?.name);
+        const answer = answerFor(q, fields, part?.name, categoryLabel);
         if (!answer) return null;
         return (
           <div key={q} className="flex flex-col items-start gap-1.5">

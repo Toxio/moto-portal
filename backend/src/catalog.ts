@@ -3,16 +3,6 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 
 import { motorcycleSchema, registerMotorcycleCatalog } from './motorcycles.js';
 export const types = ['motorcycle', 'part', 'gear'] as const;
-export const categories = [
-  'sport',
-  'chopper',
-  'touring',
-  'cruiser',
-  'enduro',
-  'retro',
-  'gear',
-  'parts',
-] as const;
 export const conditions = ['new', 'used', 'for-parts'] as const;
 export const currencies = ['UAH', 'EUR', 'USD'] as const;
 export const mileageKmSchema = { type: 'integer', minimum: 0, maximum: 9_999_999 } as const;
@@ -20,7 +10,7 @@ export const mileageKmSchema = { type: 'integer', minimum: 0, maximum: 9_999_999
 export type ListingFilters = {
   q?: string;
   type?: (typeof types)[number];
-  category?: (typeof categories)[number];
+  category?: string;
   condition?: (typeof conditions)[number];
   currency?: (typeof currencies)[number];
   year?: number;
@@ -48,7 +38,7 @@ const querySchema = {
   properties: {
     q: term,
     type: enumeration(types),
-    category: enumeration(categories),
+    category: term,
     condition: enumeration(conditions),
     currency: enumeration(currencies),
     brand: term,
@@ -77,7 +67,7 @@ export const listingSchema = {
     price,
     currency: enumeration(currencies),
     condition: enumeration(conditions),
-    category: enumeration(categories),
+    category: term,
     brand: text,
     model: text,
     year,
@@ -205,7 +195,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
     throw new InvalidListingQuery('Minimum price exceeds maximum price');
 
   if (q.type) predicates.push(Prisma.sql`type = ${q.type}::"ListingType"`);
-  if (q.category) predicates.push(Prisma.sql`category = ${q.category}::"BikeCategory"`);
+  if (q.category) predicates.push(Prisma.sql`category = ${q.category}`);
   if (q.condition) predicates.push(Prisma.sql`condition = ${q.condition}::"ListingCondition"`);
   if (q.currency) predicates.push(Prisma.sql`currency = ${q.currency}::"Currency"`);
   if (q.year !== undefined) predicates.push(Prisma.sql`year = ${q.year}`);

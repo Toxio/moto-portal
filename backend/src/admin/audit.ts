@@ -5,7 +5,7 @@ export function recordStaffAction(
   action: {
     actorId: string;
     action: 'list' | 'show' | 'search' | 'edit' | 'new';
-    resource: 'User' | 'Listing' | 'BikePart';
+    resource: import('./edit.js').ResourceId;
     recordId?: string;
   },
 ) {

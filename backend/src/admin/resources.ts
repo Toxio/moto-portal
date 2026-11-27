@@ -178,7 +178,9 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
       options: {
         id,
         ...options,
-        navigation: id === 'BikePart' ? { name: 'Dictionaries', icon: 'BookOpen' } : null,
+        navigation: ['BikePart', 'MotorcycleBrand', 'MotorcycleType'].includes(id)
+          ? { name: 'Dictionaries', icon: 'BookOpen' }
+          : null,
         editProperties: editable[id],
         properties:
           id === 'User'
@@ -247,6 +249,20 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
       showProperties: ['id', 'nickname', 'email', 'role', 'city', 'bikeIcon', 'createdAt'],
       filterProperties: ['id', 'nickname', 'role', 'createdAt'],
       sort: { sortBy: 'createdAt', direction: 'desc' },
+    }),
+    configure('MotorcycleBrand', {
+      titleProperty: 'name',
+      listProperties: ['name'],
+      showProperties: ['id', 'name'],
+      filterProperties: ['name'],
+      sort: { sortBy: 'name', direction: 'asc' },
+    }),
+    configure('MotorcycleType', {
+      titleProperty: 'label',
+      listProperties: ['label', 'imageUrl'],
+      showProperties: ['id', 'label', 'imageUrl'],
+      filterProperties: ['label'],
+      sort: { sortBy: 'label', direction: 'asc' },
     }),
     configure('BikePart', {
       titleProperty: 'name',

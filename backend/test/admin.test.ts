@@ -527,6 +527,60 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     );
   });
 
+  it('manages motorcycle dictionaries from the admin and exposes edits through both type APIs', async () => {
+    const headers = { cookie: admin.cookie, origin };
+    const suffix = crypto.randomUUID();
+    for (const resource of ['MotorcycleBrand', 'MotorcycleType']) {
+      const brand = resource === 'MotorcycleBrand';
+      const payload = brand
+        ? { name: 'Марка ' + suffix }
+        : { label: 'Тип ' + suffix, imageUrl: '/categories/sport.jpg' };
+      const url = resources + '/' + resource + '/actions/new';
+      const page = await app.inject({
+        url: '/admin/resources/' + resource + '/actions/new',
+        headers: { ...headers, accept: 'text/html' },
+      });
+      const state = JSON.parse(page.body.match(/window\.REDUX_STATE = (.*);/)![1]);
+      expect(state.resources.find((r: { id: string }) => r.id === resource).navigation.name).toBe(
+        'Dictionaries',
+      );
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url,
+            payload,
+            headers: { cookie: member.cookie, origin },
+          })
+        ).statusCode,
+      ).toBe(403);
+      const created = (await app.inject({ method: 'POST', url, payload, headers })).json();
+      expect(created.notice.type).toBe('success');
+      const id = created.record.id;
+      try {
+        const name = 'Изменено ' + suffix;
+        const edit = await app.inject({
+          method: 'POST',
+          url: resources + '/' + resource + '/records/' + id + '/edit',
+          headers,
+          payload: brand ? { name } : { label: name },
+        });
+        expect(edit.json().notice.type).toBe('success');
+        if (brand)
+          expect((await app.inject('/api/v1/motorcycle-brands')).json().items).toContain(name);
+        else
+          for (const photos of [false, true])
+            expect(
+              (await app.inject('/api/v1/motorcycle-types' + (photos ? '/with-images' : ''))).json()
+                .items,
+            ).toContainEqual({ id, label: name, ...(photos && { imageUrl: payload.imageUrl }) });
+      } finally {
+        if (brand) await db.prisma.motorcycleBrand.delete({ where: { id } });
+        else await db.prisma.motorcycleType.delete({ where: { id } });
+      }
+    }
+  });
+
   it('groups parts under dictionaries and lets only the administrator add a part', async () => {
     const url = resources + '/BikePart/actions/new';
     const headers = { cookie: admin.cookie, origin };

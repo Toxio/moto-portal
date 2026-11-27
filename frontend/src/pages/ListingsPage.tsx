@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { useListings, useListingFacets, type ListingQuery } from '@/hooks/useListings';
 import { RequestError } from '@/components/ui/RequestError';
-import { BIKE_CATEGORIES } from '@/lib/types';
+import { useApiGet } from '@/hooks/useApiGet';
 
 const InteractiveBikeModel = lazy(() =>
   import('@/features/parts/InteractiveBikeModel').then((m) => ({
@@ -32,6 +32,7 @@ const CURRENCIES = ['UAH', 'EUR', 'USD'] as const;
 const PAGE_SIZE = 3;
 
 export function ListingsPage() {
+  const types = useApiGet('/api/v1/motorcycle-types');
   const [params, setParams] = useSearchParams();
   const tab =
     TABS.find((t) => t.id === params.get('tab'))?.id ??
@@ -47,7 +48,7 @@ export function ListingsPage() {
   const priceCurrency = CURRENCIES.find((c) => c === requestedCurrency) ?? 'UAH';
   const query: ListingQuery = {
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
-    category: BIKE_CATEGORIES.find((c) => c.id === params.get('category'))?.id,
+    category: params.get('category') || undefined,
     condition: CONDITIONS.find((c) => c.value === params.get('condition'))?.value,
     currency: hasPrice ? priceCurrency : undefined,
     brand: params.get('brand') || undefined,
@@ -185,14 +186,13 @@ export function ListingsPage() {
             />
             {tab === 'motorcycle' && (
               <Select
+                key={String(types.loading)}
                 name="category"
                 aria-label="Категория"
                 defaultValue={query.category || ''}
                 options={[
                   { value: '', label: 'Все категории' },
-                  ...BIKE_CATEGORIES.filter((c) => c.id !== 'gear' && c.id !== 'parts').map(
-                    (c) => ({ value: c.id, label: c.label }),
-                  ),
+                  ...(types.data?.items ?? []).map((c) => ({ value: c.id, label: c.label })),
                 ]}
               />
             )}

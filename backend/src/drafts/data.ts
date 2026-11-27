@@ -90,7 +90,10 @@ export async function mergeAnswer(
     delete fields.category;
     delete fields.motorcycle;
     delete fields.mileageKm;
-  } else if (fields.category === 'parts' || fields.category === 'gear') {
+  } else if (
+    fields.category &&
+    !(await tx.motorcycleType.findUnique({ where: { id: fields.category } }))
+  ) {
     invalidField('category', 'Выберите категорию мотоцикла.');
   }
   if (fields.category === null) delete fields.category;

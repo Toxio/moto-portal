@@ -23,6 +23,13 @@ export const adminLocale: Locale = {
             edit: 'Редактировать пользователя',
           },
         },
+        MotorcycleBrand: {
+          actions: { new: 'Добавить марку', edit: 'Редактировать марку', list: 'Марки мотоциклов' },
+        },
+        MotorcycleType: {
+          properties: { label: 'Название', imageUrl: 'Ссылка на фото' },
+          actions: { new: 'Добавить тип', edit: 'Редактировать тип', list: 'Типы мотоциклов' },
+        },
         BikePart: {
           actions: {
             list: 'Детали',
@@ -36,6 +43,8 @@ export const adminLocale: Locale = {
         Listing: 'Объявления',
         User: 'Пользователи',
         Dictionaries: 'Справочники',
+        MotorcycleBrand: 'Марки мотоциклов',
+        MotorcycleType: 'Типы мотоциклов',
         BikePart: 'Детали',
         navigation: 'Разделы',
         dashboard: 'Панель администратора',

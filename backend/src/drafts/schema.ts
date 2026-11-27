@@ -1,5 +1,5 @@
-import type { BikeCategory, Currency, ListingType } from '@prisma/client';
-import { categories, conditions, currencies, mileageKmSchema, types } from '../catalog.js';
+import type { Currency, ListingType } from '@prisma/client';
+import { conditions, currencies, mileageKmSchema, types } from '../catalog.js';
 
 import { motorcycleSchema } from '../motorcycles.js';
 export type DraftFields = {
@@ -15,7 +15,7 @@ export type DraftFields = {
   model?: string;
   year?: number;
   mileageKm?: number | null;
-  category?: BikeCategory | null;
+  category?: string | null;
   partId?: string;
 };
 
@@ -39,7 +39,7 @@ export const draftFieldsSchema = {
     model: term(120),
     year: { type: 'integer', minimum: 1800, maximum: 9999 },
     mileageKm: { ...mileageKmSchema, nullable: true },
-    category: { anyOf: [enumString(categories), { type: 'null' }] },
+    category: { anyOf: [term(200), { type: 'null' }] },
     partId: term(200),
   },
   additionalProperties: false,

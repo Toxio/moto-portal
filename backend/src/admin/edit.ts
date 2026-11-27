@@ -16,7 +16,7 @@ import {
 } from 'adminjs';
 import { bikeIcons } from '../auth/profile.js';
 import { createPasswordUser } from '../auth/password.js';
-import { categories, currencies, types } from '../catalog.js';
+import { currencies, types } from '../catalog.js';
 import { DraftError } from '../drafts/access.js';
 import { cleanAnswer, listingFromDraft } from '../drafts/data.js';
 import { draftFieldsSchema } from '../drafts/schema.js';
@@ -43,6 +43,8 @@ export const editable = {
     'imageUrls',
   ],
   User: ['nickname', 'email', 'city', 'bikeIcon', 'role'],
+  MotorcycleBrand: ['name'],
+  MotorcycleType: ['label', 'imageUrl'],
   BikePart: ['name', 'description'],
 };
 export type ResourceId = keyof typeof editable;
@@ -106,6 +108,16 @@ function photoUrls(value: unknown) {
   });
 }
 
+function dictionaryPhoto(fields: Fields) {
+  const value = text(fields, 'imageUrl', 2048);
+  if (
+    (!/^https:\/\//i.test(value) && !/^\/(?!\/)/.test(value)) ||
+    value.includes('\\') ||
+    !URL.canParse(value, 'https://la-moto.invalid')
+  )
+    invalid('imageUrl', 'Укажите HTTPS-ссылку или путь к фото на сайте.');
+  return value;
+}
 function userChanges(fields: Fields, self: boolean) {
   const data: Prisma.UserUpdateInput = {};
   if ('nickname' in fields) data.nickname = text(fields, 'nickname', 160);
@@ -162,9 +174,7 @@ function listingFields(fields: Fields) {
     data.condition = option(fields, 'condition', Object.values(ListingCondition));
   if ('category' in fields)
     data.category =
-      fields.category === null || fields.category === ''
-        ? null
-        : option(fields, 'category', categories);
+      fields.category === null || fields.category === '' ? null : text(fields, 'category', 200);
   if ('status' in fields) data.status = option(fields, 'status', Object.values(ListingStatus));
   if ('source' in fields) data.source = option(fields, 'source', Object.values(ListingSource));
   if ('isPremium' in fields) {
@@ -192,7 +202,7 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
   const type = data.type ?? row.type;
   if (type === 'motorcycle') {
     const category = data.category === undefined ? row.category : data.category;
-    if (category === 'gear' || category === 'parts') {
+    if (category && !(await tx.motorcycleType.findUnique({ where: { id: category } }))) {
       if (row.type === type || (data.category && data.category !== row.category))
         invalid('category', 'Выберите категорию мотоцикла.');
       data.category = null;
@@ -241,6 +251,8 @@ const readRecord = (db: PrismaClient, id: string, resource: ResourceId) => {
   const where = { id };
   if (resource === 'Listing') return db.listing.findUniqueOrThrow({ where });
   if (resource === 'User') return db.user.findUniqueOrThrow({ where });
+  if (resource === 'MotorcycleBrand') return db.motorcycleBrand.findUniqueOrThrow({ where });
+  if (resource === 'MotorcycleType') return db.motorcycleType.findUniqueOrThrow({ where });
   return db.bikePart.findUniqueOrThrow({ where });
 };
 
@@ -258,7 +270,11 @@ function formFields(resource: ResourceId, row: Fields) {
 async function createListing(tx: Prisma.TransactionClient, actorId: string, fields: Fields) {
   const data = listingFields(fields);
   const images = data.imageUrls ?? invalid('imageUrls', 'Добавьте хотя бы одну фотографию.');
-  if (data.type === 'motorcycle' && (data.category === 'gear' || data.category === 'parts'))
+  if (
+    data.type === 'motorcycle' &&
+    data.category &&
+    !(await tx.motorcycleType.findUnique({ where: { id: data.category } }))
+  )
     invalid('category', 'Выберите категорию мотоцикла.');
   const publication = listingFromDraft(
     {
@@ -335,6 +351,12 @@ export function newRecord(db: PrismaClient, resource: ResourceId) {
       let saved;
       if (resource === 'User') saved = await createUser(tx, fields);
       else if (resource === 'Listing') saved = await createListing(tx, actorId, fields);
+      else if (resource === 'MotorcycleBrand')
+        saved = await tx.motorcycleBrand.create({ data: { name: text(fields, 'name', 120) } });
+      else if (resource === 'MotorcycleType')
+        saved = await tx.motorcycleType.create({
+          data: { label: text(fields, 'label', 120), imageUrl: dictionaryPhoto(fields) },
+        });
       else
         saved = await tx.bikePart.create({
           data: {
@@ -391,6 +413,25 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
         saved = await tx.user.update({
           where: { id: recordId },
           data: userChanges(fields, actorId === recordId),
+        });
+      else if (resource === 'MotorcycleBrand') {
+        const previous = await tx.motorcycleBrand.findUniqueOrThrow({ where: { id: recordId } });
+        const name = text(fields, 'name', 120);
+        saved = await tx.motorcycleBrand.update({ where: { id: recordId }, data: { name } });
+        if (name !== previous.name) {
+          await tx.listing.updateMany({
+            where: { brand: previous.name },
+            data: { brand: name, revision: { increment: 1 } },
+          });
+          await tx.$executeRaw`UPDATE listing_drafts SET fields=jsonb_set(fields,'{brand}',to_jsonb(${name}::text)), version=version+1,"updatedAt"=now() WHERE status='active' AND fields->>'brand'=${previous.name}`;
+        }
+      } else if (resource === 'MotorcycleType')
+        saved = await tx.motorcycleType.update({
+          where: { id: recordId },
+          data: {
+            label: 'label' in fields ? text(fields, 'label', 120) : undefined,
+            imageUrl: 'imageUrl' in fields ? dictionaryPhoto(fields) : undefined,
+          },
         });
       else
         saved = await tx.bikePart.update({

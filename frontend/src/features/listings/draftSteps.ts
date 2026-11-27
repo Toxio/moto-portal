@@ -1,4 +1,3 @@
-import { BIKE_CATEGORIES } from '@/lib/types';
 import { formatMileage, formatPrice } from '@/lib/utils';
 import type { DraftFields } from './listingDraft';
 
@@ -35,7 +34,12 @@ export function promptFor(step: Step, fields: DraftFields): string {
   }
 }
 
-export function answerFor(step: Question, f: DraftFields, partName?: string): string | undefined {
+export function answerFor(
+  step: Question,
+  f: DraftFields,
+  partName?: string,
+  categoryLabel?: string,
+): string | undefined {
   switch (step) {
     case 'type':
       return f.type && TYPES[f.type];
@@ -48,7 +52,7 @@ export function answerFor(step: Question, f: DraftFields, partName?: string): st
               f.model,
               f.year,
               f.mileageKm != null && formatMileage(f.mileageKm),
-              BIKE_CATEGORIES.find((c) => c.id === f.category)?.label,
+              categoryLabel,
             ]
               .filter(Boolean)
               .join(' · ')

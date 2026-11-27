@@ -640,9 +640,7 @@ export interface components {
       currency: 'UAH' | 'EUR' | 'USD';
       /** @enum {string} */
       condition: 'new' | 'used' | 'for-parts';
-      /** @enum {string} */
-      category?:
-        'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts';
+      category?: string;
       brand?: string;
       model?: string;
       year?: number;
@@ -778,9 +776,7 @@ export interface components {
       model?: string;
       year?: number;
       mileageKm?: number | null;
-      /** @enum {string|null} */
-      category?:
-        'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts' | null;
+      category?: string | null;
       partId?: string;
     };
     /** ListingDraft */
@@ -815,9 +811,7 @@ export interface components {
       currency: 'UAH' | 'EUR' | 'USD';
       /** @enum {string} */
       condition: 'new' | 'used' | 'for-parts';
-      /** @enum {string} */
-      category?:
-        'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts';
+      category?: string;
       brand?: string;
       model?: string;
       year?: number;
@@ -1280,8 +1274,7 @@ export interface operations {
       query?: {
         q?: string;
         type?: 'motorcycle' | 'part' | 'gear';
-        category?:
-          'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts';
+        category?: string;
         condition?: 'new' | 'used' | 'for-parts';
         currency?: 'UAH' | 'EUR' | 'USD';
         brand?: string;
@@ -1375,9 +1368,7 @@ export interface operations {
             currency: 'UAH' | 'EUR' | 'USD';
             /** @enum {string} */
             condition: 'new' | 'used' | 'for-parts';
-            /** @enum {string} */
-            category?:
-              'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts';
+            category?: string;
             brand?: string;
             model?: string;
             year?: number;
@@ -2091,17 +2082,7 @@ export interface operations {
             model?: string;
             year?: number;
             mileageKm?: number;
-            /** @enum {string|null} */
-            category?:
-              | 'sport'
-              | 'chopper'
-              | 'touring'
-              | 'cruiser'
-              | 'enduro'
-              | 'retro'
-              | 'gear'
-              | 'parts'
-              | null;
+            category?: string | null;
             partId?: string;
           };
         };

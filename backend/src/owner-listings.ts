@@ -175,7 +175,10 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
           !(await tx.motorcycleBrand.findUnique({ where: { name: changes.brand } }))
         )
           invalidField('brand', 'Выберите марку из справочника.');
-        if (changes.category === 'gear' || changes.category === 'parts')
+        if (
+          changes.category &&
+          !(await tx.motorcycleType.findUnique({ where: { id: changes.category } }))
+        )
           invalidField('category', 'Выберите категорию мотоцикла.');
         if (changes.partId !== undefined) {
           if (row.type !== 'part') invalidField('partId', 'Поле доступно только для запчастей.');

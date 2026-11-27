@@ -66,36 +66,6 @@ export const motorcycleSchema = {
     email: { type: 'string', format: 'email', maxLength: 254 },
   },
 } as const;
-const types = [
-  { id: 'sport', label: 'Спортбайки', imageUrl: '/categories/sport.jpg' },
-  {
-    id: 'chopper',
-    label: 'Чопперы',
-    imageUrl:
-      'https://japanlife-moto.ru/upload/resize_cache/webp/iblock/234/qnaqmqp8grerh62zg2b70nu0y4129tzd.webp',
-  },
-  {
-    id: 'touring',
-    label: 'Туристы',
-    imageUrl:
-      'https://static.wixstatic.com/media/720c00_8cb6740020244a23b94f5c9505f0b3b5~mv2.jpg/v1/fill/w_1103,h_675,al_c,q_85,enc_avif,quality_auto/720c00_8cb6740020244a23b94f5c9505f0b3b5~mv2.jpg',
-  },
-  {
-    id: 'cruiser',
-    label: 'Круизеры',
-    imageUrl: 'https://images.unsplash.com/photo-1558981000-f294a6ed32b2?w=320&q=80',
-  },
-  {
-    id: 'enduro',
-    label: 'Эндуро / Кросс',
-    imageUrl: 'https://hyperlook.ru/upload/iblock/5db/lrxbhf9y6vc50olhl9memi4npzi31bvp.jpg',
-  },
-  {
-    id: 'retro',
-    label: 'Ретро',
-    imageUrl: 'https://carakoom.com/data/wall/787/640b66f9_medium.jpg',
-  },
-] as const;
 export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient) {
   const text = { type: 'string' } as const;
   const list = (items: object) => ({
@@ -120,9 +90,10 @@ export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient
         },
       },
       async () => ({
-        items: types.map(({ id, label, imageUrl }) =>
-          withImages ? { id, label, imageUrl } : { id, label },
-        ),
+        items: await db.motorcycleType.findMany({
+          select: { id: true, label: true, imageUrl: withImages },
+          orderBy: { label: 'asc' },
+        }),
       }),
     );
   }

@@ -152,7 +152,14 @@ enum ListingStatus {
 }
 
 model MotorcycleBrand {
- name String @id
+ id String @id @default(uuid())
+ name String @unique
+}
+
+model MotorcycleType {
+ id String @id @default(uuid())
+ label String @unique
+ imageUrl String
 }
 
 model Listing {
@@ -171,7 +178,7 @@ model Listing {
   year        Int?
   mileageKm   Int?
   condition   ListingCondition
-  category    BikeCategory?
+  category    String?
   partId      String?
   part        BikePart?        @relation(fields: [partId], references: [id], onDelete: Restrict)
   city        String

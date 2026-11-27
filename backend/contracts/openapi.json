@@ -57,10 +57,7 @@
           "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
           "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
           "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
-          "category": {
-            "type": "string",
-            "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"]
-          },
+          "category": { "type": "string", "minLength": 1, "maxLength": 200 },
           "brand": { "type": "string" },
           "model": { "type": "string" },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
@@ -285,11 +282,7 @@
           "model": { "type": "string", "minLength": 1, "maxLength": 120 },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
           "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999, "nullable": true },
-          "category": {
-            "type": "string",
-            "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"],
-            "nullable": true
-          },
+          "category": { "type": "string", "minLength": 1, "maxLength": 200, "nullable": true },
           "partId": { "type": "string", "minLength": 1, "maxLength": 200 }
         },
         "additionalProperties": false,
@@ -341,10 +334,7 @@
           "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
           "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
           "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
-          "category": {
-            "type": "string",
-            "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"]
-          },
+          "category": { "type": "string", "minLength": 1, "maxLength": 200 },
           "brand": { "type": "string" },
           "model": { "type": "string" },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
@@ -900,10 +890,7 @@
             "required": false
           },
           {
-            "schema": {
-              "type": "string",
-              "enum": ["sport", "chopper", "touring", "cruiser", "enduro", "retro", "gear", "parts"]
-            },
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
             "in": "query",
             "name": "category",
             "required": false
@@ -1057,19 +1044,7 @@
                     "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
                     "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
                     "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
-                    "category": {
-                      "type": "string",
-                      "enum": [
-                        "sport",
-                        "chopper",
-                        "touring",
-                        "cruiser",
-                        "enduro",
-                        "retro",
-                        "gear",
-                        "parts"
-                      ]
-                    },
+                    "category": { "type": "string", "minLength": 1, "maxLength": 200 },
                     "brand": { "type": "string" },
                     "model": { "type": "string" },
                     "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
@@ -1822,16 +1797,8 @@
                       "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 },
                       "category": {
                         "type": "string",
-                        "enum": [
-                          "sport",
-                          "chopper",
-                          "touring",
-                          "cruiser",
-                          "enduro",
-                          "retro",
-                          "gear",
-                          "parts"
-                        ],
+                        "minLength": 1,
+                        "maxLength": 200,
                         "nullable": true
                       },
                       "partId": { "type": "string", "minLength": 1, "maxLength": 200 }
