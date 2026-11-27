@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { del, get, put } from '@vercel/blob';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -39,6 +40,26 @@ export function configuredMediaStorage(env: NodeJS.ProcessEnv): MediaStorage {
   if (!env.MEDIA_S3_BUCKET) {
     if (env.MEDIA_S3_ENDPOINT)
       throw new Error('MEDIA_S3_BUCKET is required with MEDIA_S3_ENDPOINT');
+    if (env.BLOB_STORE_ID || env.BLOB_READ_WRITE_TOKEN) {
+      return {
+        async put(id, variant, data) {
+          await put(key(id, variant), data, {
+            access: 'private',
+            allowOverwrite: true,
+            addRandomSuffix: false,
+            contentType: 'image/webp',
+          });
+        },
+        async get(id, variant) {
+          const photo = await get(key(id, variant), { access: 'private' });
+          if (photo?.statusCode !== 200) throw new Error('Stored photo is unavailable');
+          return Buffer.from(await new Response(photo.stream).arrayBuffer());
+        },
+        async remove(id) {
+          await del([key(id, 'main'), key(id, 'thumbnail')]);
+        },
+      };
+    }
     const directory =
       env.MEDIA_DIRECTORY || fileURLToPath(new URL('../.media.local', import.meta.url));
     return diskMediaStorage(directory);

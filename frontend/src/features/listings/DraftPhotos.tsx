@@ -11,6 +11,34 @@ interface Props {
   onPreview: () => void;
 }
 
+// Leave room below the Vercel Function request limit while accepting originals up to 8 MiB.
+async function uploadBody(file: File): Promise<Blob> {
+  if (file.size <= 4 * 1024 * 1024) return file;
+  const image = new Image();
+  const url = URL.createObjectURL(file);
+  try {
+    image.src = url;
+    await image.decode();
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (Math.max(width, height) > 12000 || width * height > 32_000_000)
+      throw new Error('Image exceeds dimensions');
+    const scale = Math.min(1, 1600 / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas unavailable');
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.88),
+    );
+    if (!blob || blob.size > 4 * 1024 * 1024) throw new Error('Image conversion failed');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -34,6 +62,13 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
       setUploading(true);
       let mediaId = pendingId;
       try {
+        const body = await uploadBody(file).catch(() => null);
+        if (!body) {
+          setFileError(
+            'Не удалось подготовить фото. Выберите JPEG, PNG или WebP до 32 Мп и 12 000 пикселей по каждой стороне.',
+          );
+          return;
+        }
         let url: string;
         if (pendingId) {
           url =
@@ -48,7 +83,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
           url = intent.uploadUrl;
           mediaId = intent.mediaId;
         }
-        onUpdate(await listingDraftApi.uploadPhoto(url, file));
+        onUpdate(await listingDraftApi.uploadPhoto(url, body));
       } catch (error) {
         // The reservation or upload may have succeeded before its response was lost.
         const current = await listingDraftApi.open(draft.id);

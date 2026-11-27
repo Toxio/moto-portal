@@ -46,7 +46,7 @@ export const listingDraftApi = {
       version: draft.version,
     });
   },
-  uploadPhoto(uploadUrl: string, file: File) {
+  uploadPhoto(uploadUrl: string, file: Blob) {
     return requestJson<ListingDraft>(uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': file.type },
