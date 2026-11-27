@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastify",
+  "buildCommand": "npm run build && node scripts/build-admin-assets.mjs",
+  "functions": {
+    "app.mjs": {
+      "includeFiles": "{dist/admin/staff-home.js,dist/admin-assets/bundle.js,{node_modules,../node_modules}/{@rollup/rollup-linux-x64-gnu,.prisma/client,adminjs/lib/frontend/assets}/**/*}"
+    }
+  }
+}
