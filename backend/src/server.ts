@@ -24,10 +24,9 @@ async function shutdown() {
 process.once('SIGTERM', shutdown);
 process.once('SIGINT', shutdown);
 
-try {
-  await app.listen({ host, port });
-} catch (error) {
+// Vercel binds the captured server after importing this module.
+void app.listen({ host, port }).catch(async (error) => {
   app.log.error(error);
   await shutdown();
   process.exitCode = 1;
-}
+});

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastify",
-  "buildCommand": "npm run build && node scripts/build-admin-assets.mjs",
+  "buildCommand": "npm run build && node scripts/build-admin-assets.mjs && node --test scripts/check-vercel-start.mjs",
   "installCommand": "npm ci --workspace @la-moto/backend --include=dev --include=optional"
 }
