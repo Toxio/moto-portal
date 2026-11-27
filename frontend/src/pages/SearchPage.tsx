@@ -6,16 +6,9 @@ import { Input } from '@/components/ui/Input';
 import { RequestError } from '@/components/ui/RequestError';
 import { useGlobalSearch } from '@/hooks/useGlobalSearch';
 
-const TYPE_LABELS = {
-  listing: 'Объявление',
-  event: 'Событие',
-  journal: 'Журнал',
-  forum: 'Форум',
-};
-
 function Results({ query, cursor }: { query: string; cursor: string | null }) {
-  const { listings, otherResults } = useGlobalSearch(query, cursor);
-  const results = [...(listings.data?.items ?? []), ...otherResults];
+  const listings = useGlobalSearch(query, cursor);
+  const results = listings.data?.items ?? [];
   return (
     <>
       {listings.loading && (
@@ -41,10 +34,7 @@ function Results({ query, cursor }: { query: string; cursor: string | null }) {
                     <h2 className="font-medium">{r.title}</h2>
                     <p className="text-muted text-sm">{r.subtitle}</p>
                   </div>
-                  <span className="text-accent text-xs">
-                    {TYPE_LABELS[r.type]}
-                    {r.type !== 'listing' && ' · демо'}
-                  </span>
+                  <span className="text-accent text-xs">Объявление</span>
                 </Card>
               </Link>
             </li>
@@ -95,13 +85,13 @@ export function SearchPage() {
         <title>{query ? 'Поиск: ' + query : 'Поиск'} — La Moto</title>
       </Helmet>
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-bold">Поиск по порталу</h1>
+        <h1 className="mb-4 text-2xl font-bold">Поиск по объявлениям</h1>
         <Form
           key={query}
           action="/search"
           method="get"
           role="search"
-          aria-label="Поиск по порталу"
+          aria-label="Поиск по объявлениям"
           className="mb-3 flex items-center gap-2"
         >
           <Input
@@ -111,7 +101,7 @@ export function SearchPage() {
             defaultValue={query}
             required
             maxLength={200}
-            placeholder="Модель, запчасть или событие"
+            placeholder="Модель, запчасть или экипировка"
           />
           <Button type="submit">Найти</Button>
         </Form>

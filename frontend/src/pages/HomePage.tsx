@@ -4,10 +4,7 @@ import { BIKE_CATEGORIES } from '@/lib/types';
 import { CategoryThumb } from '@/features/home/CategoryThumb';
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { HomeMapSection } from '@/features/map/HomeMapSection';
 import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
-import { HomeForumSection } from '@/features/forum/HomeForumSection';
-import { HomeEventsSection } from '@/features/events/HomeEventsSection';
 import { GameTeaser } from '@/game';
 import { RequestError } from '@/components/ui/RequestError';
 import { useListings } from '@/hooks/useListings';
@@ -61,7 +58,7 @@ export function HomePage() {
             </h1>
 
             <p className="mx-auto mb-6 max-w-lg text-sm leading-relaxed font-light text-white/75 md:mb-9 md:text-lg">
-              Объявления, карта байкеров, форум и журнал — всё для тех, кто живёт мото
+              Мотоциклы, запчасти и экипировка от байкеров Украины и Европы
             </p>
 
             <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
@@ -70,9 +67,9 @@ export function HomePage() {
                   Смотреть объявления
                 </Button>
               </Link>
-              <Link to="/map">
+              <Link to="/listings/new">
                 <Button variant="outline" size="lg" className="rounded-full px-7 font-semibold">
-                  Карта байкеров
+                  Подать объявление
                 </Button>
               </Link>
             </div>
@@ -110,8 +107,6 @@ export function HomePage() {
 
       <HomePartsPreview />
 
-      <HomeMapSection />
-
       <section className="mx-auto max-w-7xl px-4 py-12">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-bold">Premium объявления</h2>
@@ -127,10 +122,6 @@ export function HomePage() {
         {error && <RequestError message="Не удалось загрузить премиум-объявления." retry={retry} />}
         {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
       </section>
-
-      <HomeEventsSection />
-
-      <HomeForumSection />
     </>
   );
 }

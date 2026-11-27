@@ -1,23 +1,17 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, RouterProvider, Navigate, useParams } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { DISABLED_NAV_ITEMS } from '@/lib/types';
 import { GAME_PATH } from '@/game/constants';
 import { HomePage } from '@/pages/HomePage';
 import { ListingsPage } from '@/pages/ListingsPage';
 import { ListingDetailPage } from '@/pages/ListingDetailPage';
-import { ForumPage } from '@/pages/ForumPage';
-import { ForumCategoryPage } from '@/pages/ForumCategoryPage';
-import { ForumThreadPage } from '@/pages/ForumThreadPage';
-import { EventsPage } from '@/pages/EventsPage';
-import { JournalPage } from '@/pages/JournalPage';
-import { JournalModelDetailPage } from '@/pages/JournalModelDetailPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
 import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
 
-const MapPage = lazy(() => import('@/pages/MapPage').then((m) => ({ default: m.MapPage })));
 const ModelsPage = lazy(() =>
   import('@/pages/ModelsPage').then((m) => ({ default: m.ModelsPage })),
 );
@@ -32,11 +26,6 @@ function PageLoader() {
       <Skeleton className="h-96 w-full" />
     </div>
   );
-}
-
-function EncyclopediaRedirect() {
-  const { id } = useParams<{ id: string }>();
-  return <Navigate to={id ? `/journal/${id}` : '/journal'} replace />;
 }
 
 const router = createBrowserRouter([
@@ -72,22 +61,10 @@ const router = createBrowserRouter([
           </Suspense>
         ),
       },
-      { path: 'forum', element: <ForumPage /> },
-      { path: 'forum/:categoryId', element: <ForumCategoryPage /> },
-      { path: 'forum/:categoryId/:threadId', element: <ForumThreadPage /> },
-      {
-        path: 'map',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <MapPage />
-          </Suspense>
-        ),
-      },
-      { path: 'events', element: <EventsPage /> },
-      { path: 'journal', element: <JournalPage /> },
-      { path: 'journal/:id', element: <JournalModelDetailPage /> },
-      { path: 'encyclopedia', element: <Navigate to="/journal" replace /> },
-      { path: 'encyclopedia/:id', element: <EncyclopediaRedirect /> },
+      ...[...DISABLED_NAV_ITEMS.map(({ to }) => to), '/encyclopedia'].map((path) => ({
+        path: path + '/*',
+        element: <Navigate to="/" replace />,
+      })),
       { path: 'profile', element: <ProfilePage /> },
       { path: 'profile/messages/:id', element: <ConversationPage /> },
       { path: 'status', element: <ServiceStatusPage /> },

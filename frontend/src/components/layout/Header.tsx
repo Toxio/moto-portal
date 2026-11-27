@@ -1,11 +1,25 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { NAV_ITEMS } from '@/lib/types';
+import { DISABLED_NAV_ITEMS, NAV_ITEMS } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { useAuth } from '@/features/auth/AuthContext';
+
+function DisabledNavItems() {
+  return DISABLED_NAV_ITEMS.map(({ to, label }) => (
+    <span
+      key={to}
+      role="link"
+      aria-disabled="true"
+      title="Раздел в разработке"
+      className="cursor-not-allowed rounded-lg px-3 py-2 text-sm text-white/40"
+    >
+      {label}
+    </span>
+  ));
+}
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -33,7 +47,7 @@ export function Header() {
           <Input
             placeholder="Поиск..."
             type="search"
-            aria-label="Поиск по порталу"
+            aria-label="Поиск по объявлениям"
             maxLength={200}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -56,6 +70,7 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          <DisabledNavItems />
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
@@ -92,7 +107,7 @@ export function Header() {
             <Input
               placeholder="Поиск..."
               type="search"
-              aria-label="Поиск по порталу"
+              aria-label="Поиск по объявлениям"
               maxLength={200}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -115,6 +130,7 @@ export function Header() {
                 {item.label}
               </NavLink>
             ))}
+            <DisabledNavItems />
           </nav>
         </div>
       )}
