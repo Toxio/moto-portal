@@ -222,6 +222,22 @@ export function DraftQuestionForm({
               options={['UAH', 'EUR', 'USD'].map((value) => ({ value, label: value }))}
             />
           </Field>
+          {fields.type === 'motorcycle' && (
+            <label className="bg-secondary/50 has-checked:border-accent/45 has-checked:bg-accent/5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium hover:border-white/25 sm:col-span-2">
+              Возможен торг
+              <input
+                type="checkbox"
+                role="switch"
+                name="moto.negotiable"
+                defaultChecked={fields.motorcycle?.negotiable}
+                className="peer sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className="peer-checked:bg-accent peer-focus-visible:outline-accent relative h-6 w-11 shrink-0 rounded-full bg-white/20 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-5 motion-safe:transition-colors motion-safe:after:transition-transform"
+              />
+            </label>
+          )}
           <Field name="Состояние">
             <Select
               name="condition"

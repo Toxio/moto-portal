@@ -85,12 +85,6 @@ export function MotorcycleDetails({
           </fieldset>
         );
       })}
-      {section === 'sale' && (
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="moto.negotiable" defaultChecked={d.negotiable} />
-          Возможен торг
-        </label>
-      )}
       {section === 'specifics' && (
         <label className="grid gap-1">
           Объём двигателя, см³
