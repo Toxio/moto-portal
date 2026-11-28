@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBikeParts } from '@/hooks/useListings';
 import { RequestError } from '@/components/ui/RequestError';
 import { DEFAULT_SKETCHFAB_FOV, DEFAULT_SKETCHFAB_ZOOM } from '@/features/parts/sketchfab';
 import { SketchfabMotoViewer } from '@/features/parts/SketchfabMotoViewer';
-import type { PartInteractionController } from '@/features/parts/sketchfabViewer';
+import { modelPartForFilter } from './partNodeMap';
 import { cn } from '@/lib/utils';
 
 interface InteractiveBikeModelProps {
@@ -33,10 +33,18 @@ export function InteractiveBikeModel({
   const navigate = useNavigate();
   const { data, loading, error, retry } = useBikeParts();
   const bikeParts = data?.items ?? [];
-  const interactionControllerRef = useRef<PartInteractionController | null>(null);
+
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
 
-  const highlighted = activePart ?? hoveredPart;
+  const highlighted = hoveredPart ?? activePart ?? null;
+  function filterForModelPart(id: string) {
+    if (activePart && modelPartForFilter(activePart) === id) return activePart;
+    return (
+      bikeParts.find((part) => part.id === id)?.id ??
+      bikeParts.find((part) => modelPartForFilter(part.id) === id)?.id ??
+      id
+    );
+  }
   const highlightedPart = highlighted ? bikeParts.find((p) => p.id === highlighted) : null;
 
   const handlePartClick = useCallback(
@@ -52,33 +60,10 @@ export function InteractiveBikeModel({
     [linkToListings, navigate, onPartSelect],
   );
 
-  const focusPart = useCallback((partId: string | null) => {
-    setHoveredPart(partId);
-    interactionControllerRef.current?.highlightPart(partId, true);
-  }, []);
-
-  const handleModelPartTap = useCallback(
-    (partId: string) => {
-      focusPart(partId);
-
-      if (onPartSelect || !isCoarsePointer()) handlePartClick(partId);
-    },
-    [focusPart, handlePartClick, onPartSelect],
-  );
-
-  const handlePartButtonPress = useCallback(
-    (partId: string) => {
-      focusPart(partId);
-      handlePartClick(partId);
-    },
-    [focusPart, handlePartClick],
-  );
-
-  useEffect(() => {
-    if (activePart) {
-      interactionControllerRef.current?.highlightPart(activePart, true);
-    }
-  }, [activePart]);
+  function selectPart(partId: string) {
+    setHoveredPart(null);
+    handlePartClick(partId);
+  }
 
   const showMobileSearchCta = Boolean(
     highlightedPart && linkToListings && !onPartSelect && isCoarsePointer(),
@@ -93,18 +78,22 @@ export function InteractiveBikeModel({
           cameraZoom={cameraZoom}
           showAttribution={false}
           interactive
-          interactionControllerRef={interactionControllerRef}
+          selectedPart={modelPartForFilter(highlighted)}
           isHoveringPart={Boolean(highlighted)}
           isWholeModelHighlighted={!highlighted}
           interaction={{
-            onPartHover: setHoveredPart,
-            onPartSelect: handleModelPartTap,
+            onPartHover: (id) => setHoveredPart(id ? filterForModelPart(id) : null),
+            onPartSelect: (id) => {
+              const part = filterForModelPart(id);
+              if (onPartSelect || !isCoarsePointer()) selectPart(part);
+              else setHoveredPart(part);
+            },
           }}
         />
 
         <div
           className={cn(
-            'absolute inset-x-0 bottom-0 rounded-b-xl bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-10 pb-3 text-center transition-opacity duration-150',
+            'pointer-events-none absolute inset-x-0 bottom-0 rounded-b-xl bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-10 pb-3 text-center transition-opacity duration-150',
             highlighted ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
           aria-hidden={!highlighted}
@@ -115,7 +104,7 @@ export function InteractiveBikeModel({
                 <button
                   type="button"
                   onClick={() => handlePartClick(highlightedPart.id)}
-                  className="text-accent text-sm font-medium underline-offset-2 hover:underline"
+                  className="text-accent pointer-events-auto text-sm font-medium underline-offset-2 hover:underline"
                 >
                   {highlightedPart.name} — нажмите для поиска
                 </button>
@@ -152,11 +141,12 @@ export function InteractiveBikeModel({
           <button
             key={part.id}
             type="button"
-            onClick={() => handlePartButtonPress(part.id)}
-            onMouseEnter={() => focusPart(part.id)}
-            onMouseLeave={() => focusPart(activePart ?? null)}
-            onFocus={() => focusPart(part.id)}
-            onBlur={() => focusPart(activePart ?? null)}
+            aria-pressed={activePart === part.id}
+            onClick={() => selectPart(part.id)}
+            onMouseEnter={() => setHoveredPart(part.id)}
+            onMouseLeave={() => setHoveredPart(null)}
+            onFocus={() => setHoveredPart(part.id)}
+            onBlur={() => setHoveredPart(null)}
             className={cn(
               'rounded-full border px-3 py-1.5 text-xs font-medium transition',
               (activePart === part.id || hoveredPart === part.id) &&

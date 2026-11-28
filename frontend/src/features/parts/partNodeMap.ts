@@ -50,6 +50,12 @@ const PART_MATCH_RULES: PartMatchRule[] = [
   },
 ];
 
+// Existing listings may still use the original directory entry for the front wheel.
+export function modelPartForFilter(id: string | null): string | null {
+  if (id === '56f28d5a-95a6-41a5-8aaa-ab76b822d5fc') return 'front-wheel';
+  return PART_MATCH_RULES.some((rule) => rule.partId === id) ? id : null;
+}
+
 function matchesPatterns(value: string | undefined, patterns: RegExp[]): boolean {
   if (!value) return false;
   return patterns.some((pattern) => pattern.test(value));

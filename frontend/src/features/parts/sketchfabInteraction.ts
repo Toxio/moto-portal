@@ -42,7 +42,7 @@ export interface PartInteractionHandlers {
 }
 
 export interface PartInteractionController {
-  highlightPart: (partId: string | null, fromList?: boolean) => void;
+  highlightPart: (partId: string | null) => void;
 }
 
 function getMaterialKey(material: SketchfabSceneMaterial): string | null {
@@ -140,7 +140,7 @@ export function setupPartInteraction(
   let originalMaterials: MaterialSnapshot[] = [];
   let materialList: SketchfabSceneMaterial[] = [];
   let lastHoveredPart: string | null = null;
-  let externalHighlightPart: string | null = null;
+  let selectedPart: string | null = null;
   let sceneReady = false;
   let cancelled = false;
   let pendingVisualToken = 0;
@@ -229,33 +229,10 @@ export function setupPartInteraction(
     applyMaterialEmphasis(partId, token);
   };
 
-  const highlightPart = (partId: string | null, fromList = false): void => {
-    if (cancelled) return;
-
-    if (fromList) {
-      externalHighlightPart = partId;
-    }
-
-    lastHoveredPart = partId;
-
-    if (sceneReady) {
-      applyVisualState(partId);
-    }
-  };
-
-  const updateHover = (partId: string | null): void => {
-    if (cancelled) return;
-
-    externalHighlightPart = null;
-
-    if (partId !== lastHoveredPart) {
-      lastHoveredPart = partId;
-      handlers.onPartHover?.(partId);
-    }
-
-    if (sceneReady) {
-      applyVisualState(partId);
-    }
+  const highlightPart = (partId: string | null): void => {
+    if (cancelled || selectedPart === partId) return;
+    selectedPart = partId;
+    if (sceneReady) applyVisualState(partId && partMaterialsMap.has(partId) ? partId : null);
   };
 
   api.getNodeMap((err, nodes) => {
@@ -273,39 +250,29 @@ export function setupPartInteraction(
       sceneReady = true;
 
       logSketchfabScene(nodes, materials);
-      applyVisualState(externalHighlightPart);
+      applyVisualState(selectedPart && partMaterialsMap.has(selectedPart) ? selectedPart : null);
     });
   });
 
   const onNodeEnter = (node: SketchfabHoverNode): void => {
-    if (externalHighlightPart) return;
-
+    if (cancelled) return;
     const partId = resolvePartFromNode(node, instancePartMap, materialPartMap);
-    if (!partId) return;
-
-    updateHover(partId);
+    if (partId !== lastHoveredPart) {
+      lastHoveredPart = partId;
+      handlers.onPartHover?.(partId);
+    }
   };
 
   const onNodeLeave = (): void => {
-    if (externalHighlightPart) return;
-    updateHover(null);
+    if (cancelled) return;
+    lastHoveredPart = null;
+    handlers.onPartHover?.(null);
   };
 
   const onClick = (info: SketchfabPickResult): void => {
+    if (cancelled) return;
     const partId = resolveFromPick(info);
-
-    if (!partId) {
-      if (!externalHighlightPart) {
-        updateHover(null);
-      }
-      return;
-    }
-
-    externalHighlightPart = partId;
-    lastHoveredPart = partId;
-    handlers.onPartHover?.(partId);
-    applyVisualState(partId);
-    handlers.onPartSelect?.(partId);
+    if (partId) handlers.onPartSelect?.(partId);
   };
 
   api.addEventListener(

@@ -17,7 +17,7 @@ interface SketchfabMotoViewerProps {
   showAttribution?: boolean;
   interactive?: boolean;
   interaction?: PartInteractionHandlers;
-  interactionControllerRef?: React.MutableRefObject<PartInteractionController | null>;
+  selectedPart?: string | null;
   isHoveringPart?: boolean;
   isWholeModelHighlighted?: boolean;
 }
@@ -30,12 +30,13 @@ export function SketchfabMotoViewer({
   showAttribution = true,
   interactive = false,
   interaction,
-  interactionControllerRef,
+  selectedPart = null,
   isHoveringPart = false,
   isWholeModelHighlighted = false,
 }: SketchfabMotoViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const controllerRef = useRef<PartInteractionController | null>(null);
   const interactionRef = useRef(interaction);
   const [loadError, setLoadError] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -49,9 +50,7 @@ export function SketchfabMotoViewer({
     setLoadError(false);
     setIsReady(false);
 
-    if (interactionControllerRef) {
-      interactionControllerRef.current = null;
-    }
+    controllerRef.current = null;
 
     return initSketchfabViewer(iframe, {
       initialFov,
@@ -63,14 +62,16 @@ export function SketchfabMotoViewer({
           }
         : undefined,
       onInteractionReady: (controller) => {
-        if (interactionControllerRef) {
-          interactionControllerRef.current = controller;
-        }
+        controllerRef.current = controller;
       },
       onReady: () => setIsReady(true),
       onError: () => setLoadError(true),
     });
-  }, [initialFov, cameraZoom, interactive, interactionControllerRef]);
+  }, [initialFov, cameraZoom, interactive]);
+
+  useEffect(() => {
+    if (isReady) controllerRef.current?.highlightPart(selectedPart);
+  }, [isReady, selectedPart]);
 
   return (
     <div
