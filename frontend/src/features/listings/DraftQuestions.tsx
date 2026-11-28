@@ -1,3 +1,4 @@
+import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
 import type { FormEvent } from 'react';
@@ -103,6 +104,8 @@ export function DraftQuestionForm({
   onAnswer: (fields: DraftAnswer) => void;
   submitLabel?: string;
 }) {
+  const { user } = useAuth();
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -264,7 +267,7 @@ export function DraftQuestionForm({
               name="city"
               required={fields.type !== 'motorcycle'}
               maxLength={120}
-              defaultValue={fields.city}
+              defaultValue={fields.city ?? (step === 'sale' ? user?.city : '')}
             />
           </Field>
         </div>
