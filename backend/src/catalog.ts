@@ -23,6 +23,9 @@ export type ListingFilters = {
   model?: string;
   city?: string;
   partId?: string;
+  partKind?: (typeof partSaleProperties.partKind.enum)[number];
+  dealMode?: (typeof partSaleProperties.dealMode.enum)[number];
+  negotiable?: boolean;
   minPrice?: number;
   maxPrice?: number;
   maxMileageKm?: number;
@@ -50,6 +53,7 @@ const querySchema = {
     model: term,
     city: term,
     partId: term,
+    ...partSaleProperties,
     year,
     minPrice: price,
     maxPrice: price,
@@ -211,6 +215,12 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.minPrice !== undefined || q.maxPrice !== undefined)
     predicates.push(Prisma.sql`"dealMode" = 'sale'`);
   if (q.year !== undefined) predicates.push(Prisma.sql`year = ${q.year}`);
+  if (q.dealMode || q.partKind || q.negotiable !== undefined) {
+    predicates.push(Prisma.sql`type = 'part'`);
+    if (q.dealMode) predicates.push(Prisma.sql`"dealMode" = ${q.dealMode}::"DealMode"`);
+    if (q.partKind) predicates.push(Prisma.sql`"partKind" = ${q.partKind}::"PartKind"`);
+    if (q.negotiable !== undefined) predicates.push(Prisma.sql`negotiable = ${q.negotiable}`);
+  }
   if (q.partId) predicates.push(Prisma.sql`"partId" = ${q.partId}`);
   if (q.isPremium !== undefined) predicates.push(Prisma.sql`"isPremium" = ${q.isPremium}`);
   if (q.brand) predicates.push(Prisma.sql`lower(brand) = lower(${q.brand.trim()})`);
@@ -285,11 +295,12 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
     async (request) => searchListings(db, request.query),
   );
 
-  app.get(
+  app.get<{ Querystring: Pick<ListingFilters, 'type'> }>(
     '/api/v1/listings/facets',
     {
       schema: {
         operationId: 'listingFacets',
+        querystring: { type: 'object', properties: { type: enumeration(types) } },
         response: {
           200: {
             type: 'object',
@@ -299,10 +310,10 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         },
       },
     },
-    async () => {
+    async (request) => {
       const rows = await db.listing.groupBy({
         by: ['brand'],
-        where: { status: 'published', brand: { not: null } },
+        where: { status: 'published', type: request.query.type, brand: { not: null } },
         orderBy: { brand: 'asc' },
       });
       return { brands: rows.flatMap(({ brand }) => (brand ? [brand] : [])) };

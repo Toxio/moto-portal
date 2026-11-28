@@ -1329,6 +1329,9 @@ export interface operations {
         model?: string;
         city?: string;
         partId?: string;
+        dealMode?: 'sale' | 'exchange' | 'free';
+        partKind?: 'original' | 'aftermarket';
+        negotiable?: boolean;
         year?: number;
         minPrice?: number;
         maxPrice?: number;
@@ -1369,7 +1372,9 @@ export interface operations {
   };
   listingFacets: {
     parameters: {
-      query?: never;
+      query?: {
+        type?: 'motorcycle' | 'part' | 'gear';
+      };
       header?: never;
       path?: never;
       cookie?: never;

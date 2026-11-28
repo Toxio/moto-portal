@@ -19,8 +19,8 @@ export function useListing(id: string) {
   };
 }
 
-export function useListingFacets() {
-  return useApiGet('/api/v1/listings/facets');
+export function useListingFacets(type: ListingQuery['type']) {
+  return useApiGet('/api/v1/listings/facets', type ? new URLSearchParams({ type }).toString() : '');
 }
 
 export function useBikeParts() {

@@ -943,6 +943,24 @@
             "required": false
           },
           {
+            "schema": { "type": "string", "enum": ["sale", "exchange", "free"] },
+            "in": "query",
+            "name": "dealMode",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["original", "aftermarket"] },
+            "in": "query",
+            "name": "partKind",
+            "required": false
+          },
+          {
+            "schema": { "type": "boolean" },
+            "in": "query",
+            "name": "negotiable",
+            "required": false
+          },
+          {
             "schema": { "type": "integer", "minimum": 1800, "maximum": 9999 },
             "in": "query",
             "name": "year",
@@ -1014,6 +1032,14 @@
     "/api/v1/listings/facets": {
       "get": {
         "operationId": "listingFacets",
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+            "in": "query",
+            "name": "type",
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",

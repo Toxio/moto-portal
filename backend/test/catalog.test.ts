@@ -33,6 +33,50 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
   });
 
+  it('filters parts by deal, origin and negotiability with the matching total', async () => {
+    const part = await database.prisma.listing.create({
+      data: {
+        type: 'part',
+        ownerId: 'demo-seller',
+        title: 'Тест фильтров',
+        description: 'Тест',
+        price: 50,
+        currency: 'USD',
+        condition: 'used',
+        city: 'Киев',
+        brand: 'Parts filter fixture',
+        partId: 'front-wheel',
+        dealMode: 'sale',
+        partKind: 'original',
+        negotiable: true,
+        imageUrl: '/test.webp',
+      },
+    });
+    try {
+      const base = '/api/v1/listings?type=part&partId=front-wheel&brand=Parts%20filter%20fixture';
+      for (const [filters, expected] of [
+        ['dealMode=sale&partKind=original&negotiable=true&currency=USD&maxPrice=50', 1],
+        ['partKind=aftermarket', 0],
+        ['negotiable=false', 0],
+        ['dealMode=exchange', 0],
+        ['dealMode=free', 0],
+      ] as const) {
+        const res = await app.inject(base + '&' + filters);
+        expect(res.statusCode).toBe(200);
+        expect(res.json().total).toBe(expected);
+        expect(res.json().items.map((item: { id: string }) => item.id)).toEqual(
+          expected ? [part.id] : [],
+        );
+      }
+      const facets = async (type: string) =>
+        (await app.inject('/api/v1/listings/facets?type=' + type)).json().brands;
+      expect(await facets('part')).toContain(part.brand);
+      expect(await facets('motorcycle')).not.toContain(part.brand);
+    } finally {
+      await database.prisma.listing.delete({ where: { id: part.id } });
+    }
+  });
+
   it('compares prices only in the requested currency', async () => {
     expect((await app.inject('/api/v1/listings?maxPrice=5000')).statusCode).toBe(400);
     const query = await app.inject('/api/v1/listings?currency=EUR&maxPrice=9999999');

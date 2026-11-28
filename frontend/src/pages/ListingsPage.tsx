@@ -1,6 +1,6 @@
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages } from '@/hooks/useListingPages';
-import { lazy, Suspense, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Tabs } from '@/components/ui/Tabs';
@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { useListingFacets, type ListingQuery } from '@/hooks/useListings';
+import { useBikeParts, useListingFacets, type ListingQuery } from '@/hooks/useListings';
 import { RequestError } from '@/components/ui/RequestError';
 import { useApiGet } from '@/hooks/useApiGet';
 
@@ -30,6 +30,15 @@ const CONDITIONS = [
   { value: 'used', label: 'Б/у' },
   { value: 'for-parts', label: 'На запчасти' },
 ] as const;
+const DEAL_MODES = [
+  { value: 'sale', label: 'Продажа' },
+  { value: 'exchange', label: 'Обмен' },
+  { value: 'free', label: 'Бесплатно' },
+] as const;
+const PART_KINDS = [
+  { value: 'original', label: 'Оригинал' },
+  { value: 'aftermarket', label: 'Аналог' },
+] as const;
 const CURRENCIES = ['UAH', 'EUR', 'USD'] as const;
 const PAGE_SIZE = 3;
 
@@ -43,19 +52,28 @@ export function ListingsPage() {
     const value = params.get(key);
     return value ? Number(value) : undefined;
   }
-  const minPrice = numberParam('minPrice');
-  const maxPrice = numberParam('maxPrice');
+  const parts = tab === 'parts';
+  const conditions = parts ? CONDITIONS.filter((c) => c.value !== 'for-parts') : CONDITIONS;
+  const dealMode = parts
+    ? DEAL_MODES.find((o) => o.value === params.get('dealMode'))?.value
+    : undefined;
+  const priced = !dealMode || dealMode === 'sale';
+  const minPrice = priced ? numberParam('minPrice') : undefined;
+  const maxPrice = priced ? numberParam('maxPrice') : undefined;
   const hasPrice = minPrice !== undefined || maxPrice !== undefined;
   const requestedCurrency = hasPrice ? params.get('currency') : null;
   const priceCurrency = CURRENCIES.find((c) => c === requestedCurrency) ?? 'UAH';
   const query: ListingQuery = {
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
-    category: params.get('category') || undefined,
-    condition: CONDITIONS.find((c) => c.value === params.get('condition'))?.value,
+    category: parts ? undefined : params.get('category') || undefined,
+    dealMode,
+    partKind: parts ? PART_KINDS.find((o) => o.value === params.get('partKind'))?.value : undefined,
+    negotiable: parts && priced && params.get('negotiable') === 'true' ? true : undefined,
+    condition: conditions.find((c) => c.value === params.get('condition'))?.value,
     currency: hasPrice ? priceCurrency : undefined,
     brand: params.get('brand') || undefined,
-    model: params.get('model') || undefined,
-    year: numberParam('year'),
+    model: parts ? undefined : params.get('model') || undefined,
+    year: parts ? undefined : numberParam('year'),
     city: params.get('city') || undefined,
     partId: tab === 'parts' ? params.get('part') || undefined : undefined,
     minPrice,
@@ -66,7 +84,7 @@ export function ListingsPage() {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query))
     if (value !== undefined) search.set(key, String(value));
-  const facets = useListingFacets();
+  const facets = useListingFacets(query.type);
 
   function updateParam(name: string, value: string | null) {
     const next = new URLSearchParams(params);
@@ -80,12 +98,12 @@ export function ListingsPage() {
     event.preventDefault();
     const next = new URLSearchParams();
     next.set('tab', tab);
-    if (query.partId) next.set('part', query.partId);
     const form = new FormData(event.currentTarget);
     for (const [name, value] of form) {
       if (typeof value === 'string' && value.trim()) next.set(name, value.trim());
     }
-    if (next.has('minPrice') || next.has('maxPrice')) next.set('currency', priceCurrency);
+    if (!next.has('minPrice') && !next.has('maxPrice')) next.delete('currency');
+    else if (!next.has('currency')) next.set('currency', priceCurrency);
     if (
       next.has('minPrice') &&
       next.has('maxPrice') &&
@@ -164,22 +182,28 @@ export function ListingsPage() {
                 ).map((value) => ({ value, label: value })),
               ]}
             />
-            <Input
-              name="model"
-              aria-label="Модель"
-              maxLength={200}
-              placeholder="Модель"
-              defaultValue={query.model}
-            />
-            <Input
-              name="year"
-              aria-label="Год выпуска"
-              type="number"
-              min="1800"
-              max="9999"
-              placeholder="Год выпуска"
-              defaultValue={query.year}
-            />
+            {parts ? (
+              <PartFields query={query} />
+            ) : (
+              <>
+                <Input
+                  name="model"
+                  aria-label="Модель"
+                  maxLength={200}
+                  placeholder="Модель"
+                  defaultValue={query.model}
+                />
+                <Input
+                  name="year"
+                  aria-label="Год выпуска"
+                  type="number"
+                  min="1800"
+                  max="9999"
+                  placeholder="Год выпуска"
+                  defaultValue={query.year}
+                />
+              </>
+            )}
             <Input
               name="city"
               aria-label="Город"
@@ -203,35 +227,15 @@ export function ListingsPage() {
               name="condition"
               aria-label="Состояние"
               defaultValue={query.condition || ''}
-              options={[{ value: '', label: 'Любое состояние' }, ...CONDITIONS]}
+              options={[{ value: '', label: 'Любое состояние' }, ...conditions]}
             />
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            <fieldset className="min-w-0 sm:col-span-2">
-              <legend className="text-muted mb-1.5 text-sm">Цена, {priceCurrency}</legend>
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  type="number"
-                  name="minPrice"
-                  placeholder="От"
-                  aria-label={'Цена от, ' + priceCurrency}
-                  min={0}
-                  max={9999999999.99}
-                  step={0.01}
-                  defaultValue={query.minPrice}
-                />
-                <Input
-                  type="number"
-                  name="maxPrice"
-                  placeholder="До"
-                  aria-label={'Цена до, ' + priceCurrency}
-                  min={0}
-                  max={9999999999.99}
-                  step={0.01}
-                  defaultValue={query.maxPrice}
-                />
-              </div>
-            </fieldset>
+            {parts ? (
+              <PartSaleFilters query={query} />
+            ) : (
+              <PriceRange query={query} priceCurrency={priceCurrency} />
+            )}
             {tab === 'motorcycle' && (
               <label className="min-w-0">
                 <span className="text-muted mb-1.5 block text-sm">Пробег до, км</span>
@@ -287,6 +291,114 @@ function ListingResults({ query }: { query: string }) {
         <p className="text-muted mt-8 text-center">Объявления не найдены</p>
       )}
       {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
+    </>
+  );
+}
+
+function PriceRange({
+  query,
+  priceCurrency,
+  parts = false,
+}: {
+  query: ListingQuery;
+  priceCurrency: string;
+  parts?: boolean;
+}) {
+  return (
+    <fieldset className="min-w-0 sm:col-span-2">
+      <legend className="text-muted mb-1.5 text-sm">
+        {parts ? 'Цена за 1 шт.' : 'Цена'}, {priceCurrency}
+      </legend>
+      <div className="grid grid-cols-2 gap-3">
+        <Input
+          type="number"
+          name="minPrice"
+          placeholder="От"
+          aria-label={'Цена от, ' + priceCurrency}
+          min={0}
+          max={9999999999.99}
+          step={0.01}
+          defaultValue={query.minPrice}
+        />
+        <Input
+          type="number"
+          name="maxPrice"
+          placeholder="До"
+          aria-label={'Цена до, ' + priceCurrency}
+          min={0}
+          max={9999999999.99}
+          step={0.01}
+          defaultValue={query.maxPrice}
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+function PartFields({ query }: { query: ListingQuery }) {
+  const parts = useBikeParts();
+  return (
+    <>
+      <Select
+        name="part"
+        aria-label="Деталь"
+        defaultValue={query.partId}
+        options={[
+          { value: '', label: 'Все детали' },
+          ...(parts.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
+          ...(query.partId && !parts.data
+            ? [{ value: query.partId, label: 'Выбранная деталь' }]
+            : []),
+        ]}
+      />
+      {parts.error && <RequestError message="Не удалось загрузить детали." retry={parts.retry} />}
+      <Select
+        name="partKind"
+        aria-label="Тип запчасти"
+        defaultValue={query.partKind}
+        options={[{ value: '', label: 'Любой тип запчасти' }, ...PART_KINDS]}
+      />
+    </>
+  );
+}
+
+function PartSaleFilters({ query }: { query: ListingQuery }) {
+  const [mode, setMode] = useState<string>(query.dealMode ?? '');
+  const [currency, setCurrency] = useState<string>(query.currency ?? 'UAH');
+  return (
+    <>
+      <Select
+        name="dealMode"
+        aria-label="Способ сделки"
+        value={mode}
+        onChange={setMode}
+        options={[{ value: '', label: 'Любой способ сделки' }, ...DEAL_MODES]}
+      />
+      {(!mode || mode === 'sale') && (
+        <>
+          <PriceRange query={query} priceCurrency={currency} parts />
+          <label>
+            <span className="text-muted mb-1.5 block text-sm">Валюта цены</span>
+            <Select
+              name="currency"
+              aria-label="Валюта цены"
+              value={currency}
+              onChange={setCurrency}
+              options={CURRENCIES.map((value) => ({ value, label: value }))}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              className="accent-accent"
+              type="checkbox"
+              name="negotiable"
+              value="true"
+              defaultChecked={query.negotiable}
+            />
+            Возможен торг
+          </label>
+        </>
+      )}
     </>
   );
 }
