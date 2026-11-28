@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
-import { formatMileage, formatPrice } from '@/lib/utils';
+import { cn, formatMileage, formatPrice } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 
@@ -11,7 +11,7 @@ interface ListingCardProps {
 export function ListingCard({ listing }: ListingCardProps) {
   return (
     <Link to={`/listings/${listing.id}`}>
-      <Card className="group overflow-hidden p-0">
+      <Card className={cn('group overflow-hidden p-0', listing.isPremium && 'premium-listing')}>
         <div className="relative aspect-[4/3] overflow-hidden">
           <img
             src={listing.imageUrl}
