@@ -13,7 +13,7 @@ export function Badge({ children, variant = 'default', className }: BadgeProps) 
         'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
         variant === 'default' && 'bg-white/10 text-white',
         variant === 'premium' &&
-          'gap-1.5 bg-amber-300 px-3 py-1 font-bold tracking-wide text-zinc-950 uppercase shadow-md ring-1 ring-black/20',
+          'bg-accent gap-1.5 px-3 py-1 font-bold tracking-wide text-white uppercase shadow-md ring-1 ring-black/20',
         variant === 'source' && 'bg-secondary text-muted',
         className,
       )}

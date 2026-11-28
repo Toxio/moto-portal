@@ -45,13 +45,7 @@
   }
 
   .premium-listing {
-    border-color: rgb(251 191 36 / 0.75);
-    background-image: linear-gradient(145deg, rgb(251 191 36 / 0.09), transparent 65%);
-  }
-
-  .premium-listing:hover {
-    border-color: var(--color-amber-300);
-    box-shadow: 0 0 18px rgb(251 191 36 / 0.18);
+    @apply border-accent/55 hover:border-accent;
   }
 
   .animate-fade-in {
