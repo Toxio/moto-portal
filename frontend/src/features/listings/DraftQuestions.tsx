@@ -218,7 +218,7 @@ export function DraftQuestionForm({
           <Field name="Валюта">
             <Select
               name="currency"
-              defaultValue={fields.currency ?? 'UAH'}
+              defaultValue={fields.currency ?? (fields.type === 'motorcycle' ? 'USD' : 'UAH')}
               options={['UAH', 'EUR', 'USD'].map((value) => ({ value, label: value }))}
             />
           </Field>

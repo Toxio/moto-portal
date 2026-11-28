@@ -351,6 +351,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject({
       year: 2020,
       price: 2500,
+      currency: 'USD',
     });
   });
   it('protects photos throughout publication, owner edits and sale, including concurrent retries', async () => {

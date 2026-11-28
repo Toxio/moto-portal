@@ -126,7 +126,7 @@ export function listingFromDraft(
     title: required('title'),
     description: required('description'),
     price: required('price'),
-    currency: type === 'motorcycle' ? (fields.currency ?? 'UAH') : required('currency'),
+    currency: type === 'motorcycle' ? (fields.currency ?? 'USD') : required('currency'),
     city: type === 'motorcycle' ? (fields.city ?? '') : required('city'),
     condition: condition === 'for-parts' ? 'for_parts' : condition,
     category: type === 'part' ? 'parts' : type === 'gear' ? 'gear' : fields.category,
