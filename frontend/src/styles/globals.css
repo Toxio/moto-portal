@@ -45,7 +45,7 @@
   }
 
   .premium-listing {
-    @apply border-accent/55 hover:border-accent;
+    @apply border-accent/55 hover:border-accent border-2;
   }
 
   .animate-fade-in {
