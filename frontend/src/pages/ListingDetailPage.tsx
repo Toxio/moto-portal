@@ -101,7 +101,7 @@ export function ListingDetailPage() {
 
             <p className="text-muted mb-6 text-xs">Опубликовано: {formatDate(listing.createdAt)}</p>
             {user?.id === listing.sellerId ? (
-              <Link className="text-accent text-sm hover:underline" to="/profile#messages">
+              <Link className="text-accent text-sm hover:underline" to="/profile/messages">
                 Переписки с покупателями
               </Link>
             ) : (

@@ -56,7 +56,7 @@ function OpenConversation({ listingId }: { listingId: string }) {
       ) : (
         <p role="status">Открываем переписку…</p>
       )}
-      <Link className="text-accent text-sm hover:underline" to="/profile#messages">
+      <Link className="text-accent text-sm hover:underline" to="/profile/messages">
         Мои переписки
       </Link>
     </div>
@@ -86,11 +86,11 @@ function Chat({ id, userId }: { id: string; userId: string }) {
     merge,
   } = useConversation(id);
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+    <div className="space-y-4">
       <Helmet>
         <title>Переписка — La Moto</title>
       </Helmet>
-      <Link className="text-accent text-sm hover:underline" to="/profile#messages">
+      <Link className="text-accent text-sm hover:underline" to="/profile/messages">
         ← Мои переписки
       </Link>
       {isUnavailable(error) ? (
@@ -106,9 +106,9 @@ function Chat({ id, userId }: { id: string; userId: string }) {
           {conversation && (
             <section className="glass-panel space-y-4 rounded-xl p-4 sm:p-6">
               <header className="space-y-1">
-                <h1 className="text-2xl font-bold wrap-anywhere">
+                <h2 className="text-2xl font-bold wrap-anywhere">
                   Переписка с {conversation.otherUser.nickname}
-                </h1>
+                </h2>
                 {conversation.listing.status === 'published' ? (
                   <Link
                     className="text-accent break-words hover:underline"

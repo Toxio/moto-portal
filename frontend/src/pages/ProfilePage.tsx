@@ -2,10 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
-import { MyListings } from '@/features/listings/MyListings';
 import { Inbox } from '@/features/messaging/Inbox';
 
 const bikeIcons = [
@@ -17,7 +16,8 @@ const bikeIcons = [
   ['🕰️', 'Часы'],
 ] as const;
 
-function ProfileForm({ user }: { user: Account }) {
+export function ProfileSettings() {
+  const user = useOutletContext<Account>();
   const { updateProfile } = useAuth();
   const [city, setCity] = useState(user.city);
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
@@ -41,7 +41,8 @@ function ProfileForm({ user }: { user: Account }) {
     <section className="glass-panel rounded-xl p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">{user.nickname}</h2>
+          <h2 className="text-xl font-semibold">Настройки профиля</h2>
+          <p className="mt-3 font-medium">{user.nickname}</p>
           {user.email && <p className="text-muted text-sm">{user.email}</p>}
           <p className="text-muted text-sm">
             ID профиля <code className="select-all">{user.id}</code>
@@ -100,34 +101,105 @@ function ProfileForm({ user }: { user: Account }) {
   );
 }
 
+const sections = [
+  {
+    path: 'listings',
+    label: 'Объявления',
+    title: 'Мои объявления',
+    icon: 'M4 5h16v14H4z M8 9h8 M8 13h5',
+  },
+  {
+    path: 'messages',
+    label: 'Сообщения',
+    title: 'Сообщения',
+    icon: 'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
+  },
+  {
+    path: 'settings',
+    label: 'Настройки',
+    title: 'Настройки профиля',
+    icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a8 8 0 0 1 16 0v2',
+  },
+] as const;
+
+export function ProfileMessages() {
+  const user = useOutletContext<Account>();
+  return <Inbox userId={user.id} />;
+}
+
 export function ProfilePage() {
   const { user } = useAuth();
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const section = sections.find(({ path }) => pathname.split('/')[2] === path);
   useEffect(() => {
-    if (user && location.hash === '#listings')
-      document.getElementById('listings')?.scrollIntoView();
-    else if (!location.hash) window.scrollTo(0, 0);
-  }, [location, user]);
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <>
       <Helmet>
-        <title>Профиль — La Moto</title>
+        <title>{section?.title ?? 'Личный кабинет'} — La Moto</title>
       </Helmet>
-      <AccountRequired message="Войдите, чтобы открыть профиль и управлять своими объявлениями.">
+      <AccountRequired message="Войдите, чтобы открыть личный кабинет.">
         {user && (
-          <div key={user.id} className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-3xl font-bold">Профиль</h1>
-              {user.role === 'admin' && (
-                <a href="/admin" className="text-accent text-sm font-medium hover:underline">
-                  Открыть панель администратора
-                </a>
-              )}
-            </div>
-            <ProfileForm user={user} />
-            <Inbox userId={user.id} />
-            <div id="listings" className="scroll-mt-20">
-              <MyListings />
+          <div key={user.id} className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
+            <h1 className="mb-5 text-3xl font-bold sm:mb-7">Личный кабинет</h1>
+            <div className="grid items-start gap-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+              <aside className="glass-panel overflow-hidden rounded-xl md:sticky md:top-20">
+                <div className="flex items-center gap-3 border-b border-white/10 p-4">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-white/5 text-xl"
+                  >
+                    {user.bikeIcon}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold wrap-anywhere">{user.nickname}</p>
+                    {user.city && <p className="text-muted text-sm wrap-anywhere">{user.city}</p>}
+                  </div>
+                </div>
+                <nav
+                  aria-label="Личный кабинет"
+                  className="grid grid-cols-3 gap-1 p-2 md:grid-cols-1"
+                >
+                  {sections.map(({ path, label, icon }) => (
+                    <NavLink
+                      key={path}
+                      to={'/profile/' + path}
+                      className={({ isActive }) =>
+                        'flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 py-3 text-xs font-medium md:flex-row md:gap-3 md:px-3 md:text-sm ' +
+                        (isActive
+                          ? 'bg-accent/15 text-white'
+                          : 'text-muted hover:bg-white/5 hover:text-white')
+                      }
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="size-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                      >
+                        <path d={icon} />
+                      </svg>
+                      {label}
+                    </NavLink>
+                  ))}
+                </nav>
+                {user.role === 'admin' && (
+                  <a
+                    href="/admin"
+                    className="text-muted block border-t border-white/10 px-4 py-3 text-sm hover:text-white"
+                  >
+                    Панель администратора ↗
+                  </a>
+                )}
+              </aside>
+              <div className="min-w-0">
+                <Outlet context={user} />
+              </div>
             </div>
           </div>
         )}

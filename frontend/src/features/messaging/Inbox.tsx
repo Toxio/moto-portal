@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { conversationUrl, inboxPage, messageDate } from './api';
@@ -7,20 +7,10 @@ import { isUnavailable, usePolling } from './usePolling';
 
 export function Inbox({ userId }: { userId: string }) {
   const [cursor, setCursor] = useState('');
-  const section = useRef<HTMLElement>(null);
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash === '#messages') section.current?.scrollIntoView();
-  }, [hash]);
   return (
-    <section
-      id="messages"
-      ref={section}
-      className="glass-panel scroll-mt-20 space-y-4 rounded-xl p-5 sm:p-6"
-      aria-labelledby="inbox-title"
-    >
+    <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6" aria-labelledby="inbox-title">
       <h2 className="text-xl font-semibold" id="inbox-title">
-        Переписки
+        Сообщения
       </h2>
       <ConversationList key={cursor} cursor={cursor} userId={userId} changePage={setCursor} />
     </section>

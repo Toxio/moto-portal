@@ -158,12 +158,18 @@ export function MyListings() {
     new URLSearchParams(cursor ? { cursor } : {}).toString(),
   );
   return (
-    <section aria-labelledby="my-listings-title" className="space-y-3">
+    <section
+      aria-labelledby="my-listings-title"
+      className="glass-panel space-y-4 rounded-xl p-5 sm:p-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="my-listings-title" className="text-xl font-semibold">
           Мои объявления
         </h2>
-        <Link to="/listings/new" className="text-accent text-sm hover:underline">
+        <Link
+          to="/listings/new"
+          className="bg-accent hover:bg-accent-hover rounded-lg px-4 py-2 text-sm font-medium text-white"
+        >
           Добавить объявление
         </Link>
       </div>

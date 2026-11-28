@@ -51,7 +51,7 @@ export function AccountMenu({ user }: { user: Account }) {
       }}
     >
       <Link
-        to="/profile#messages"
+        to="/profile/messages"
         aria-label={'Сообщения, непрочитанных: ' + count}
         title="Сообщения"
         className="relative grid size-10 place-items-center rounded-full hover:bg-white/10"
@@ -107,13 +107,13 @@ export function AccountMenu({ user }: { user: Account }) {
           <div className="mb-1 truncate border-b border-white/10 px-3 py-2 font-semibold">
             {user.nickname}
           </div>
-          <Link className={item} to="/profile">
+          <Link className={item} to="/profile/settings">
             Мой профиль
           </Link>
-          <Link className={item} to="/profile#listings">
+          <Link className={item} to="/profile/listings">
             Мои объявления
           </Link>
-          <Link className={item} to="/profile#messages">
+          <Link className={item} to="/profile/messages">
             Сообщения {count > 0 && <span className="text-accent">{badge}</span>}
           </Link>
           {user.role === 'admin' && (

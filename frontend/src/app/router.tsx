@@ -7,7 +7,8 @@ import { GAME_PATH } from '@/game/constants';
 import { HomePage } from '@/pages/HomePage';
 import { ListingsPage } from '@/pages/ListingsPage';
 import { ListingDetailPage } from '@/pages/ListingDetailPage';
-import { ProfilePage } from '@/pages/ProfilePage';
+import { MyListings } from '@/features/listings/MyListings';
+import { ProfileMessages, ProfileSettings, ProfilePage } from '@/pages/ProfilePage';
 import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
 import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
@@ -65,8 +66,17 @@ const router = createBrowserRouter([
         path: path + '/*',
         element: <Navigate to="/" replace />,
       })),
-      { path: 'profile', element: <ProfilePage /> },
-      { path: 'profile/messages/:id', element: <ConversationPage /> },
+      {
+        path: 'profile',
+        element: <ProfilePage />,
+        children: [
+          { index: true, element: <Navigate to="listings" replace /> },
+          { path: 'listings', element: <MyListings /> },
+          { path: 'settings', element: <ProfileSettings /> },
+          { path: 'messages', element: <ProfileMessages /> },
+          { path: 'messages/:id', element: <ConversationPage /> },
+        ],
+      },
       { path: 'status', element: <ServiceStatusPage /> },
       { path: 'search', element: <SearchPage /> },
       {
