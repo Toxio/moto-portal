@@ -25,15 +25,26 @@ export const adminLocale: Locale = {
           },
         },
         MotorcycleBrand: {
-          actions: { new: 'Добавить марку', edit: 'Редактировать марку', list: 'Марки мотоциклов' },
+          actions: {
+            delete: 'Удалить марку',
+            new: 'Добавить марку',
+            edit: 'Редактировать марку',
+            list: 'Марки мотоциклов',
+          },
         },
         MotorcycleType: {
           properties: { label: 'Название', imageUrl: 'Ссылка на фото' },
-          actions: { new: 'Добавить тип', edit: 'Редактировать тип', list: 'Типы мотоциклов' },
+          actions: {
+            delete: 'Удалить тип',
+            new: 'Добавить тип',
+            edit: 'Редактировать тип',
+            list: 'Типы мотоциклов',
+          },
         },
         BikePart: {
           actions: {
             list: 'Детали',
+            delete: 'Удалить деталь',
             new: 'Добавить деталь',
             show: 'Карточка детали',
             edit: 'Редактировать деталь',
@@ -114,6 +125,7 @@ export const adminLocale: Locale = {
         to: 'До',
       },
       messages: {
+        confirmDictionaryDelete: 'Удалить этот элемент из справочника?',
         confirmListingDelete:
           'Удалить объявление из каталога и кабинета продавца? Переписка участников сохранится.',
         noRecords: 'Записей нет',

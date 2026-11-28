@@ -640,9 +640,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
               (await app.inject('/api/v1/motorcycle-types' + (photos ? '/with-images' : ''))).json()
                 .items,
             ).toContainEqual({ id, label: name, ...(photos && { imageUrl: payload.imageUrl }) });
+        const url = resources + '/' + resource + '/records/' + id + '/delete';
+        expect(
+          (await app.inject({ method: 'POST', url, headers: { cookie: member.cookie, origin } }))
+            .statusCode,
+        ).toBe(403);
+        const deleted = await app.inject({ method: 'POST', url, headers });
+        expect(deleted.json().notice.type, deleted.body).toBe('success');
+        expect(
+          await db.prisma.staffAuditLog.count({
+            where: { resource, recordId: id, action: 'delete', actorId: admin.id },
+          }),
+        ).toBe(1);
       } finally {
-        if (brand) await db.prisma.motorcycleBrand.delete({ where: { id } });
-        else await db.prisma.motorcycleType.delete({ where: { id } });
+        if (brand) await db.prisma.motorcycleBrand.deleteMany({ where: { id } });
+        else await db.prisma.motorcycleType.deleteMany({ where: { id } });
       }
     }
   });
@@ -678,6 +690,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
         where: { actorId: admin.id, resource: 'BikePart', action: 'new', recordId: id },
       }),
     ).toBe(1);
+    const remove = () =>
+      app.inject({
+        method: 'POST',
+        url: resources + '/BikePart/records/' + id + '/delete',
+        headers,
+      });
+    const draft = await db.prisma.listingDraft.create({
+      data: { ownerId: member.id, fields: { type: 'part', partId: id } },
+    });
+    try {
+      expect((await remove()).json().notice.type).toBe('error');
+      expect(await db.prisma.bikePart.findUnique({ where: { id } })).toBeTruthy();
+    } finally {
+      await db.prisma.listingDraft.delete({ where: { id: draft.id } });
+    }
+    expect((await remove()).json().notice.type).toBe('success');
+    expect(await db.prisma.bikePart.findUnique({ where: { id } })).toBeNull();
   });
 
   it('requires CSRF proof and records a successful change to the public parts dictionary', async () => {

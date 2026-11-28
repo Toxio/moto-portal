@@ -18,12 +18,46 @@ import { bikeIcons } from '../auth/profile.js';
 import { passwordLimits } from '../auth/password.js';
 type ReadAction = 'list' | 'show' | 'search';
 
+const dictionaries = ['BikePart', 'MotorcycleBrand', 'MotorcycleType'] as const;
+type Dictionary = (typeof dictionaries)[number];
+function isDictionary(resource: string): resource is Dictionary {
+  return dictionaries.some((id) => id === resource);
+}
+
+async function deleteDictionaryItem(
+  tx: Prisma.TransactionClient,
+  resource: Dictionary,
+  id: string,
+) {
+  const field =
+    resource === 'BikePart' ? 'partId' : resource === 'MotorcycleType' ? 'category' : 'brand';
+  const value =
+    resource === 'MotorcycleBrand'
+      ? (await tx.motorcycleBrand.findUniqueOrThrow({ where: { id } })).name
+      : id;
+  const listing = await tx.listing.findFirst({
+    where: { [field]: value, ...(resource === 'MotorcycleType' && { type: 'motorcycle' }) },
+    select: { id: true },
+  });
+  const draft =
+    !listing &&
+    (await tx.listingDraft.findFirst({
+      where: { status: 'active', fields: { path: [field], equals: value } },
+      select: { id: true },
+    }));
+  if (listing || draft) return false;
+  if (resource === 'MotorcycleBrand') await tx.motorcycleBrand.delete({ where: { id } });
+  else if (resource === 'MotorcycleType') await tx.motorcycleType.delete({ where: { id } });
+  else await tx.bikePart.delete({ where: { id } });
+  return true;
+}
+
 export function canUseAdminAction(role: UserRole, resource: string, action: string) {
   return (
     role === 'admin' &&
     Object.hasOwn(editable, resource) &&
     (['list', 'show', 'search', 'edit', 'new'].includes(action) ||
-      (resource === 'Listing' && action === 'delete'))
+      ((resource === 'Listing' || isDictionary(resource)) && action === 'delete'))
   );
 }
 
@@ -157,34 +191,47 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
         handler: editRecord(db, id),
       },
     };
-    if (id === 'Listing') {
+    if (id === 'Listing' || isDictionary(id)) {
       actions.delete = {
         isAccessible: visible('delete'),
         isVisible: visible('delete'),
-        guard: 'confirmListingDelete',
+        guard: id === 'Listing' ? 'confirmListingDelete' : 'confirmDictionaryDelete',
         handler: async (request, _reply, context) => {
           const record = context.record!;
           if (request.method !== 'post') throw new ForbiddenError('forbiddenError');
           const recordId = record.id();
-          await db.$transaction(async (tx) => {
-            await tx.listing.update({
-              where: { id: recordId, deletedAt: null },
-              data: { deletedAt: new Date(), status: 'archived', revision: { increment: 1 } },
-            });
+          const deleted = await db.$transaction(async (tx) => {
+            if (id === 'Listing')
+              await tx.listing.update({
+                where: { id: recordId, deletedAt: null },
+                data: { deletedAt: new Date(), status: 'archived', revision: { increment: 1 } },
+              });
+            else if (!(await deleteDictionaryItem(tx, id, recordId))) return false;
             await recordStaffAction(tx, {
               actorId: staffId(context),
               action: 'delete',
-              resource: 'Listing',
+              resource: id,
               recordId,
             });
+            return true;
           });
           return {
             record: record.toJSON(context.currentAdmin),
             redirectUrl: context.h.resourceUrl({ resourceId: id }),
-            notice: { message: 'Объявление удалено.', type: 'success' },
+            notice: deleted
+              ? {
+                  message: id === 'Listing' ? 'Объявление удалено.' : 'Элемент справочника удалён.',
+                  type: 'success',
+                }
+              : {
+                  message: 'Элемент используется в объявлении или активном черновике.',
+                  type: 'error',
+                },
           };
         },
       };
+    }
+    if (id === 'Listing') {
       actions.search = {
         ...actions.search,
         handler: async (request, _reply, context) => {
@@ -211,9 +258,7 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
       options: {
         id,
         ...options,
-        navigation: ['BikePart', 'MotorcycleBrand', 'MotorcycleType'].includes(id)
-          ? { name: 'Dictionaries', icon: 'BookOpen' }
-          : null,
+        navigation: isDictionary(id) ? { name: 'Dictionaries', icon: 'BookOpen' } : null,
         editProperties: editable[id],
         properties:
           id === 'User'
