@@ -1,3 +1,4 @@
+import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -185,17 +186,10 @@ export default function SearchDialogPage() {
                     <ListingCard key={item.id} listing={item} />
                   ))}
                 </div>
-                {dialog.nextCursor && (
-                  <Button
-                    className="mt-4"
-                    variant="secondary"
-                    disabled={locked}
-                    onClick={() => void more()}
-                  >
-                    Ещё объявления
-                  </Button>
-                )}
               </section>
+            )}
+            {(chips.length > 0 || dialog.items.length > 0) && (
+              <ListingProgress page={dialog} loading={!!locked} failed={!!failure} more={more} />
             )}
             {chips.length > 0 && dialog.items.length === 0 && (
               <p className="text-muted mt-6" role="status">

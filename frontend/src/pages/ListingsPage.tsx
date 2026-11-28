@@ -1,3 +1,5 @@
+import { ListingProgress } from '@/features/listings/ListingProgress';
+import { useListingPages } from '@/hooks/useListingPages';
 import { lazy, Suspense, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -7,7 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { useListings, useListingFacets, type ListingQuery } from '@/hooks/useListings';
+import { useListingFacets, type ListingQuery } from '@/hooks/useListings';
 import { RequestError } from '@/components/ui/RequestError';
 import { useApiGet } from '@/hooks/useApiGet';
 
@@ -60,9 +62,10 @@ export function ListingsPage() {
     maxPrice,
     maxMileageKm: tab === 'motorcycle' ? numberParam('maxMileageKm') : undefined,
     limit: PAGE_SIZE,
-    cursor: params.get('cursor') || undefined,
   };
-  const { data, loading, error, retry } = useListings(query);
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query))
+    if (value !== undefined) search.set(key, String(value));
   const facets = useListingFacets();
 
   function updateParam(name: string, value: string | null) {
@@ -257,37 +260,33 @@ export function ListingsPage() {
           <RequestError message="Не удалось загрузить марки." retry={facets.retry} />
         )}
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {loading
-            ? Array.from({ length: PAGE_SIZE }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[4/3]" />
-              ))
-            : data?.items.map((item) => <ListingCard key={item.id} listing={item} />)}
-        </div>
-        {error && (
-          <RequestError
-            message="Не удалось загрузить объявления. Проверьте фильтры или повторите попытку."
-            retry={retry}
-          />
-        )}
-        {data?.items.length === 0 && (
-          <p className="text-muted mt-8 text-center">Объявления не найдены</p>
-        )}
-        {(query.cursor || data?.nextCursor) && (
-          <div className="mt-6 flex justify-center gap-3">
-            {query.cursor && (
-              <Button variant="secondary" onClick={() => updateParam('cursor', null)}>
-                На первую страницу
-              </Button>
-            )}
-            {data?.nextCursor && (
-              <Button onClick={() => updateParam('cursor', data.nextCursor)}>
-                Следующая страница →
-              </Button>
-            )}
-          </div>
-        )}
+        <ListingResults key={search.toString()} query={search.toString()} />
       </div>
+    </>
+  );
+}
+
+function ListingResults({ query }: { query: string }) {
+  const { data, loading, error, retry, more } = useListingPages('/api/v1/listings', query);
+  return (
+    <>
+      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {loading && !data
+          ? Array.from({ length: PAGE_SIZE }).map((_, i) => (
+              <Skeleton key={i} className="aspect-[4/3]" />
+            ))
+          : data?.items.map((item) => <ListingCard key={item.id} listing={item} />)}
+      </div>
+      {error && (
+        <RequestError
+          message="Не удалось загрузить объявления. Проверьте фильтры или повторите попытку."
+          retry={retry}
+        />
+      )}
+      {data?.items.length === 0 && (
+        <p className="text-muted mt-8 text-center">Объявления не найдены</p>
+      )}
+      {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
     </>
   );
 }

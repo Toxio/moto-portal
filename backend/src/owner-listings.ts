@@ -84,9 +84,10 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         response: {
           200: {
             type: 'object',
-            required: ['items', 'nextCursor'],
+            required: ['items', 'nextCursor', 'total'],
             properties: {
               items: { type: 'array', items: item },
+              total: { type: 'integer', minimum: 0 },
               nextCursor: { type: 'string', nullable: true },
             },
           },
@@ -117,6 +118,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
       });
       const items = records.slice(0, limit);
       return {
+        total: await db.listing.count({ where: { ownerId, deletedAt: null } }),
         items: items.map(ownedDto),
         nextCursor:
           records.length > limit

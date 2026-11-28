@@ -757,6 +757,7 @@ export interface components {
         action: string;
       }[];
       items: components['schemas']['def-2'][];
+      total: number;
       nextCursor: string | null;
     };
     /** DraftFields */
@@ -1350,6 +1351,7 @@ export interface operations {
         content: {
           'application/json': {
             items: components['schemas']['def-2'][];
+            total: number;
             nextCursor: string | null;
           };
         };
@@ -1544,6 +1546,7 @@ export interface operations {
               subtitle: string;
               url: string;
             }[];
+            total: number;
             nextCursor: string | null;
           };
         };
@@ -2042,6 +2045,7 @@ export interface operations {
         content: {
           'application/json': {
             items: components['schemas']['def-6'][];
+            total: number;
             nextCursor: string | null;
           };
         };

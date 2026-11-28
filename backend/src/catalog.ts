@@ -197,11 +197,8 @@ export class InvalidListingQuery extends Error {}
 
 export async function searchListings(db: Prisma.TransactionClient, q: ListingFilters = {}) {
   const predicates = [Prisma.sql`status = 'published'`];
-  if (q.cursor) {
-    const cursor = readCursor(q.cursor);
-    if (!cursor) throw new InvalidListingQuery('Invalid cursor');
-    predicates.push(Prisma.sql`("publishedAt", id) < (${cursor.at}, ${cursor.id})`);
-  }
+  const cursor = q.cursor ? readCursor(q.cursor) : null;
+  if (q.cursor && !cursor) throw new InvalidListingQuery('Invalid cursor');
   if ((q.minPrice !== undefined || q.maxPrice !== undefined) && !q.currency)
     throw new InvalidListingQuery('Select a currency for the price filter');
   if (q.minPrice !== undefined && q.maxPrice !== undefined && q.minPrice > q.maxPrice)
@@ -227,7 +224,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.q !== undefined) {
     // Prefixes allow partial model names. Only literal word tokens enter the tsquery grammar.
     const words = q.q.normalize('NFC').match(/[\p{L}\p{N}]+/gu);
-    if (!words?.length) return { items: [], nextCursor: null };
+    if (!words?.length) return { items: [], total: 0, nextCursor: null };
     const expression = words.map((word) => word + ':*').join(' & ');
     predicates.push(Prisma.sql`
       to_tsvector('simple', regexp_replace(
@@ -238,16 +235,21 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   }
 
   const limit = q.limit ?? 20;
+  const where = Prisma.join(predicates, ' AND ');
+  const [{ total }] = await db.$queryRaw<
+    { total: number }[]
+  >`SELECT count(*)::int AS total FROM listings WHERE ${where}`;
   const rows = await db.$queryRaw<ListingRow[]>`
     SELECT ${publicColumns}
     FROM listings
-    WHERE ${Prisma.join(predicates, ' AND ')}
+    WHERE ${where} ${cursor ? Prisma.sql`AND ("publishedAt", id) < (${cursor.at}, ${cursor.id})` : Prisma.empty}
     ORDER BY "publishedAt" DESC, id DESC
     LIMIT ${limit + 1}
   `;
   const more = rows.length > limit;
   if (more) rows.pop();
   return {
+    total,
     items: rows.map(listingDto),
     nextCursor: more
       ? cursorFor(rows[rows.length - 1].publishedAt, rows[rows.length - 1].id)
@@ -269,9 +271,10 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         response: {
           200: {
             type: 'object',
-            required: ['items', 'nextCursor'],
+            required: ['items', 'nextCursor', 'total'],
             properties: {
               items: { type: 'array', items: listing },
+              total: { type: 'integer', minimum: 0 },
               nextCursor: nullableCursor,
             },
           },

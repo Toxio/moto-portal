@@ -165,7 +165,8 @@
           "prompt",
           "suggestions",
           "items",
-          "nextCursor"
+          "nextCursor",
+          "total"
         ],
         "properties": {
           "version": { "type": "integer", "minimum": 0 },
@@ -201,6 +202,7 @@
             }
           },
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-2" } },
+          "total": { "type": "integer", "minimum": 0 },
           "nextCursor": { "type": "string", "nullable": true }
         },
         "title": "SearchDialog"
@@ -990,9 +992,10 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["items", "nextCursor"],
+                  "required": ["items", "nextCursor", "total"],
                   "properties": {
                     "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-2" } },
+                    "total": { "type": "integer", "minimum": 0 },
                     "nextCursor": { "type": "string", "nullable": true }
                   }
                 }
@@ -1236,7 +1239,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["items", "nextCursor"],
+                  "required": ["items", "nextCursor", "total"],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -1252,6 +1255,7 @@
                         }
                       }
                     },
+                    "total": { "type": "integer", "minimum": 0 },
                     "nextCursor": { "type": "string", "nullable": true }
                   }
                 }
@@ -1680,9 +1684,10 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["items", "nextCursor"],
+                  "required": ["items", "nextCursor", "total"],
                   "properties": {
                     "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-6" } },
+                    "total": { "type": "integer", "minimum": 0 },
                     "nextCursor": { "type": "string", "nullable": true }
                   }
                 }

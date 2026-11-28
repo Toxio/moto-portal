@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiUrl, requestJson, type ResponseBody } from '@/lib/api';
+
+type ItemsByPath = {
+  '/api/v1/listings': ResponseBody<'/api/v1/listings'>['items'][number];
+  '/api/v1/search': ResponseBody<'/api/v1/search'>['items'][number];
+  '/api/v1/me/listings': ResponseBody<'/api/v1/me/listings'>['items'][number];
+};
+type PagePath = keyof ItemsByPath;
+type Page<Item> = { items: Item[]; total: number; nextCursor: string | null };
+
+export function useListingPages<Path extends PagePath>(path: Path, query = '') {
+  type Item = ItemsByPath[Path];
+  const [data, setData] = useState<Page<Item>>();
+  const [error, setError] = useState<Error>();
+  const [loading, setLoading] = useState(true);
+  const active = useRef<AbortController | null>(null);
+
+  const load = useCallback(
+    async (cursor?: string) => {
+      if (active.current) return;
+      const controller = new AbortController();
+      active.current = controller;
+      setLoading(true);
+      setError(undefined);
+      try {
+        const params = new URLSearchParams(query);
+        if (cursor) params.set('cursor', cursor);
+        const page = await requestJson<Page<Item>>(apiUrl(path, params.toString()), {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted)
+          setData((previous) => {
+            if (!cursor || !previous) return page;
+            const items = new Map(previous.items.map((item) => [item.id, item]));
+            for (const item of page.items) items.set(item.id, item);
+            return { ...page, items: [...items.values()] };
+          });
+      } catch (reason) {
+        if (!controller.signal.aborted)
+          setError(reason instanceof Error ? reason : new Error('Request failed'));
+      } finally {
+        if (active.current === controller) {
+          active.current = null;
+          setLoading(false);
+        }
+      }
+    },
+    [path, query],
+  );
+
+  useEffect(() => {
+    void load();
+    return () => {
+      active.current?.abort();
+      active.current = null;
+    };
+  }, [load]);
+
+  const more = () => {
+    if (data?.nextCursor) void load(data.nextCursor);
+  };
+  return {
+    data,
+    loading,
+    error,
+    more,
+    retry: () => void load(data?.nextCursor ?? undefined),
+    reload: () => void load(),
+  };
+}

@@ -4,25 +4,21 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { RequestError } from '@/components/ui/RequestError';
-import { useGlobalSearch } from '@/hooks/useGlobalSearch';
+import { ListingProgress } from '@/features/listings/ListingProgress';
+import { useListingPages } from '@/hooks/useListingPages';
 
-function Results({ query, cursor }: { query: string; cursor: string | null }) {
-  const listings = useGlobalSearch(query, cursor);
+function Results({ query }: { query: string }) {
+  const listings = useListingPages('/api/v1/search', new URLSearchParams({ q: query }).toString());
   const results = listings.data?.items ?? [];
   return (
     <>
-      {listings.loading && (
+      {listings.loading && !listings.data && (
         <p className="text-muted my-4 text-sm" role="status">
           Ищем объявления…
         </p>
       )}
       {listings.error && (
         <RequestError message="Не удалось загрузить объявления." retry={listings.retry} />
-      )}
-      {listings.data && !cursor && !listings.data.nextCursor && results.length > 0 && (
-        <p className="text-muted mb-3 text-sm" role="status">
-          Найдено результатов: {results.length}
-        </p>
       )}
       {results.length > 0 && (
         <ul className="space-y-3">
@@ -46,29 +42,14 @@ function Results({ query, cursor }: { query: string; cursor: string | null }) {
           Ничего не найдено
         </p>
       )}
-      <nav aria-label="Страницы результатов" className="mt-6 flex justify-between text-sm">
-        {cursor && (
-          <Link
-            className="text-accent hover:underline"
-            to={{ search: new URLSearchParams({ q: query }).toString() }}
-          >
-            К первым результатам
-          </Link>
-        )}
-        {listings.data?.nextCursor && (
-          <Link
-            className="text-accent ml-auto hover:underline"
-            to={{
-              search: new URLSearchParams({
-                q: query,
-                cursor: listings.data.nextCursor,
-              }).toString(),
-            }}
-          >
-            Следующая страница →
-          </Link>
-        )}
-      </nav>
+      {listings.data && (
+        <ListingProgress
+          page={listings.data}
+          loading={listings.loading}
+          failed={!!listings.error}
+          more={listings.more}
+        />
+      )}
     </>
   );
 }
@@ -113,7 +94,7 @@ export function SearchPage() {
             Сократите запрос до 200 символов.
           </p>
         ) : (
-          query && <Results query={query} cursor={params.get('cursor')} />
+          query && <Results key={query} query={query} />
         )}
       </div>
     </>

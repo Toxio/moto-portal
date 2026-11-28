@@ -6,7 +6,8 @@ import { ListingCard } from '@/features/listings/ListingCard';
 import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
 import { GameTeaser } from '@/game';
 import { RequestError } from '@/components/ui/RequestError';
-import { useListings } from '@/hooks/useListings';
+import { useListingPages } from '@/hooks/useListingPages';
+import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useApiGet } from '@/hooks/useApiGet';
 import { mockCategoryImage, mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -20,7 +21,10 @@ export function HomePage() {
       imageUrl: mockCategoryImage(c.id),
     })),
   ];
-  const { data, loading, error, retry } = useListings({ isPremium: true, limit: 3 });
+  const { data, loading, error, retry, more } = useListingPages(
+    '/api/v1/listings',
+    'isPremium=true&limit=3',
+  );
 
   return (
     <>
@@ -128,10 +132,11 @@ export function HomePage() {
           </Link>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {loading
+          {loading && !data
             ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
             : data?.items.map((l) => <ListingCard key={l.id} listing={l} />)}
         </div>
+        {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
         {error && <RequestError message="Не удалось загрузить премиум-объявления." retry={retry} />}
         {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
       </section>

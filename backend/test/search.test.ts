@@ -60,7 +60,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
     for (const q of ['', '  ', "! | '%:_*"]) {
       const response = await app.inject('/api/v1/search?' + new URLSearchParams({ q }));
       expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ items: [], nextCursor: null });
+      expect(response.json()).toEqual({ items: [], total: 0, nextCursor: null });
     }
     const invalid = await app.inject('/api/v1/search?q=Yamaha&cursor=oops');
     expect(invalid.statusCode).toBe(400);

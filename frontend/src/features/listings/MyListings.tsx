@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import type { paths } from '@/generated/api';
 import { ApiError, requestJson, type ResponseBody } from '@/lib/api';
 import { listingPrice } from '@/lib/utils';
-import { useApiGet } from '@/hooks/useApiGet';
+import { ListingProgress } from '@/features/listings/ListingProgress';
+import { useListingPages } from '@/hooks/useListingPages';
+
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { DraftQuestionForm } from './DraftQuestions';
@@ -159,11 +161,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
 }
 
 export function MyListings() {
-  const [cursor, setCursor] = useState('');
-  const { data, loading, error, retry } = useApiGet(
-    '/api/v1/me/listings',
-    new URLSearchParams(cursor ? { cursor } : {}).toString(),
-  );
+  const { data, loading, error, retry, reload, more } = useListingPages('/api/v1/me/listings');
   return (
     <section
       aria-labelledby="my-listings-title"
@@ -180,32 +178,17 @@ export function MyListings() {
           Добавить объявление
         </Link>
       </div>
-      {loading && (
+      {loading && !data && (
         <p role="status" className="text-muted">
           Загружаем объявления…
         </p>
       )}
       {error && <RequestError message="Не удалось загрузить ваши объявления." retry={retry} />}
-      {data && !data.items.length && (
-        <p className="text-muted">
-          {cursor ? 'На этой странице больше нет объявлений.' : 'У вас пока нет объявлений.'}
-        </p>
-      )}
+      {data && !data.items.length && <p className="text-muted">У вас пока нет объявлений.</p>}
       {data?.items.map((item) => (
-        <OwnerListing key={item.id} initial={item} reload={retry} />
+        <OwnerListing key={item.id + ':' + item.version} initial={item} reload={reload} />
       ))}
-      <div className="flex gap-2">
-        {cursor && (
-          <Button size="sm" variant="secondary" onClick={() => setCursor('')}>
-            На первую страницу
-          </Button>
-        )}
-        {data?.nextCursor && (
-          <Button size="sm" variant="secondary" onClick={() => setCursor(data.nextCursor!)}>
-            Следующая страница →
-          </Button>
-        )}
-      </div>
+      {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
     </section>
   );
 }

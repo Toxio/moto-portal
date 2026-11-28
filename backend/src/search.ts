@@ -28,7 +28,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
         response: {
           200: {
             type: 'object',
-            required: ['items', 'nextCursor'],
+            required: ['items', 'nextCursor', 'total'],
             properties: {
               items: {
                 type: 'array',
@@ -44,6 +44,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
                   },
                 },
               },
+              total: { type: 'integer', minimum: 0 },
               nextCursor: { type: 'string', nullable: true },
             },
           },
@@ -52,7 +53,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
       },
     },
     async (request) => {
-      const { items, nextCursor } = await searchListings(db, request.query);
+      const { items, nextCursor, total } = await searchListings(db, request.query);
       return {
         items: items.map(({ id, title, city }) => ({
           type: 'listing',
@@ -62,6 +63,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
           url: '/listings/' + encodeURIComponent(id),
         })),
         nextCursor,
+        total,
       };
     },
   );

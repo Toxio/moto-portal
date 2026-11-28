@@ -35,7 +35,16 @@ const publicMessage = {
 const dialogSchema = {
   $id: 'SearchDialog',
   type: 'object',
-  required: ['version', 'filters', 'messages', 'prompt', 'suggestions', 'items', 'nextCursor'],
+  required: [
+    'version',
+    'filters',
+    'messages',
+    'prompt',
+    'suggestions',
+    'items',
+    'nextCursor',
+    'total',
+  ],
   properties: {
     version: integer,
     filters: { type: 'object', properties: filterProps },
@@ -50,6 +59,7 @@ const dialogSchema = {
       },
     },
     items: { type: 'array', items: { $ref: 'Listing#' } },
+    total: { type: 'integer', minimum: 0 },
     nextCursor: { type: 'string', nullable: true },
   },
 };
@@ -101,7 +111,7 @@ function identity(request: FastifyRequest, reply: FastifyReply, renew = false) {
 async function view(db: Prisma.TransactionClient, state: State, cursor?: string) {
   const { version, filters, turns } = state;
   const results = !Object.keys(filters).length
-    ? { items: [], nextCursor: null }
+    ? { items: [], total: 0, nextCursor: null }
     : await searchListings(db, { ...filters, limit: 6, cursor });
   return {
     version,

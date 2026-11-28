@@ -70,6 +70,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
   });
 
   it('paginates all public listings without dropping or repeating equal-date records', async () => {
+    const published = await database.prisma.listing.count({ where: { status: 'published' } });
     const seen = new Set<string>();
     let cursor: string | null = null;
     do {
@@ -78,6 +79,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
       const response = await app.inject('/api/v1/listings?' + params);
       expect(response.statusCode).toBe(200);
       const page = response.json();
+      expect(page.total).toBe(published);
       expect(page.items.length).toBeGreaterThan(0);
       expect(page.items.length).toBeLessThanOrEqual(2);
       for (const { id } of page.items) {
@@ -87,7 +89,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
       cursor = page.nextCursor;
     } while (cursor);
 
-    const published = await database.prisma.listing.count({ where: { status: 'published' } });
     expect(seen.size).toBe(published);
     const hidden = await database.prisma.listing.findFirstOrThrow({
       where: { status: 'archived' },
@@ -114,6 +115,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
     expect((await app.inject('/api/v1/listings?brand=Unknown-Test-Brand')).json()).toEqual({
       items: [],
+      total: 0,
       nextCursor: null,
     });
   });

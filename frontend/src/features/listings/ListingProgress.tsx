@@ -1,0 +1,41 @@
+import { useEffect, useRef } from 'react';
+import { Button } from '@/components/ui/Button';
+
+type Props = {
+  page: { items: readonly unknown[]; total: number; nextCursor: string | null };
+  loading: boolean;
+  failed: boolean;
+  more: () => void;
+};
+
+export function ListingProgress({ page, loading, failed, more }: Props) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sentinel.current || !page.nextCursor || loading || failed || !window.IntersectionObserver)
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          more();
+        }
+      },
+      { rootMargin: '160px' },
+    );
+    observer.observe(sentinel.current);
+    return () => observer.disconnect();
+  }, [page.nextCursor, loading, failed, more]);
+
+  return (
+    <div ref={sentinel} className="mt-5 space-y-2 text-center">
+      <p role="status" className="text-muted text-sm">
+        Показано {page.items.length} из {page.total}
+      </p>
+      {page.nextCursor && !failed && (
+        <Button variant="secondary" size="sm" disabled={loading} onClick={more}>
+          {loading ? 'Загружаем…' : 'Показать ещё'}
+        </Button>
+      )}
+    </div>
+  );
+}
