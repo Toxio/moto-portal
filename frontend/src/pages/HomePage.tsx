@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { BIKE_CATEGORIES } from '@/lib/types';
 import { CategoryThumb } from '@/features/home/CategoryThumb';
-import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
 import { GameTeaser } from '@/game';
@@ -70,16 +69,18 @@ export function HomePage() {
               Мотоциклы, запчасти и экипировка от байкеров Украины и Европы
             </p>
 
-            <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-              <Link to="/listings">
-                <Button size="lg" className="rounded-full px-7 font-semibold">
-                  Смотреть объявления
-                </Button>
+            <div className="mx-auto grid w-full max-w-72 auto-rows-fr gap-3 sm:flex sm:max-w-none sm:justify-center sm:gap-4">
+              <Link
+                to="/listings"
+                className="bg-accent hover:bg-accent-hover shadow-accent/20 inline-flex items-center justify-center rounded-full border border-transparent px-7 py-3 font-semibold text-white shadow-lg"
+              >
+                Смотреть объявления
               </Link>
-              <Link to="/listings/new">
-                <Button variant="outline" size="lg" className="rounded-full px-7 font-semibold">
-                  Подать объявление
-                </Button>
+              <Link
+                to="/listings/new"
+                className="border-accent text-accent hover:bg-accent/10 inline-flex items-center justify-center rounded-full border px-7 py-3 font-semibold"
+              >
+                Подать объявление
               </Link>
             </div>
             <Link
