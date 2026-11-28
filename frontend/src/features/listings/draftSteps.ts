@@ -46,14 +46,8 @@ export function answerFor(
     case 'specifics':
       return f.type === 'part'
         ? partName || f.partId
-        : f.year
-          ? [
-              f.brand,
-              f.model,
-              f.year,
-              f.mileageKm != null && formatMileage(f.mileageKm),
-              categoryLabel,
-            ]
+        : f.brand && f.model && f.year && f.mileageKm != null
+          ? [f.brand, f.model, f.year, formatMileage(f.mileageKm), categoryLabel]
               .filter(Boolean)
               .join(' · ')
           : undefined;

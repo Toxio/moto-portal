@@ -12,9 +12,10 @@ export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
   return (
     <>
       <label className="grid gap-1 text-sm">
-        Марка
+        Марка *
         <Select
           name="brand"
+          required
           key={String(brands.loading)}
           defaultValue={fields.brand ?? ''}
           options={[

@@ -157,8 +157,8 @@ export function DraftQuestionForm({
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <MotorcycleSelectors fields={fields} />
-              <Field name="Модель">
-                <Input name="model" maxLength={120} defaultValue={fields.model} />
+              <Field name="Модель *">
+                <Input name="model" required maxLength={120} defaultValue={fields.model} />
               </Field>
               <Field name="Год выпуска *">
                 <Input
@@ -170,14 +170,14 @@ export function DraftQuestionForm({
                   defaultValue={fields.year}
                 />
               </Field>
-              <Field name="Пробег, км">
+              <Field name="Пробег, км *">
                 <Input
                   name="mileageKm"
+                  required
                   type="number"
                   min={0}
                   max={9999999}
                   step={1}
-
                   defaultValue={fields.mileageKm ?? ''}
                 />
               </Field>

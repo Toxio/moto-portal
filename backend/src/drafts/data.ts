@@ -132,10 +132,10 @@ export function listingFromDraft(
     category: type === 'part' ? 'parts' : type === 'gear' ? 'gear' : fields.category,
     ...(type === 'motorcycle' && {
       motorcycle: fields.motorcycle,
-      brand: fields.brand,
-      model: fields.model,
+      brand: required('brand'),
+      model: required('model'),
       year: required('year'),
-      mileageKm: fields.mileageKm,
+      mileageKm: required('mileageKm'),
     }),
     ...(type === 'part' && { partId: required('partId') }),
     imageUrl: imageUrls[0] ?? '/listing-placeholder.svg',

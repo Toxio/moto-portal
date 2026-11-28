@@ -313,7 +313,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect(illustrated.every((type: { imageUrl: string }) => Boolean(type.imageUrl))).toBe(true);
   });
 
-  it('publishes a motorcycle with only its title, description, price and year', async () => {
+  it('requires brand, model and mileage before publishing a motorcycle and accepts zero mileage', async () => {
     const { url, draft } = await start();
     const saved = await seller.inject({
       method: 'POST',
@@ -330,11 +330,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
         },
       },
     });
-    const result = await seller.inject({
-      method: 'POST',
-      url: url + '/publish',
-      payload: { version: saved.json().version },
-    });
+    let version = saved.json().version;
+    const publish = () =>
+      seller.inject({ method: 'POST', url: url + '/publish', payload: { version } });
+    for (const [key, value] of Object.entries({ brand: 'Honda', model: 'CB500', mileageKm: 0 })) {
+      const rejected = await publish();
+      expect(rejected.statusCode).toBe(400);
+      expect(rejected.json().fields).toContainEqual(expect.objectContaining({ path: key }));
+      const answer = await seller.inject({
+        method: 'POST',
+        url: url + '/messages',
+        payload: { version, clientMessageId: randomUUID(), fields: { [key]: value } },
+      });
+      expect(answer.statusCode).toBe(200);
+      version = answer.json().version;
+    }
+    const result = await publish();
     expect(result.statusCode, result.body).toBe(200);
     listingId = result.json().listingId;
     expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject({
