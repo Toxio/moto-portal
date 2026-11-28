@@ -124,14 +124,14 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
         До 8 фотографий в формате JPEG, PNG, WebP, HEIC или HEIF, до {maxMb} МБ каждая. Первое фото
         станет обложкой. Меняйте порядок перетаскиванием или стрелками.
       </p>
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <ol className="grid grid-cols-2 items-start gap-2 sm:grid-cols-4">
         {Array.from({ length: 8 }, (_, index) => {
           const photo = media[index];
           if (!photo || photo.status === 'pending')
             return (
-              <li key={photo?.id ?? index} className="grid gap-1">
+              <li key={photo?.id ?? index} className="flex min-w-0 flex-col gap-1">
                 <label
-                  className={`focus-within:ring-accent hover:border-accent flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center text-sm focus-within:ring-2 ${index === media.length ? 'bg-accent/10 border-accent/60 font-semibold' : 'bg-secondary/40 border-white/20'}`}
+                  className={`focus-within:ring-accent hover:border-accent flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center text-sm focus-within:ring-2 ${index === media.length ? 'bg-accent/10 border-accent/60 font-semibold' : 'bg-secondary/40 border-white/20'}`}
                 >
                   <svg
                     aria-hidden="true"
