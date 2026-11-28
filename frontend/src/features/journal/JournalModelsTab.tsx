@@ -54,10 +54,11 @@ export function JournalModelsTab() {
             { value: '', label: 'Все бренды' },
             ...brands.map((b) => ({ value: b, label: b })),
           ]}
+          aria-label="Марка"
           value={brand}
-          onChange={(e) => setBrand(e.target.value)}
+          onChange={setBrand}
         />
-        <Select options={TYPES} value={type} onChange={(e) => setType(e.target.value)} />
+        <Select options={TYPES} aria-label="Тип" value={type} onChange={setType} />
         <Input
           type="number"
           placeholder="Мин. объём см³"

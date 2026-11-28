@@ -51,8 +51,9 @@ export function BikersMap({
         <div className="mb-4 flex flex-wrap justify-end gap-3">
           <Select
             options={REGIONS.map((r) => ({ value: r, label: r }))}
+            aria-label="Регион"
             value={region}
-            onChange={(e) => setRegion(e.target.value)}
+            onChange={setRegion}
           />
           {!onlineOnly && (
             <Button

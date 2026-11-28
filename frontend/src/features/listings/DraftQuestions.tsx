@@ -78,6 +78,7 @@ function PartField({ partId }: { partId?: string }) {
       <Field name="Деталь">
         <Select
           required
+          aria-label="Деталь"
           name="partId"
           defaultValue={partId ?? ''}
           options={[
@@ -170,16 +171,27 @@ export function DraftQuestionForm({
                   defaultValue={fields.year}
                 />
               </Field>
-              <Field name="Пробег, км *">
-                <Input
-                  name="mileageKm"
-                  required
-                  type="number"
-                  min={0}
-                  max={9999999}
-                  step={1}
-                  defaultValue={fields.mileageKm ?? ''}
-                />
+              <Field name="Пробег *">
+                <span className="relative">
+                  <Input
+                    name="mileageKm"
+                    aria-label="Пробег, км"
+                    inputMode="numeric"
+                    className="pr-12 tabular-nums"
+                    required
+                    type="number"
+                    min={0}
+                    max={9999999}
+                    step={1}
+                    defaultValue={fields.mileageKm ?? ''}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="text-muted pointer-events-none absolute inset-y-0 right-4 flex items-center"
+                  >
+                    км
+                  </span>
+                </span>
               </Field>
             </div>
             <MotorcycleDetails fields={fields} section="specifics" />
@@ -217,6 +229,7 @@ export function DraftQuestionForm({
           </Field>
           <Field name="Валюта">
             <Select
+              aria-label="Валюта"
               name="currency"
               defaultValue={fields.currency ?? (fields.type === 'motorcycle' ? 'USD' : 'UAH')}
               options={['UAH', 'EUR', 'USD'].map((value) => ({ value, label: value }))}
@@ -240,6 +253,7 @@ export function DraftQuestionForm({
           )}
           <Field name="Состояние">
             <Select
+              aria-label="Состояние"
               name="condition"
               defaultValue={fields.condition ?? 'used'}
               options={conditionOptions}
