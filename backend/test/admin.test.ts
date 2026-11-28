@@ -201,7 +201,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
       expect(denied.statusCode, url).toBe(403);
     }
     for (const action of [
-      '/records/' + sample + '/delete',
+      '/records/' + sample + '/bulkDelete',
       '/bulk/bulkDelete?recordIds=' + sample,
     ]) {
       const reply = await app.inject({
@@ -211,6 +211,72 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
         payload: {},
       });
       expect(reply.statusCode, action).toBe(403);
+    }
+  });
+
+  it('deletes a listing for an admin while preserving its private conversation', async () => {
+    const id = randomUUID();
+    await createListing(member.id, id, 'Мотоцикл для проверки удаления');
+    const chat = await db.prisma.listingChat.create({
+      data: {
+        listingId: id,
+        buyerId: admin.id,
+        sellerId: member.id,
+        messageCount: 1,
+        messages: {
+          create: {
+            senderId: admin.id,
+            text: 'Есть вопрос',
+            sequence: 1,
+            clientMessageId: randomUUID(),
+          },
+        },
+      },
+    });
+    try {
+      const url = listing + '/records/' + id + '/delete';
+      expect(
+        (await app.inject({ method: 'POST', url, headers: { cookie: member.cookie, origin } }))
+          .statusCode,
+      ).toBe(403);
+      expect(
+        (await app.inject({ method: 'POST', url, headers: { cookie: admin.cookie } })).statusCode,
+      ).toBe(403);
+      expect((await app.inject({ url, headers: { cookie: admin.cookie } })).statusCode).toBe(403);
+      const deleted = await app.inject({
+        method: 'POST',
+        url,
+        headers: { cookie: admin.cookie, origin },
+      });
+      expect(deleted.json().notice?.type, deleted.body).toBe('success');
+      expect(
+        await db.prisma.staffAuditLog.count({
+          where: { resource: 'Listing', action: 'delete', recordId: id, actorId: admin.id },
+        }),
+      ).toBe(1);
+      expect((await app.inject('/api/v1/listings/' + id)).statusCode).toBe(404);
+      const headers = { cookie: member.cookie };
+      const owned = await app.inject({ url: '/api/v1/me/listings', headers });
+      expect(owned.json().items.map((row: { id: string }) => row.id)).not.toContain(id);
+      const adminList = await app.inject({
+        url: listing + '/actions/list?filters.id=' + id,
+        headers: { cookie: admin.cookie },
+      });
+      expect(adminList.json().records).toEqual([]);
+      const historyUrl = '/api/v1/me/conversations/' + chat.id + '/messages';
+      const history = await app.inject({ url: historyUrl, headers });
+      expect(history.json().conversation.listing.status).toBe('archived');
+      expect(history.json().items[0].text).toBe('Есть вопрос');
+      const { csrfToken } = (await app.inject({ url: '/api/v1/me', headers })).json();
+      const reply = await app.inject({
+        method: 'POST',
+        url: historyUrl,
+        headers: { ...headers, 'x-csrf-token': csrfToken },
+        payload: { clientMessageId: randomUUID(), text: 'Отвечаю после удаления' },
+      });
+      expect(reply.statusCode, reply.body).toBe(200);
+    } finally {
+      await db.prisma.listingChat.delete({ where: { id: chat.id } });
     }
   });
 

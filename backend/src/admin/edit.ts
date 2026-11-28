@@ -191,7 +191,7 @@ function listingFields(fields: Fields) {
 }
 
 async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fields) {
-  const row = await tx.listing.findUniqueOrThrow({ where: { id } });
+  const row = await tx.listing.findUniqueOrThrow({ where: { id, deletedAt: null } });
   if (
     'revision' in fields &&
     number(fields, 'revision', { type: 'integer', minimum: 0, maximum: 2147483647 }) !==
@@ -249,7 +249,8 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
 
 const readRecord = (db: PrismaClient, id: string, resource: ResourceId) => {
   const where = { id };
-  if (resource === 'Listing') return db.listing.findUniqueOrThrow({ where });
+  if (resource === 'Listing')
+    return db.listing.findUniqueOrThrow({ where: { ...where, deletedAt: null } });
   if (resource === 'User') return db.user.findUniqueOrThrow({ where });
   if (resource === 'MotorcycleBrand') return db.motorcycleBrand.findUniqueOrThrow({ where });
   if (resource === 'MotorcycleType') return db.motorcycleType.findUniqueOrThrow({ where });

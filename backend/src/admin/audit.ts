@@ -4,7 +4,7 @@ export function recordStaffAction(
   db: Pick<Prisma.TransactionClient, 'staffAuditLog'>,
   action: {
     actorId: string;
-    action: 'list' | 'show' | 'search' | 'edit' | 'new';
+    action: 'list' | 'show' | 'search' | 'edit' | 'new' | 'delete';
     resource: import('./edit.js').ResourceId;
     recordId?: string;
   },

@@ -103,6 +103,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
       const records = await db.listing.findMany({
         where: {
           ownerId,
+          deletedAt: null,
           ...(after && {
             OR: [
               { publishedAt: { lt: after.at } },
@@ -152,7 +153,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         new DraftError(409, 'STALE_LISTING', 'Объявление изменилось. Обновите список.');
       return db.$transaction(async (tx) => {
         const row = await tx.listing.findFirst({
-          where: { id, ownerId },
+          where: { id, ownerId, deletedAt: null },
           select: { type: true, revision: true, status: true },
         });
         if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');

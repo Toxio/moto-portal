@@ -184,6 +184,7 @@ model Listing {
   city        String
   imageUrl    String
   imageUrls   String[]         @default([])
+  deletedAt   DateTime?        @db.Timestamptz(3)
   chats       ListingChat[]
   draft       ListingDraft?
   isPremium   Boolean          @default(false)

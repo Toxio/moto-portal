@@ -22,7 +22,8 @@ export function canUseAdminAction(role: UserRole, resource: string, action: stri
   return (
     role === 'admin' &&
     Object.hasOwn(editable, resource) &&
-    ['list', 'show', 'search', 'edit', 'new'].includes(action)
+    (['list', 'show', 'search', 'edit', 'new'].includes(action) ||
+      (resource === 'Listing' && action === 'delete'))
   );
 }
 
@@ -34,7 +35,7 @@ function staffId(context: ActionContext) {
 
 // The adapter uses substring matching for string fields, including opaque IDs.
 function listingFilters(where: Prisma.ListingWhereInput): Prisma.ListingWhereInput {
-  const result = { ...where };
+  const result = { ...where, deletedAt: null };
   for (const key of ['id', 'ownerId'] as const) {
     const filter = where[key];
     if (typeof filter === 'object' && typeof filter.contains === 'string')
@@ -62,6 +63,8 @@ class StaffResource extends Resource {
     if (id === 'Listing') {
       this.manager = {
         ...this.manager,
+        findUnique: (args) =>
+          db.listing.findUnique({ ...args, where: { ...args.where, deletedAt: null } }),
         count: (args) => db.listing.count({ ...args, where: listingFilters(args.where) }),
         findMany: (args) => db.listing.findMany({ ...args, where: listingFilters(args.where) }),
       };
@@ -155,14 +158,44 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
       },
     };
     if (id === 'Listing') {
+      actions.delete = {
+        isAccessible: visible('delete'),
+        isVisible: visible('delete'),
+        guard: 'confirmListingDelete',
+        handler: async (request, _reply, context) => {
+          const record = context.record!;
+          if (request.method !== 'post') throw new ForbiddenError('forbiddenError');
+          const recordId = record.id();
+          await db.$transaction(async (tx) => {
+            await tx.listing.update({
+              where: { id: recordId, deletedAt: null },
+              data: { deletedAt: new Date(), status: 'archived', revision: { increment: 1 } },
+            });
+            await recordStaffAction(tx, {
+              actorId: staffId(context),
+              action: 'delete',
+              resource: 'Listing',
+              recordId,
+            });
+          });
+          return {
+            record: record.toJSON(context.currentAdmin),
+            redirectUrl: context.h.resourceUrl({ resourceId: id }),
+            notice: { message: 'Объявление удалено.', type: 'success' },
+          };
+        },
+      };
       actions.search = {
         ...actions.search,
         handler: async (request, _reply, context) => {
           const query = request.params.query?.trim() ?? '';
           const rows = await db.listing.findMany({
-            where: query
-              ? { OR: [{ id: query }, { title: { contains: query, mode: 'insensitive' } }] }
-              : {},
+            where: {
+              deletedAt: null,
+              ...(query && {
+                OR: [{ id: query }, { title: { contains: query, mode: 'insensitive' } }],
+              }),
+            },
             select: { id: true, title: true },
             orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
             take: 50,

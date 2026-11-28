@@ -13,6 +13,7 @@ export const adminLocale: Locale = {
             new: 'Добавить объявление',
             show: 'Карточка объявления',
             edit: 'Редактировать объявление',
+            delete: 'Удалить объявление',
           },
         },
         User: {
@@ -113,6 +114,8 @@ export const adminLocale: Locale = {
         to: 'До',
       },
       messages: {
+        confirmListingDelete:
+          'Удалить объявление из каталога и кабинета продавца? Переписка участников сохранится.',
         noRecords: 'Записей нет',
         noRecordsInResource: 'По выбранным условиям записей нет.',
         successfullyCreated: 'Запись создана.',

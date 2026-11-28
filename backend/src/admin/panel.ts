@@ -26,6 +26,8 @@ function canOpenRoute(request: FastifyRequest, role: UserRole) {
     );
   const operation = action ?? (route.includes('/search') ? 'search' : 'list');
   if (!canUseAdminAction(role, resourceId, operation)) return false;
+  if (operation === 'delete')
+    return !!recordId && request.method === 'POST' && route.includes('/records/');
   if (
     route.includes('/bulk/') ||
     (request.method !== 'GET' &&
