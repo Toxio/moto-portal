@@ -78,13 +78,22 @@ export async function mergeAnswer(
   if (
     answer.brand &&
     answer.brand !== current.brand &&
-    (answer.type ?? fields.type) === 'motorcycle' &&
+    (answer.type ?? fields.type) !== 'gear' &&
     !(await tx.motorcycleBrand.findUnique({ where: { name: answer.brand } }))
   )
     invalidField('brand', 'Выберите марку из справочника.');
   Object.assign(fields, answer);
+  if (fields.type !== 'part') {
+    delete fields.partKind;
+    delete fields.dealMode;
+    delete fields.negotiable;
+  } else if (fields.dealMode && fields.dealMode !== 'sale') {
+    delete fields.price;
+    delete fields.currency;
+    delete fields.negotiable;
+  }
   if (fields.type !== 'motorcycle') {
-    delete fields.brand;
+    if (fields.type !== 'part' || !fields.brand) delete fields.brand;
     delete fields.model;
     delete fields.year;
     delete fields.category;
@@ -119,14 +128,19 @@ export function listingFromDraft(
     return fields[key] ?? invalid(key, 'Заполните поле перед публикацией.');
   }
   const type = required('type');
+  const unpriced = type === 'part' && fields.dealMode && fields.dealMode !== 'sale';
   const condition = type === 'motorcycle' ? (fields.condition ?? 'used') : required('condition');
   return {
     ownerId,
     type,
     title: required('title'),
     description: required('description'),
-    price: required('price'),
-    currency: type === 'motorcycle' ? (fields.currency ?? 'USD') : required('currency'),
+    price: unpriced ? 0 : required('price'),
+    currency: unpriced
+      ? 'UAH'
+      : type === 'motorcycle'
+        ? (fields.currency ?? 'USD')
+        : required('currency'),
     city: type === 'motorcycle' ? (fields.city ?? '') : required('city'),
     condition: condition === 'for-parts' ? 'for_parts' : condition,
     category: type === 'part' ? 'parts' : type === 'gear' ? 'gear' : fields.category,
@@ -137,7 +151,13 @@ export function listingFromDraft(
       year: required('year'),
       mileageKm: required('mileageKm'),
     }),
-    ...(type === 'part' && { partId: required('partId') }),
+    ...(type === 'part' && {
+      partId: required('partId'),
+      brand: fields.brand,
+      dealMode: fields.dealMode,
+      partKind: fields.partKind,
+      negotiable: !unpriced && fields.negotiable,
+    }),
     imageUrl: imageUrls[0] ?? '/listing-placeholder.svg',
     imageUrls,
   };

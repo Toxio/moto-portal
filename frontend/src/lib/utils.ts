@@ -11,6 +11,18 @@ export function formatPrice(price: number, currency: string): string {
   }).format(price);
 }
 
+export function listingPrice(item: {
+  price?: number;
+  currency?: string;
+  dealMode?: string;
+  negotiable?: boolean;
+}): string {
+  if (item.dealMode === 'exchange') return 'Обмен';
+  if (item.dealMode === 'free') return 'Бесплатно';
+  if (item.price === undefined || !item.currency) return '';
+  return formatPrice(item.price, item.currency) + (item.negotiable ? ' · Торг' : '');
+}
+
 export function formatMileage(km: number): string {
   return km.toLocaleString('uk-UA') + ' км';
 }

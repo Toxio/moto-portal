@@ -1,4 +1,4 @@
-import { formatMileage, formatPrice } from '@/lib/utils';
+import { formatMileage, listingPrice } from '@/lib/utils';
 import type { DraftFields } from './listingDraft';
 
 export type Question = 'type' | 'specifics' | 'description' | 'sale';
@@ -45,7 +45,18 @@ export function answerFor(
       return f.type && TYPES[f.type];
     case 'specifics':
       return f.type === 'part'
-        ? partName || f.partId
+        ? f.partId &&
+            [
+              partName || f.partId,
+              f.brand,
+              f.partKind === 'original'
+                ? 'Оригинал'
+                : f.partKind === 'aftermarket'
+                  ? 'Аналог'
+                  : undefined,
+            ]
+              .filter(Boolean)
+              .join(' · ')
         : f.brand && f.model && f.year && f.mileageKm != null
           ? [f.brand, f.model, f.year, formatMileage(f.mileageKm), categoryLabel]
               .filter(Boolean)
@@ -54,11 +65,8 @@ export function answerFor(
     case 'description':
       return f.title && f.description ? f.title + ' — ' + f.description : undefined;
     case 'sale':
-      return f.price !== undefined &&
-        f.currency &&
-        (f.city || f.type === 'motorcycle') &&
-        f.condition
-        ? [formatPrice(f.price, f.currency), CONDITIONS[f.condition], f.city].join(' · ')
+      return listingPrice(f) && (f.city || f.type === 'motorcycle') && f.condition
+        ? [listingPrice(f), CONDITIONS[f.condition], f.city].join(' · ')
         : undefined;
   }
 }

@@ -110,6 +110,17 @@ model BikePart {
   @@map("bike_parts")
 }
 
+enum DealMode {
+  sale
+  exchange
+  free
+}
+
+enum PartKind {
+  original
+  aftermarket
+}
+
 enum ListingType {
   motorcycle
   part
@@ -185,6 +196,9 @@ model Listing {
   imageUrl    String
   imageUrls   String[]         @default([])
   deletedAt   DateTime?        @db.Timestamptz(3)
+  dealMode    DealMode @default(sale)
+  partKind    PartKind?
+  negotiable  Boolean @default(false)
   chats       ListingChat[]
   draft       ListingDraft?
   isPremium   Boolean          @default(false)

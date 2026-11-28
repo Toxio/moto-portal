@@ -6,7 +6,7 @@ import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
-import { formatMileage, formatPrice } from '@/lib/utils';
+import { formatMileage, listingPrice } from '@/lib/utils';
 import {
   draftError,
   listingDraftApi,
@@ -158,9 +158,7 @@ function ListingDraftEditor() {
                       )}
                       <div className="space-y-1 p-4">
                         <h2 className="text-xl font-semibold wrap-anywhere">{fields.title}</h2>
-                        <p className="text-accent font-semibold">
-                          {formatPrice(fields.price!, fields.currency!)}
-                        </p>
+                        <p className="text-accent font-semibold">{listingPrice(fields)}</p>
                         <p className="text-muted text-sm">{fields.city}</p>
                         {fields.type === 'motorcycle' && fields.mileageKm != null && (
                           <p className="text-muted text-sm">

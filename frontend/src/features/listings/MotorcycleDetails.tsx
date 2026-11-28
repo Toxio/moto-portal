@@ -6,17 +6,22 @@ import { RequestError } from '@/components/ui/RequestError';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { DraftFields } from './listingDraft';
 
-export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
+export function BrandField({
+  fields,
+  required = false,
+}: {
+  fields: DraftFields;
+  required?: boolean;
+}) {
   const brands = useApiGet('/api/v1/motorcycle-brands');
-  const types = useApiGet('/api/v1/motorcycle-types');
   return (
     <>
       <label className="grid gap-1 text-sm">
-        Марка *
+        {required ? 'Марка *' : 'Марка'}
         <Select
           aria-label="Марка"
           name="brand"
-          required
+          required={required}
           key={String(brands.loading)}
           defaultValue={fields.brand ?? ''}
           options={[
@@ -27,6 +32,15 @@ export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
           ]}
         />
       </label>
+      {brands.error && <RequestError message="Не удалось загрузить марки" retry={brands.retry} />}
+    </>
+  );
+}
+export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
+  const types = useApiGet('/api/v1/motorcycle-types');
+  return (
+    <>
+      <BrandField fields={fields} required />
       <label className="grid gap-1 text-sm">
         Тип мотоцикла
         <Select
@@ -40,7 +54,6 @@ export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
           ]}
         />
       </label>
-      {brands.error && <RequestError message="Не удалось загрузить марки" retry={brands.retry} />}
       {types.error && <RequestError message="Не удалось загрузить типы" retry={types.retry} />}
     </>
   );

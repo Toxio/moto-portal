@@ -313,6 +313,49 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect(illustrated.every((type: { imageUrl: string }) => Boolean(type.imageUrl))).toBe(true);
   });
 
+  it.each(['sale', 'exchange', 'free'] as const)(
+    'publishes a %s part with a catalog brand and part kind',
+    async (dealMode) => {
+      const { url, draft } = await start();
+      const saved = await seller.inject({
+        method: 'POST',
+        url: url + '/messages',
+        payload: {
+          version: draft.version,
+          clientMessageId: randomUUID(),
+          fields: {
+            type: 'part',
+            partId: 'front-wheel',
+            title: 'Колесо Honda',
+            description: 'Описание',
+            city: 'Киев',
+            condition: 'used',
+            brand: 'Honda',
+            partKind: 'original',
+            dealMode,
+            ...(dealMode === 'sale' && { price: 100, currency: 'EUR', negotiable: true }),
+          },
+        },
+      });
+      expect(saved.statusCode, saved.body).toBe(200);
+      await db.prisma.media.create({ data: { draftId: draft.id, position: 0, status: 'ready' } });
+      const publication = await seller.inject({
+        method: 'POST',
+        url: url + '/publish',
+        payload: { version: saved.json().version },
+      });
+      expect(publication.statusCode, publication.body).toBe(200);
+      listingId = publication.json().listingId;
+      expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject({
+        dealMode,
+        brand: 'Honda',
+        partKind: 'original',
+        price: dealMode === 'sale' ? 100 : 0,
+        negotiable: dealMode === 'sale',
+      });
+    },
+  );
+
   it('requires brand, model and mileage before publishing a motorcycle and accepts zero mileage', async () => {
     const { url, draft } = await start();
     const saved = await seller.inject({

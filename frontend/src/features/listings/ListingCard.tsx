@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
-import { cn, formatMileage, formatPrice } from '@/lib/utils';
+import { cn, formatMileage, listingPrice } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 
@@ -27,9 +27,7 @@ export function ListingCard({ listing }: ListingCardProps) {
         </div>
         <div className="p-4">
           <h3 className="mb-1 line-clamp-1 font-semibold">{listing.title}</h3>
-          <p className="text-accent mb-2 text-lg font-bold">
-            {formatPrice(listing.price, listing.currency)}
-          </p>
+          <p className="text-accent mb-2 text-lg font-bold">{listingPrice(listing)}</p>
           <div className="text-muted flex flex-wrap items-center gap-2 text-xs">
             {listing.type === 'motorcycle' && listing.mileageKm != null && (
               <span>{formatMileage(listing.mileageKm)}</span>

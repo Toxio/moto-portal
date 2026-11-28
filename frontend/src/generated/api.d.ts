@@ -719,6 +719,11 @@ export interface components {
       imageUrl: string;
       imageUrls: string[];
       partId?: string;
+      /** @enum {string} */
+      dealMode?: 'sale' | 'exchange' | 'free';
+      /** @enum {string} */
+      partKind?: 'original' | 'aftermarket';
+      negotiable?: boolean;
       isPremium: boolean;
       /** @enum {string} */
       source?: 'manual' | 'olx' | 'autoria';
@@ -804,7 +809,12 @@ export interface components {
       /** @enum {string} */
       condition?: 'new' | 'used' | 'for-parts';
       city?: string;
-      brand?: string;
+      /** @enum {string} */
+      dealMode?: 'sale' | 'exchange' | 'free';
+      /** @enum {string} */
+      partKind?: 'original' | 'aftermarket';
+      negotiable?: boolean;
+      brand?: string | null;
       model?: string;
       year?: number;
       mileageKm?: number | null;
@@ -890,6 +900,11 @@ export interface components {
       imageUrl: string;
       imageUrls: string[];
       partId?: string;
+      /** @enum {string} */
+      dealMode?: 'sale' | 'exchange' | 'free';
+      /** @enum {string} */
+      partKind?: 'original' | 'aftermarket';
+      negotiable?: boolean;
       isPremium: boolean;
       /** @enum {string} */
       source?: 'manual' | 'olx' | 'autoria';
@@ -1449,6 +1464,11 @@ export interface operations {
             imageUrl: string;
             imageUrls: string[];
             partId?: string;
+            /** @enum {string} */
+            dealMode?: 'sale' | 'exchange' | 'free';
+            /** @enum {string} */
+            partKind?: 'original' | 'aftermarket';
+            negotiable?: boolean;
             isPremium: boolean;
             /** @enum {string} */
             source?: 'manual' | 'olx' | 'autoria';
@@ -2110,7 +2130,12 @@ export interface operations {
             /** @enum {string} */
             condition?: 'new' | 'used' | 'for-parts';
             city?: string;
-            brand?: string;
+            /** @enum {string} */
+            dealMode?: 'sale' | 'exchange' | 'free';
+            /** @enum {string} */
+            partKind?: 'original' | 'aftermarket';
+            negotiable?: boolean;
+            brand?: string | null;
             model?: string;
             year?: number;
             mileageKm?: number;

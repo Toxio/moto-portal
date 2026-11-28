@@ -7,7 +7,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { RequestError } from '@/components/ui/RequestError';
 import { useListing } from '@/hooks/useListings';
-import { formatDate, formatMileage, formatPrice } from '@/lib/utils';
+import { formatDate, formatMileage, listingPrice } from '@/lib/utils';
 
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -62,9 +62,12 @@ export function ListingDetailPage() {
               <Badge>{listing.condition}</Badge>
             </div>
             <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
-            <p className="text-accent mb-4 text-3xl font-bold">
-              {formatPrice(listing.price, listing.currency)}
-            </p>
+            <p className="text-accent mb-4 text-3xl font-bold">{listingPrice(listing)}</p>
+            {listing.type === 'part' && listing.partKind && (
+              <p className="text-muted mb-3 text-sm">
+                Тип запчасти · {listing.partKind === 'original' ? 'Оригинал' : 'Аналог'}
+              </p>
+            )}
             <MotorcycleSummary details={listing.motorcycle} />
             <p className="text-muted mb-6">{listing.description}</p>
 

@@ -154,23 +154,33 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
       return db.$transaction(async (tx) => {
         const row = await tx.listing.findFirst({
           where: { id, ownerId, deletedAt: null },
-          select: { type: true, revision: true, status: true },
+          select: { type: true, dealMode: true, revision: true, status: true },
         });
         if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
         if (row.revision !== version) throw stale();
         if (row.status === 'archived' && status === 'sold')
           invalidField('status', 'Объявление уже снято с публикации.');
-        for (const key of [
-          'motorcycle',
-          'brand',
-          'model',
-          'year',
-          'mileageKm',
-          'category',
-        ] as const) {
+        for (const key of ['motorcycle', 'model', 'year', 'mileageKm', 'category'] as const) {
           if (row.type !== 'motorcycle' && changes[key] !== undefined)
             invalidField(key, 'Поле доступно только для мотоциклов.');
         }
+        if (
+          (row.type === 'gear' && changes.brand !== undefined) ||
+          (row.type === 'motorcycle' && changes.brand === null)
+        )
+          invalidField('brand', 'Проверьте марку.');
+        if (
+          row.type !== 'part' &&
+          (changes.dealMode !== undefined ||
+            changes.partKind !== undefined ||
+            changes.negotiable !== undefined)
+        )
+          invalidField('dealMode', 'Поле доступно только для запчастей.');
+        if ((changes.dealMode ?? row.dealMode) !== 'sale') {
+          changes.price = 0;
+          changes.negotiable = false;
+        } else if (row.dealMode !== 'sale' && changes.price === undefined)
+          invalidField('price', 'Укажите цену продажи.');
         if (
           changes.brand &&
           !(await tx.motorcycleBrand.findUnique({ where: { name: changes.brand } }))

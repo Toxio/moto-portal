@@ -5,6 +5,11 @@ import { motorcycleSchema, registerMotorcycleCatalog } from './motorcycles.js';
 export const types = ['motorcycle', 'part', 'gear'] as const;
 export const conditions = ['new', 'used', 'for-parts'] as const;
 export const currencies = ['UAH', 'EUR', 'USD'] as const;
+export const partSaleProperties = {
+  dealMode: { type: 'string', enum: ['sale', 'exchange', 'free'] },
+  partKind: { type: 'string', enum: ['original', 'aftermarket'] },
+  negotiable: { type: 'boolean' },
+} as const;
 export const mileageKmSchema = { type: 'integer', minimum: 0, maximum: 9_999_999 } as const;
 
 export type ListingFilters = {
@@ -77,6 +82,7 @@ export const listingSchema = {
     imageUrl: text,
     imageUrls: { type: 'array', items: text },
     partId: text,
+    ...partSaleProperties,
     isPremium: { type: 'boolean' },
     source: enumeration(['manual', 'olx', 'autoria']),
     createdAt: { type: 'string', format: 'date-time' },
@@ -114,6 +120,9 @@ export const publicFields = {
   condition: true,
   category: true,
   partId: true,
+  dealMode: true,
+  partKind: true,
+  negotiable: true,
   city: true,
   imageUrl: true,
   imageUrls: true,
@@ -139,10 +148,14 @@ export function listingDto(row: ListingRow) {
     mileageKm,
     category,
     partId,
+    dealMode,
+    partKind,
+    negotiable,
     ...fields
   } = row;
   return {
     ...fields,
+    ...(row.type === 'part' && { dealMode, negotiable, ...(partKind && { partKind }) }),
     ...(motorcycle && { motorcycle }),
     price: row.price.toNumber(),
     imageUrls: row.imageUrls.length ? row.imageUrls : [row.imageUrl],
@@ -198,6 +211,8 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.category) predicates.push(Prisma.sql`category = ${q.category}`);
   if (q.condition) predicates.push(Prisma.sql`condition = ${q.condition}::"ListingCondition"`);
   if (q.currency) predicates.push(Prisma.sql`currency = ${q.currency}::"Currency"`);
+  if (q.minPrice !== undefined || q.maxPrice !== undefined)
+    predicates.push(Prisma.sql`"dealMode" = 'sale'`);
   if (q.year !== undefined) predicates.push(Prisma.sql`year = ${q.year}`);
   if (q.partId) predicates.push(Prisma.sql`"partId" = ${q.partId}`);
   if (q.isPremium !== undefined) predicates.push(Prisma.sql`"isPremium" = ${q.isPremium}`);

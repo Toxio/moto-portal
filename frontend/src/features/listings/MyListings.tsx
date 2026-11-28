@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { paths } from '@/generated/api';
 import { ApiError, requestJson, type ResponseBody } from '@/lib/api';
-import { formatPrice } from '@/lib/utils';
+import { listingPrice } from '@/lib/utils';
 import { useApiGet } from '@/hooks/useApiGet';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
@@ -52,6 +52,13 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
         ([key, value]) => key !== 'type' && listing[key as keyof OwnedListing] !== value,
       ),
     );
+    if (
+      values.price !== undefined &&
+      values.dealMode === 'sale' &&
+      listing.dealMode &&
+      listing.dealMode !== 'sale'
+    )
+      fields.price = values.price;
     if (Object.keys(fields).length) void save({ fields });
     else setEditing(false);
   }
@@ -69,7 +76,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
               listing.title
             )}
           </h3>
-          <p>{formatPrice(listing.price, listing.currency)}</p>
+          <p>{listingPrice(listing)}</p>
           <p className="text-muted text-sm">{statuses[listing.status]}</p>
         </div>
       </div>

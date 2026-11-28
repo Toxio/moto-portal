@@ -1,13 +1,13 @@
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
 import { useBikeParts } from '@/hooks/useListings';
-import { MotorcycleSelectors, MotorcycleDetails } from './MotorcycleDetails';
+import { BrandField, MotorcycleSelectors, MotorcycleDetails } from './MotorcycleDetails';
 import {
   TYPES,
   conditionOptions,
@@ -93,6 +93,44 @@ function PartField({ partId }: { partId?: string }) {
   );
 }
 
+function ChoiceGroup({
+  label,
+  name,
+  choices,
+  initial,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  choices: readonly (readonly [string, string])[];
+  initial?: string;
+  onChange?: (value: string) => void;
+}) {
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-2 text-sm">{label}</legend>
+      <div className="flex gap-1 rounded-lg bg-black/25 p-1">
+        {choices.map(([value, title]) => (
+          <label
+            key={value}
+            className="text-muted has-checked:bg-accent relative flex flex-1 cursor-pointer items-center justify-center rounded-md px-1 py-2 text-sm has-checked:text-white has-focus-visible:outline"
+          >
+            <input
+              className="sr-only"
+              type="radio"
+              name={name}
+              value={value}
+              defaultChecked={value === initial}
+              onChange={() => onChange?.(value)}
+            />
+            {title}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function DraftQuestionForm({
   step,
   fields,
@@ -105,16 +143,20 @@ export function DraftQuestionForm({
   submitLabel?: string;
 }) {
   const { user } = useAuth();
+  const [dealMode, setDealMode] = useState<string>(fields.dealMode ?? 'sale');
+  const part = fields.type === 'part';
+  const priced = !part || dealMode === 'sale';
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const patch: Record<string, string | number | null> = {};
+    const patch: Record<string, string | number | boolean | null> = {};
     for (const [key, value] of form) {
       if (key.startsWith('moto.') || key.startsWith('group.')) continue;
       if (typeof value !== 'string') continue;
       const clean = value.trim();
       if (!clean) {
+        if (key === 'brand' && part && fields.brand) patch.brand = null;
         if (key === 'category' && fields.category) patch.category = null;
         const input = event.currentTarget.elements.namedItem(key);
         if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
@@ -128,6 +170,7 @@ export function DraftQuestionForm({
       }
       patch[key] = ['year', 'price', 'mileageKm'].includes(key) ? Number(clean) : clean;
     }
+    if (part && form.has('dealMode')) patch.negotiable = priced && form.has('negotiable');
     onAnswer(
       form.has('group.deal') || form.has('group.drive')
         ? { ...patch, motorcycle: readDetails(form, fields.motorcycle) }
@@ -156,7 +199,19 @@ export function DraftQuestionForm({
       {fields.type === 'motorcycle' && <p className="text-muted text-sm">* Обязательные поля</p>}
       {(step === 'specifics' || (step === 'edit' && fields.type !== 'gear')) &&
         (fields.type === 'part' ? (
-          <PartField partId={fields.partId} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <PartField partId={fields.partId} />
+            <BrandField fields={fields} />
+            <ChoiceGroup
+              label="Тип запчасти"
+              name="partKind"
+              choices={[
+                ['original', 'Оригинал'],
+                ['aftermarket', 'Аналог'],
+              ]}
+              initial={fields.partKind}
+            />
+          </div>
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -219,33 +274,52 @@ export function DraftQuestionForm({
       )}
       {(step === 'sale' || step === 'edit') && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field name="Цена *">
-            <Input
-              name="price"
-              type="number"
-              min={0}
-              max={9999999999.99}
-              step="0.01"
-              required
-              defaultValue={fields.price}
+          {part && (
+            <ChoiceGroup
+              label="Способ сделки"
+              name="dealMode"
+              choices={[
+                ['sale', 'Продать'],
+                ['exchange', 'Обмен'],
+                ['free', 'Бесплатно'],
+              ]}
+              initial={fields.dealMode ?? 'sale'}
+              onChange={setDealMode}
             />
-          </Field>
-          <Field name="Валюта">
-            <Select
-              aria-label="Валюта"
-              name="currency"
-              defaultValue={fields.currency ?? (fields.type === 'motorcycle' ? 'USD' : 'UAH')}
-              options={['UAH', 'EUR', 'USD'].map((value) => ({ value, label: value }))}
-            />
-          </Field>
-          {fields.type === 'motorcycle' && (
+          )}
+          {priced && (
+            <>
+              <Field name={part ? 'Цена за 1 шт. *' : 'Цена *'}>
+                <Input
+                  name="price"
+                  type="number"
+                  min={0}
+                  max={9999999999.99}
+                  step="0.01"
+                  required
+                  defaultValue={
+                    fields.dealMode && fields.dealMode !== 'sale' ? undefined : fields.price
+                  }
+                />
+              </Field>
+              <Field name="Валюта">
+                <Select
+                  aria-label="Валюта"
+                  name="currency"
+                  defaultValue={fields.currency ?? (fields.type === 'motorcycle' ? 'USD' : 'UAH')}
+                  options={['UAH', 'EUR', 'USD'].map((value) => ({ value, label: value }))}
+                />
+              </Field>
+            </>
+          )}
+          {(fields.type === 'motorcycle' || (part && priced)) && (
             <label className="bg-secondary/50 has-checked:border-accent/45 has-checked:bg-accent/5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium hover:border-white/25 sm:col-span-2">
               Возможен торг
               <input
                 type="checkbox"
                 role="switch"
-                name="moto.negotiable"
-                defaultChecked={fields.motorcycle?.negotiable}
+                name={part ? 'negotiable' : 'moto.negotiable'}
+                defaultChecked={part ? fields.negotiable : fields.motorcycle?.negotiable}
                 className="peer sr-only"
               />
               <span
@@ -254,14 +328,25 @@ export function DraftQuestionForm({
               />
             </label>
           )}
-          <Field name="Состояние">
-            <Select
-              aria-label="Состояние"
+          {part ? (
+            <ChoiceGroup
+              label="Состояние *"
               name="condition"
-              defaultValue={fields.condition ?? 'used'}
-              options={conditionOptions}
+              choices={conditionOptions
+                .filter((o) => o.value !== 'for-parts' || fields.condition === 'for-parts')
+                .map((o) => [o.value, o.label] as const)}
+              initial={fields.condition ?? 'used'}
             />
-          </Field>
+          ) : (
+            <Field name="Состояние">
+              <Select
+                aria-label="Состояние"
+                name="condition"
+                defaultValue={fields.condition ?? 'used'}
+                options={conditionOptions}
+              />
+            </Field>
+          )}
           <Field name="Город">
             <Input
               name="city"

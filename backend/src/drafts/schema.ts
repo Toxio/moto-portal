@@ -1,5 +1,5 @@
 import type { Currency, ListingType } from '@prisma/client';
-import { conditions, currencies, mileageKmSchema, types } from '../catalog.js';
+import { conditions, currencies, mileageKmSchema, partSaleProperties, types } from '../catalog.js';
 
 import { motorcycleSchema } from '../motorcycles.js';
 export type DraftFields = {
@@ -11,7 +11,10 @@ export type DraftFields = {
   currency?: Currency;
   condition?: (typeof conditions)[number];
   city?: string;
-  brand?: string;
+  dealMode?: 'sale' | 'exchange' | 'free';
+  partKind?: 'original' | 'aftermarket';
+  negotiable?: boolean;
+  brand?: string | null;
   model?: string;
   year?: number;
   mileageKm?: number | null;
@@ -35,7 +38,8 @@ export const draftFieldsSchema = {
     currency: enumString(currencies),
     condition: enumString(conditions),
     city: term(120),
-    brand: term(120),
+    ...partSaleProperties,
+    brand: { ...term(120), nullable: true },
     model: term(120),
     year: { type: 'integer', minimum: 1800, maximum: 9999 },
     mileageKm: { ...mileageKmSchema, nullable: true },

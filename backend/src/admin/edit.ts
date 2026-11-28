@@ -200,6 +200,8 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
     stale();
   const data = listingFields(fields);
   const type = data.type ?? row.type;
+  if (row.type === 'part' && type !== 'part')
+    Object.assign(data, { dealMode: 'sale', partKind: null, negotiable: false });
   if (type === 'motorcycle') {
     const category = data.category === undefined ? row.category : data.category;
     if (category && !(await tx.motorcycleType.findUnique({ where: { id: category } }))) {
@@ -280,6 +282,7 @@ async function createListing(tx: Prisma.TransactionClient, actorId: string, fiel
   const publication = listingFromDraft(
     {
       ...data,
+      partKind: data.partKind ?? undefined,
       brand: data.brand ?? undefined,
       model: data.model ?? undefined,
       year: data.year ?? undefined,
