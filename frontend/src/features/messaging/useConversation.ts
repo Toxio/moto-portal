@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { requestJson } from '@/lib/api';
 import { historyPage, type Conversation, type Message } from './api';
 import { usePolling } from './usePolling';
 
@@ -9,6 +10,8 @@ export function useConversation(id: string) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState(false);
   const latestRead = useRef<string>();
+  const newestIncoming = useRef(0);
+  const acknowledged = useRef(0);
   const olderRequest = useRef<AbortController | null>(null);
 
   const merge = useCallback((incoming: Message[]) => {
@@ -28,11 +31,26 @@ export function useConversation(id: string) {
         if (signal.aborted) return;
         setConversation(page.conversation);
         merge(page.items);
+        for (const message of page.items)
+          if (message.senderId === page.conversation.otherUser.id)
+            newestIncoming.current = Math.max(newestIncoming.current, message.sequence);
+
         if (!after) setOlderCursor(page.nextCursor);
         latestRead.current = page.items.at(-1)?.id ?? after;
         // The cursor on the initial page points backwards. Subsequent polls catch up forwards.
         after = after && page.nextCursor ? latestRead.current : undefined;
       } while (after && !signal.aborted);
+      if (!document.hidden && newestIncoming.current > acknowledged.current && !signal.aborted) {
+        const sequence = newestIncoming.current;
+        await requestJson('/api/v1/me/conversations/' + encodeURIComponent(id) + '/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sequence }),
+          signal,
+        });
+        acknowledged.current = sequence;
+        window.dispatchEvent(new Event('la-moto:messages-read'));
+      }
     },
     [id, merge],
   );

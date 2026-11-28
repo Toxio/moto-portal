@@ -4,7 +4,7 @@ import { DISABLED_NAV_ITEMS, NAV_ITEMS } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { SignOutButton } from '@/features/auth/SignOutButton';
+import { AccountMenu } from './AccountMenu';
 import { useAuth } from '@/features/auth/AuthContext';
 
 function DisabledNavItems() {
@@ -75,16 +75,7 @@ export function Header() {
 
         <div className="ml-auto flex items-center gap-2">
           {user ? (
-            <>
-              <Link
-                to="/profile"
-                className="text-sm text-white hover:underline"
-                aria-label={'Профиль: ' + user.nickname}
-              >
-                {user.bikeIcon} <span className="hidden sm:inline">{user.nickname}</span>
-              </Link>
-              <SignOutButton />
-            </>
+            <AccountMenu key={user.id} user={user} />
           ) : (
             <Button size="sm" disabled={loading} onClick={openAuthModal}>
               Войти

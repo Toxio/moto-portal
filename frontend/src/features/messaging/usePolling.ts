@@ -6,7 +6,7 @@ export function isUnavailable(error: unknown) {
 }
 
 // Start the next poll after the response so a slow connection cannot reorder pages.
-export function usePolling(read: (signal: AbortSignal) => Promise<void>) {
+export function usePolling(read: (signal: AbortSignal) => Promise<void>, intervalMs = 5000) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<unknown>(null);
   const refresh = useCallback(() => setAttempt((n) => n + 1), []);
@@ -30,7 +30,7 @@ export function usePolling(read: (signal: AbortSignal) => Promise<void>) {
       } finally {
         busy = false;
       }
-      if (!controller.signal.aborted) timer = window.setTimeout(poll, 5000);
+      if (!controller.signal.aborted) timer = window.setTimeout(poll, intervalMs);
     }
     void poll();
     document.addEventListener('visibilitychange', poll);
@@ -41,7 +41,7 @@ export function usePolling(read: (signal: AbortSignal) => Promise<void>) {
       document.removeEventListener('visibilitychange', poll);
       window.removeEventListener('online', poll);
     };
-  }, [read, attempt]);
+  }, [read, attempt, intervalMs]);
 
   return { error, refresh };
 }

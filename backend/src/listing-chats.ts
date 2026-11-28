@@ -150,6 +150,58 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
   app.addSchema(messageSchema);
   app.addSchema(chatSchema);
 
+  app.get(
+    prefix + '/unread',
+    {
+      schema: {
+        operationId: 'countUnreadMessages',
+        response: {
+          200: { type: 'object', required: ['count'], properties: { count: { type: 'integer' } } },
+          ...errors,
+        },
+      },
+    },
+    async (request) => {
+      const { userId } = await requireSession(db, request);
+      const [result] = await db.$queryRaw<{ count: number }[]>`SELECT count(*)::int AS count
+      FROM listing_chats c JOIN chat_messages m ON m."chatId"=c.id
+      WHERE m."senderId" <> ${userId} AND (
+        (c."buyerId"=${userId} AND m.sequence > c."buyerReadThrough") OR
+        (c."sellerId"=${userId} AND m.sequence > c."sellerReadThrough"))`;
+      return result;
+    },
+  );
+
+  app.post<{ Params: { id: string }; Body: { sequence: number } }>(
+    prefix + '/:id/read',
+    {
+      schema: {
+        operationId: 'markConversationRead',
+        params: chatParams,
+        body: {
+          type: 'object',
+          required: ['sequence'],
+          additionalProperties: false,
+          properties: { sequence: { type: 'integer', minimum: 1, maximum: 2147483647 } },
+        },
+        response: {
+          200: { type: 'object', properties: {}, additionalProperties: false },
+          ...errors,
+        },
+      },
+    },
+    async (request) => {
+      const { userId } = await requireSession(db, request);
+      const { sequence } = request.body;
+      const updated = await db.$executeRaw`UPDATE listing_chats SET
+      "buyerReadThrough"=CASE WHEN "buyerId"=${userId} THEN greatest("buyerReadThrough",${sequence}) ELSE "buyerReadThrough" END,
+      "sellerReadThrough"=CASE WHEN "sellerId"=${userId} THEN greatest("sellerReadThrough",${sequence}) ELSE "sellerReadThrough" END
+      WHERE id=${request.params.id} AND ("buyerId"=${userId} OR "sellerId"=${userId}) AND "messageCount">=${sequence}`;
+      if (!updated) throw missingChat();
+      return {};
+    },
+  );
+
   app.post<{ Body: { listingId: string } }>(
     prefix,
     {

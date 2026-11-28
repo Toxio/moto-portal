@@ -288,6 +288,8 @@ model ListingChat {
   sellerId     String
   seller       User          @relation("ChatSeller", fields: [sellerId], references: [id], onDelete: Restrict)
   updatedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  buyerReadThrough Int @default(0)
+  sellerReadThrough Int @default(0)
   messageCount Int           @default(0)
   messages     ChatMessage[]
 

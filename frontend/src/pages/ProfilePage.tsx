@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { SignOutButton } from '@/features/auth/SignOutButton';
+import { useLocation } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
 import { MyListings } from '@/features/listings/MyListings';
@@ -47,7 +47,6 @@ function ProfileForm({ user }: { user: Account }) {
             ID профиля <code className="select-all">{user.id}</code>
           </p>
         </div>
-        <SignOutButton disabled={busy} />
       </div>
       <form onSubmit={save} className="space-y-4">
         <fieldset disabled={busy} className="space-y-4">
@@ -103,6 +102,12 @@ function ProfileForm({ user }: { user: Account }) {
 
 export function ProfilePage() {
   const { user } = useAuth();
+  const location = useLocation();
+  useEffect(() => {
+    if (user && location.hash === '#listings')
+      document.getElementById('listings')?.scrollIntoView();
+    else if (!location.hash) window.scrollTo(0, 0);
+  }, [location, user]);
   return (
     <>
       <Helmet>
@@ -121,7 +126,9 @@ export function ProfilePage() {
             </div>
             <ProfileForm user={user} />
             <Inbox userId={user.id} />
-            <MyListings />
+            <div id="listings" className="scroll-mt-20">
+              <MyListings />
+            </div>
           </div>
         )}
       </AccountRequired>

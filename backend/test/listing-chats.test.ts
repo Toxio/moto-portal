@@ -127,6 +127,33 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await open(buyer, listingId)).json().id).toBe(chat.id);
       expect((await open(await actor('Новый покупатель'), listingId)).statusCode).toBe(404);
     });
+    it('counts incoming messages across chats and keeps each read position monotonic and private', async () => {
+      const { buyer, seller, chat } = await setup();
+      const secondBuyer = await actor('Другой покупатель');
+      const secondChat = (await open(secondBuyer, await listing(seller))).json();
+      const count = async (who: Actor) =>
+        (await app.inject({ url: path + '/unread', headers: who.headers })).json().count;
+      const mark = (who: Actor, sequence: number) =>
+        app.inject({
+          method: 'POST',
+          url: path + '/' + chat.id + '/read',
+          headers: who.headers,
+          payload: { sequence },
+        });
+      await send(buyer, chat.id, 'Первое');
+      await send(seller, chat.id, 'Ответ');
+      await send(buyer, chat.id, 'Второе');
+      await send(secondBuyer, secondChat.id, 'Вопрос');
+      expect(await count(seller)).toBe(3);
+      expect(await count(buyer)).toBe(1);
+      expect((await mark(secondBuyer, 3)).statusCode).toBe(404);
+      expect((await mark(seller, 1)).statusCode).toBe(200);
+      expect(await count(seller)).toBe(2);
+      await mark(seller, 3);
+      await mark(seller, 1);
+      expect(await count(seller)).toBe(1);
+      expect(await count(buyer)).toBe(1);
+    });
     it('restricts access to the two participants and requires CSRF for mutations', async () => {
       const { buyer, seller, listingId, chat } = await setup();
       const third = await actor('Третий пользователь');
