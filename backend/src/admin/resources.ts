@@ -1,3 +1,4 @@
+import { canManagePortal, portalResources } from './portal-resources.js';
 import { Resource, getModelByName } from '@adminjs/prisma';
 import { Prisma, type PrismaClient, type UserRole } from '@prisma/client';
 import {
@@ -89,6 +90,7 @@ async function deleteDictionaryItem(
 }
 
 export function canUseAdminAction(role: UserRole, resource: string, action: string) {
+  if (canManagePortal(resource, action)) return role === 'admin';
   return (
     role === 'admin' &&
     Object.hasOwn(editable, resource) &&
@@ -339,6 +341,7 @@ export function adminResources(db: PrismaClient, dictionaryValues: string): Reso
     };
   }
   return [
+    ...portalResources(db),
     configure('Listing', {
       titleProperty: 'title',
       listProperties: ['title', 'ownerId', 'price', 'currency', 'status', 'publishedAt'],

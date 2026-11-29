@@ -27,6 +27,8 @@ model User {
   drafts       ListingDraft[]
   buyingChats  ListingChat[]      @relation("ChatBuyer")
   sellingChats ListingChat[]      @relation("ChatSeller")
+  submissions PortalEvent[]
+  modelFavorites ModelFavorite[]
   chatMessages ChatMessage[]
 
   @@map("users")
@@ -347,4 +349,62 @@ model GearMaterial {
   id String @id @default(uuid())
   name String @unique
   kinds String[]
+}
+
+enum SubmissionState {
+  pending
+  approved
+  rejected
+}
+
+model PortalEvent {
+  id String @id @default(cuid())
+  authorId String
+  author User @relation(fields: [authorId], references: [id])
+  title String
+  description String
+  date DateTime @db.Timestamptz(3)
+  endDate DateTime @db.Timestamptz(3)
+  timezone String
+  city String
+  location String
+  imageUrl String @default("")
+  sourceUrl String @default("")
+  gallery String[] @default([])
+  state SubmissionState @default(pending)
+  reason String @default("")
+  createdAt DateTime @default(now())
+  @@index([state,endDate])
+  @@index([authorId,createdAt])
+}
+
+model JournalModel {
+  id String @id @default(cuid())
+  brand String
+  model String
+  type String
+  country String
+  year Int
+  power Int
+  engineVolume Int
+  description String
+  imageUrl String
+  favorites ModelFavorite[]
+  @@index([brand,model])
+}
+
+model JournalVideo {
+  id String @id @default(cuid())
+  title String
+  youtubeId String @unique
+  channel String
+  description String
+}
+
+model ModelFavorite {
+  userId String
+  modelId String
+  user User @relation(fields: [userId],references:[id],onDelete:Cascade)
+  model JournalModel @relation(fields: [modelId],references:[id],onDelete:Cascade)
+  @@id([userId,modelId])
 }

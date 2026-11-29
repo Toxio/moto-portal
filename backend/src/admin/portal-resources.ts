@@ -1,0 +1,247 @@
+import { getModelByName, Resource } from '@adminjs/prisma';
+import type { PrismaClient } from '@prisma/client';
+import {
+  ValidationError,
+  type ResourceWithOptions,
+  type ActionContext,
+  type ActionResponse,
+  type ActionRequest,
+} from 'adminjs';
+
+const fields = {
+  PortalEvent: ['state', 'reason'],
+  JournalModel: [
+    'brand',
+    'model',
+    'type',
+    'country',
+    'year',
+    'engineVolume',
+    'power',
+    'description',
+    'imageUrl',
+  ],
+  JournalVideo: ['title', 'youtubeId', 'channel', 'description'],
+} as const;
+type Id = keyof typeof fields;
+export function canManagePortal(resource: string, action: string) {
+  return (
+    Object.hasOwn(fields, resource) &&
+    (['list', 'show', 'edit'].includes(action) ||
+      (resource !== 'PortalEvent' && ['new', 'delete'].includes(action)))
+  );
+}
+export function portalResources(db: PrismaClient): ResourceWithOptions[] {
+  return (Object.keys(fields) as Id[]).map((id) => {
+    const event = id === 'PortalEvent';
+    const columns = event
+      ? [
+          'title',
+          'city',
+          'date',
+          'endDate',
+          'timezone',
+          'location',
+          'description',
+          'imageUrl',
+          'sourceUrl',
+          'gallery',
+          'authorId',
+          'state',
+          'reason',
+        ]
+      : fields[id];
+    const access = (context: ActionContext) => context.currentAdmin?.role === 'admin';
+    const readAction = (action: 'list' | 'show') => ({
+      isAccessible: access,
+      after: async <T extends ActionResponse>(
+        response: T,
+        _request: ActionRequest,
+        ctx: ActionContext,
+      ) => {
+        await db.staffAuditLog.create({
+          data: {
+            actorId: ctx.currentAdmin!.id!,
+            resource: id,
+            action,
+            recordId: ctx.record?.id(),
+          },
+        });
+        return response;
+      },
+    });
+    const save = async (request: ActionRequest, _response: unknown, ctx: ActionContext) => {
+      const recordId = ctx.record?.id();
+      const input = request.payload ?? {};
+      if (!ctx.record)
+        ctx.record = ctx.resource.build(
+          Object.fromEntries(
+            Object.entries(input).filter(([key]) =>
+              (fields[id] as readonly string[]).includes(key),
+            ),
+          ),
+        );
+      if (request.method !== 'post') return { record: ctx.record.toJSON(ctx.currentAdmin) };
+      function invalid(key: string, msg: string): never {
+        throw new ValidationError({ [key]: { message: msg } });
+      }
+      function str(key: string, max = 200) {
+        const value = input[key];
+        if (typeof value !== 'string' || !value.trim() || value.length > max)
+          invalid(key, 'Проверьте значение поля.');
+        return value.trim();
+      }
+      function num(key: string, min: number, max: number) {
+        const n = typeof input[key] === 'number' ? input[key] : Number(str(key));
+        if (!Number.isInteger(n) || n < min || n > max) invalid(key, 'Недопустимое число.');
+        return n;
+      }
+      const row = await db.$transaction(async (tx) => {
+        let saved;
+        if (id === 'PortalEvent') {
+          const state = input.state;
+          if (!recordId || (state !== 'approved' && state !== 'rejected'))
+            invalid('state', 'Выберите решение.');
+          const reason = state === 'rejected' ? str('reason', 1000) : '';
+          const changed = await tx.portalEvent.updateMany({
+            where: { id: recordId, state: 'pending' },
+            data: { state, reason },
+          });
+          if (!changed.count) invalid('state', 'Заявка уже рассмотрена.');
+          saved = await tx.portalEvent.findUniqueOrThrow({ where: { id: recordId } });
+        } else if (id === 'JournalVideo') {
+          const youtubeId = str('youtubeId');
+          if (!/^[\w-]{11}$/.test(youtubeId))
+            invalid('youtubeId', 'Введите 11 символов ID YouTube.');
+          const data = {
+            youtubeId,
+            title: str('title'),
+            channel: str('channel'),
+            description: str('description', 4000),
+          };
+          saved = recordId
+            ? await tx.journalVideo.update({ where: { id: recordId }, data })
+            : await tx.journalVideo.create({ data });
+        } else {
+          const imageUrl = str('imageUrl', 2048),
+            type = str('type');
+          if (!URL.canParse(imageUrl) || new URL(imageUrl).protocol !== 'https:')
+            invalid('imageUrl', 'Введите HTTPS-ссылку.');
+          if (!['sport', 'chopper', 'touring', 'cruiser', 'enduro', 'retro'].includes(type))
+            invalid('type', 'Выберите тип.');
+          const data = {
+            brand: str('brand'),
+            model: str('model'),
+            type,
+            country: str('country'),
+            year: num('year', 1880, 2100),
+            power: num('power', 1, 2000),
+            engineVolume: num('engineVolume', 1, 20000),
+            imageUrl,
+            description: str('description', 10000),
+          };
+          saved = recordId
+            ? await tx.journalModel.update({ where: { id: recordId }, data })
+            : await tx.journalModel.create({ data });
+        }
+        await tx.staffAuditLog.create({
+          data: {
+            actorId: ctx.currentAdmin!.id!,
+            action: recordId ? 'edit' : 'new',
+            resource: id,
+            recordId: saved.id,
+          },
+        });
+        return saved;
+      });
+      return {
+        record: ctx.resource.build(row).toJSON(ctx.currentAdmin),
+        redirectUrl: ctx.h.resourceUrl({ resourceId: id }),
+        notice: { type: 'success', message: 'Сохранено' },
+      };
+    };
+    return {
+      resource: new Resource({
+        model: {
+          ...getModelByName(id),
+          fields: getModelByName(id)
+            .fields.filter((field: { kind: string }) => field.kind !== 'object')
+            .map((field: object) => ({ ...field, isReadOnly: false })),
+        },
+        client: db,
+      }),
+      options: {
+        id,
+        navigation: { name: 'Портал', icon: 'BookOpen' },
+        titleProperty: id === 'JournalModel' ? 'model' : 'title',
+        listProperties: event
+          ? ['title', 'city', 'date', 'state']
+          : id === 'JournalModel'
+            ? ['brand', 'model', 'year']
+            : ['title', 'channel'],
+        showProperties: [...columns],
+        editProperties: [...fields[id]],
+        filterProperties: event
+          ? ['state', 'city']
+          : id === 'JournalModel'
+            ? ['brand', 'type']
+            : ['channel'],
+        properties: {
+          state: {
+            availableValues: [
+              { value: 'pending', label: 'На рассмотрении' },
+              { value: 'approved', label: 'Опубликовано' },
+              { value: 'rejected', label: 'Отклонено' },
+            ],
+          },
+          type: {
+            availableValues: Object.entries({
+              sport: 'Спорт',
+              chopper: 'Чоппер',
+              touring: 'Турист',
+              cruiser: 'Круизер',
+              enduro: 'Эндуро',
+              retro: 'Ретро',
+            }).map(([value, label]) => ({ value, label })),
+          },
+        },
+        actions: {
+          list: readAction('list'),
+          show: readAction('show'),
+          edit: { isAccessible: access, handler: save },
+          new: { isAccessible: event ? false : access, isVisible: !event, handler: save },
+          delete: {
+            guard: 'confirmPortalDelete',
+            isAccessible: event ? false : access,
+            isVisible: !event,
+            handler: async (req, _res, ctx) => {
+              if (req.method !== 'post' || !ctx.record)
+                throw new ValidationError({}, { message: 'Недопустимый запрос' });
+              const recordId = ctx.record.id();
+              await db.$transaction(async (tx) => {
+                if (id === 'JournalVideo')
+                  await tx.journalVideo.delete({ where: { id: recordId } });
+                else if (id === 'JournalModel')
+                  await tx.journalModel.delete({ where: { id: recordId } });
+                await tx.staffAuditLog.create({
+                  data: {
+                    actorId: ctx.currentAdmin!.id!,
+                    action: 'delete',
+                    recordId,
+                    resource: id,
+                  },
+                });
+              });
+              return {
+                record: ctx.record.toJSON(ctx.currentAdmin),
+                redirectUrl: ctx.h.resourceUrl({ resourceId: id }),
+              };
+            },
+          },
+          bulkDelete: { isAccessible: false, isVisible: false },
+          search: { isAccessible: false, isVisible: false },
+        },
+      },
+    };
+  });
+}

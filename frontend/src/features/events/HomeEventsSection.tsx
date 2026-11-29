@@ -1,23 +1,15 @@
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { EventCard } from '@/features/events/EventCard';
 import { useEvents } from '@/hooks/useEvents';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function HomeEventsSection() {
-  const { events, loading } = useEvents();
-
-  const upcomingEvents = useMemo(() => {
-    return events
-      .filter((e) => !e.isPast)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-      .slice(0, 3);
-  }, [events]);
-
+  const { events: upcomingEvents, loading } = useEvents('upcoming', 3);
+  if (!loading && !upcomingEvents.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 py-12">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Мотособытия · демо</h2>
+        <h2 className="text-2xl font-bold">Мотособытия</h2>
         <Link to="/events" className="text-accent text-sm hover:underline">
           Все события →
         </Link>

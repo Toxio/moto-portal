@@ -47,7 +47,7 @@ export function Header() {
           <Input
             placeholder="Поиск..."
             type="search"
-            aria-label="Поиск по объявлениям"
+            aria-label="Поиск по порталу"
             maxLength={200}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -98,7 +98,7 @@ export function Header() {
             <Input
               placeholder="Поиск..."
               type="search"
-              aria-label="Поиск по объявлениям"
+              aria-label="Поиск по порталу"
               maxLength={200}
               value={search}
               onChange={(e) => setSearch(e.target.value)}

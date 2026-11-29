@@ -39,6 +39,35 @@ try {
       create: { id: 'demo-seller', nickname: 'La Moto' },
       update: {},
     });
+    const day = 86_400_000;
+    for (const [id, title, start, end] of [
+      ['demo-upcoming', 'Клубная встреча', 1, 1.2],
+      ['demo-ongoing', 'Многодневный мотопробег', -1, 2],
+      ['demo-past', 'Фотоотчёт с трек-дня', -3, -2],
+    ] as const) {
+      const dates = {
+        date: new Date(Date.now() + start * day),
+        endDate: new Date(Date.now() + end * day),
+      };
+      const imageUrl = catalogFixtures[0].imageUrl;
+      await tx.portalEvent.upsert({
+        where: { id },
+        update: dates,
+        create: {
+          id,
+          title,
+          ...dates,
+          authorId: 'demo-seller',
+          state: 'approved',
+          timezone: 'Europe/Kyiv',
+          city: 'Киев',
+          location: 'Клуб',
+          description: title,
+          imageUrl,
+          gallery: [imageUrl],
+        },
+      });
+    }
     for (const fixture of catalogFixtures) {
       const data = { ...fixture, ownerId: 'demo-seller', publishedAt: fixture.createdAt };
       // An edited demo listing belongs to its users even if the seed runs again.

@@ -7,7 +7,12 @@ type ItemsByPath = {
   '/api/v1/me/listings': ResponseBody<'/api/v1/me/listings'>['items'][number];
 };
 type PagePath = keyof ItemsByPath;
-type Page<Item> = { items: Item[]; total: number; nextCursor: string | null };
+type Page<Item> = {
+  related?: ResponseBody<'/api/v1/search'>['related'];
+  items: Item[];
+  total: number;
+  nextCursor: string | null;
+};
 
 export function useListingPages<Path extends PagePath>(path: Path, query = '') {
   type Item = ItemsByPath[Path];
@@ -34,7 +39,7 @@ export function useListingPages<Path extends PagePath>(path: Path, query = '') {
             if (!cursor || !previous) return page;
             const items = new Map(previous.items.map((item) => [item.id, item]));
             for (const item of page.items) items.set(item.id, item);
-            return { ...page, items: [...items.values()] };
+            return { ...page, related: previous.related, items: [...items.values()] };
           });
       } catch (reason) {
         if (!controller.signal.aborted)

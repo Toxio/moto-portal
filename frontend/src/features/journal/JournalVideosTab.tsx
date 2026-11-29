@@ -1,15 +1,7 @@
-import type { JournalVideo } from '@/lib/types';
-import { mockJournalVideos } from '@/mocks/journal';
-
-function formatViews(views: number) {
-  if (views >= 1_000_000) {
-    const millions = views / 1_000_000;
-    return `${millions >= 10 ? Math.round(millions) : millions.toFixed(1).replace('.0', '')} млн`;
-  }
-  if (views >= 1000) return `${Math.round(views / 1000)} тыс.`;
-  return String(views);
-}
-
+import { useApiGet } from '@/hooks/useApiGet';
+import { RequestError } from '@/components/ui/RequestError';
+import type { ResponseBody } from '@/lib/api';
+type JournalVideo = ResponseBody<'/api/v1/journal/videos'>['items'][number];
 function VideoCard({ video }: { video: JournalVideo }) {
   const watchUrl = `https://www.youtube.com/watch?v=${video.youtubeId}`;
 
@@ -17,6 +9,7 @@ function VideoCard({ video }: { video: JournalVideo }) {
     <article className="glass-panel overflow-hidden rounded-xl">
       <div className="aspect-video w-full bg-black">
         <iframe
+          loading="lazy"
           src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}`}
           title={video.title}
           className="h-full w-full"
@@ -26,15 +19,8 @@ function VideoCard({ video }: { video: JournalVideo }) {
         />
       </div>
       <div className="p-5 sm:p-6">
-        {video.featured && (
-          <span className="bg-accent/15 text-accent mb-3 inline-block rounded-full px-3 py-1 text-xs font-semibold">
-            Популярное · обучение
-          </span>
-        )}
         <h2 className="text-lg font-semibold sm:text-xl">{video.title}</h2>
-        <p className="text-muted mt-2 text-sm">
-          {video.channel} · {formatViews(video.views)} просмотров · украинский
-        </p>
+        <p className="text-muted mt-2 text-sm">{video.channel}</p>
         <p className="text-muted mt-3 text-sm leading-relaxed">{video.description}</p>
         <a
           href={watchUrl}
@@ -50,20 +36,15 @@ function VideoCard({ video }: { video: JournalVideo }) {
 }
 
 export function JournalVideosTab() {
-  const featured = mockJournalVideos.find((v) => v.featured) ?? mockJournalVideos[0];
-
-  if (!featured) {
-    return (
-      <div className="glass-panel rounded-xl px-6 py-16 text-center">
-        <p className="mb-2 text-lg font-semibold">Видео скоро</p>
-        <p className="text-muted text-sm">Обзоры, тест-драйвы и полезные ролики для байкеров.</p>
-      </div>
-    );
-  }
-
+  const { data, loading, error, retry } = useApiGet('/api/v1/journal/videos');
+  if (error) return <RequestError message="Не удалось загрузить видео." retry={retry} />;
+  if (loading) return <p role="status">Загружаем видео…</p>;
+  if (!data?.items.length) return <p>Видео пока нет.</p>;
   return (
-    <div className="mx-auto max-w-4xl">
-      <VideoCard video={featured} />
+    <div className="grid gap-5 lg:grid-cols-2">
+      {data.items.map((video) => (
+        <VideoCard key={video.id} video={video} />
+      ))}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { useAuth } from '@/features/auth/AuthContext';
+import { LegacyFavorites } from './LegacyFavorites';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
@@ -5,7 +7,8 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useJournal } from '@/hooks/useJournal';
+import { RequestError } from '@/components/ui/RequestError';
+import { useJournal, useModelFavorites } from '@/hooks/useJournal';
 
 const TYPES = [
   { value: '', label: 'Все типы' },
@@ -13,21 +16,31 @@ const TYPES = [
   { value: 'chopper', label: 'Чоппер' },
   { value: 'touring', label: 'Турист' },
   { value: 'cruiser', label: 'Круизер' },
-  { value: 'enduro', label: 'Эндuro' },
+  { value: 'enduro', label: 'Эндуро' },
   { value: 'retro', label: 'Ретро' },
 ];
 
 export function JournalModelsTab() {
-  const { models, favorites, loading, toggleFavorite } = useJournal();
+  const { user, openAuthModal } = useAuth();
+  const { data, loading, error, retry } = useJournal();
+  const models = data?.items;
+  const {
+    favorites,
+    toggleFavorite,
+    busy,
+    failure,
+    error: favoriteError,
+    retry: retryFavorites,
+  } = useModelFavorites();
   const [brand, setBrand] = useState('');
   const [type, setType] = useState('');
   const [minVolume, setMinVolume] = useState('');
   const [showFavorites, setShowFavorites] = useState(false);
 
-  const brands = [...new Set(models.map((m) => m.brand))];
+  const brands = [...new Set((models ?? []).map((m) => m.brand))];
 
   const filtered = useMemo(() => {
-    return models.filter((m) => {
+    return (models ?? []).filter((m) => {
       if (showFavorites && !favorites.includes(m.id)) return false;
       if (brand && m.brand !== brand) return false;
       if (type && m.type !== type) return false;
@@ -38,11 +51,14 @@ export function JournalModelsTab() {
 
   return (
     <>
+      {user && models && (
+        <LegacyFavorites key={user.id} models={models} onImported={retryFavorites} />
+      )}
       <div className="mb-6 flex flex-wrap items-center justify-end gap-4">
         <Button
           variant={showFavorites ? 'primary' : 'secondary'}
           size="sm"
-          onClick={() => setShowFavorites(!showFavorites)}
+          onClick={() => (user ? setShowFavorites(!showFavorites) : openAuthModal())}
         >
           ❤️ Избранное ({favorites.length})
         </Button>
@@ -68,6 +84,16 @@ export function JournalModelsTab() {
         />
       </div>
 
+      {error && <RequestError message="Не удалось загрузить модели." retry={retry} />}
+      {favoriteError && (
+        <RequestError message="Не удалось загрузить избранное." retry={retryFavorites} />
+      )}
+      {failure && <p role="alert">{failure}</p>}
+      {!loading && !error && !filtered.length && (
+        <p role="status">
+          {showFavorites ? 'Подходящих моделей в избранном нет.' : 'Модели не найдены.'}
+        </p>
+      )}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
@@ -88,7 +114,13 @@ export function JournalModelsTab() {
                         {model.brand} {model.model}
                       </h2>
                     </Link>
-                    <button onClick={() => toggleFavorite(model.id)} className="text-lg">
+                    <button
+                      disabled={busy}
+                      aria-label="Избранное"
+                      aria-pressed={favorites.includes(model.id)}
+                      onClick={() => toggleFavorite(model.id)}
+                      className="text-lg"
+                    >
                       {favorites.includes(model.id) ? '❤️' : '🤍'}
                     </button>
                   </div>

@@ -14,11 +14,25 @@ function Results({ query }: { query: string }) {
     <>
       {listings.loading && !listings.data && (
         <p className="text-muted my-4 text-sm" role="status">
-          Ищем объявления…
+          Ищем на портале…
         </p>
       )}
       {listings.error && (
-        <RequestError message="Не удалось загрузить объявления." retry={listings.retry} />
+        <RequestError message="Не удалось загрузить результаты поиска." retry={listings.retry} />
+      )}
+      {!!listings.data?.related?.length && (
+        <ul className="mb-4 space-y-2">
+          {listings.data.related.map((r) => (
+            <li key={r.url}>
+              <Link to={r.url}>
+                <Card>
+                  <span className="text-accent text-xs">{r.type}</span>
+                  <h2>{r.title}</h2>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       {results.length > 0 && (
         <ul className="space-y-3">
@@ -37,7 +51,7 @@ function Results({ query }: { query: string }) {
           ))}
         </ul>
       )}
-      {listings.data && results.length === 0 && (
+      {listings.data && !listings.data.related?.length && results.length === 0 && (
         <p role="status" className="text-muted">
           Ничего не найдено
         </p>
@@ -66,13 +80,13 @@ export function SearchPage() {
         <title>{query ? 'Поиск: ' + query : 'Поиск'} — La Moto</title>
       </Helmet>
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-bold">Поиск по объявлениям</h1>
+        <h1 className="mb-4 text-2xl font-bold">Поиск по порталу</h1>
         <Form
           key={query}
           action="/search"
           method="get"
           role="search"
-          aria-label="Поиск по объявлениям"
+          aria-label="Поиск по порталу"
           className="mb-3 flex items-center gap-2"
         >
           <Input
@@ -82,7 +96,7 @@ export function SearchPage() {
             defaultValue={query}
             required
             maxLength={200}
-            placeholder="Модель, запчасть или экипировка"
+            placeholder="Объявление, модель или событие"
           />
           <Button type="submit">Найти</Button>
         </Form>

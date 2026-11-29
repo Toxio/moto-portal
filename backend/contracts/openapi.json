@@ -1852,6 +1852,414 @@
         }
       }
     },
+    "/api/v1/events": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "enum": ["upcoming", "past"] },
+            "in": "query",
+            "name": "period",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": { "type": "string" },
+                          "title": { "type": "string" },
+                          "date": { "type": "string", "format": "date-time" },
+                          "endDate": { "type": "string", "format": "date-time" },
+                          "timezone": { "type": "string" },
+                          "description": { "type": "string" },
+                          "city": { "type": "string" },
+                          "location": { "type": "string" },
+                          "imageUrl": { "type": "string" },
+                          "sourceUrl": { "type": "string" },
+                          "gallery": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "date",
+                          "endDate",
+                          "timezone",
+                          "description",
+                          "city",
+                          "location",
+                          "imageUrl",
+                          "sourceUrl",
+                          "gallery"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["items"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{id}": {
+      "get": {
+        "parameters": [
+          { "schema": { "type": "string" }, "in": "path", "name": "id", "required": true }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": { "type": "string" },
+                    "title": { "type": "string" },
+                    "date": { "type": "string", "format": "date-time" },
+                    "endDate": { "type": "string", "format": "date-time" },
+                    "timezone": { "type": "string" },
+                    "description": { "type": "string" },
+                    "city": { "type": "string" },
+                    "location": { "type": "string" },
+                    "imageUrl": { "type": "string" },
+                    "sourceUrl": { "type": "string" },
+                    "gallery": { "type": "array", "items": { "type": "string" } }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "date",
+                    "endDate",
+                    "timezone",
+                    "description",
+                    "city",
+                    "location",
+                    "imageUrl",
+                    "sourceUrl",
+                    "gallery"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/event-submissions": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "\\S" },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "\\S"
+                  },
+                  "date": { "type": "string", "format": "date-time" },
+                  "endDate": { "type": "string", "format": "date-time" },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "\\S"
+                  },
+                  "city": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S" },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "imageUrl": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https://[^\\s]+$"
+                  },
+                  "sourceUrl": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https://[^\\s]+$"
+                  },
+                  "gallery": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": { "type": "string", "maxLength": 2048, "pattern": "^https://[^\\s]+$" }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "date",
+                  "endDate",
+                  "timezone",
+                  "city",
+                  "location"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": { "id": { "type": "string" }, "state": { "type": "string" } },
+                  "required": ["id", "state"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/event-submissions": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": { "type": "string" },
+                          "title": { "type": "string" },
+                          "state": { "type": "string" },
+                          "reason": { "type": "string" }
+                        },
+                        "required": ["id", "title", "state", "reason"]
+                      }
+                    }
+                  },
+                  "required": ["items"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/journal/models": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+            "in": "query",
+            "name": "brand",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "\\S" },
+            "in": "query",
+            "name": "type",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 0 },
+            "in": "query",
+            "name": "minVolume",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": { "type": "string" },
+                          "brand": { "type": "string" },
+                          "model": { "type": "string" },
+                          "year": { "type": "integer" },
+                          "engineVolume": { "type": "integer" },
+                          "power": { "type": "integer" },
+                          "country": { "type": "string" },
+                          "description": { "type": "string" },
+                          "type": { "type": "string" },
+                          "imageUrl": { "type": "string" }
+                        },
+                        "required": [
+                          "id",
+                          "brand",
+                          "model",
+                          "year",
+                          "engineVolume",
+                          "power",
+                          "country",
+                          "description",
+                          "type",
+                          "imageUrl"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["items"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/journal/models/{id}": {
+      "get": {
+        "parameters": [
+          { "schema": { "type": "string" }, "in": "path", "name": "id", "required": true }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": { "type": "string" },
+                    "brand": { "type": "string" },
+                    "model": { "type": "string" },
+                    "year": { "type": "integer" },
+                    "engineVolume": { "type": "integer" },
+                    "power": { "type": "integer" },
+                    "country": { "type": "string" },
+                    "description": { "type": "string" },
+                    "type": { "type": "string" },
+                    "imageUrl": { "type": "string" }
+                  },
+                  "required": [
+                    "id",
+                    "brand",
+                    "model",
+                    "year",
+                    "engineVolume",
+                    "power",
+                    "country",
+                    "description",
+                    "type",
+                    "imageUrl"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/journal/videos": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": { "type": "string" },
+                          "title": { "type": "string" },
+                          "channel": { "type": "string" },
+                          "description": { "type": "string" },
+                          "youtubeId": { "type": "string" }
+                        },
+                        "required": ["id", "title", "channel", "description", "youtubeId"]
+                      }
+                    }
+                  },
+                  "required": ["items"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favorites/models": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": { "items": { "type": "array", "items": { "type": "string" } } },
+                  "required": ["items"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favorites/models/{id}": {
+      "put": {
+        "parameters": [
+          { "schema": { "type": "string" }, "in": "path", "name": "id", "required": true }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      },
+      "delete": {
+        "parameters": [
+          { "schema": { "type": "string" }, "in": "path", "name": "id", "required": true }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "globalSearch",
@@ -1895,6 +2303,18 @@
                           "title": { "type": "string" },
                           "subtitle": { "type": "string" },
                           "url": { "type": "string" }
+                        }
+                      }
+                    },
+                    "related": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["title", "url", "type"],
+                        "properties": {
+                          "title": { "type": "string" },
+                          "url": { "type": "string" },
+                          "type": { "type": "string" }
                         }
                       }
                     },

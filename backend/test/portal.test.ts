@@ -1,0 +1,217 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { databaseUrl } from '../src/config.js';
+import { connectDatabase } from '../src/database.js';
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)(
+  'event moderation and journal with PostgreSQL',
+  () => {
+    let db: ReturnType<typeof connectDatabase>, app: Awaited<ReturnType<typeof buildApp>>;
+    const users: string[] = [],
+      models: string[] = [],
+      videos: string[] = [];
+    const title = 'Пробег ' + randomUUID();
+    async function session(userId: string) {
+      const token = randomBytes(32).toString('hex');
+      await db.prisma.session.create({
+        data: {
+          id: createHash('sha256').update(token).digest('hex'),
+          userId,
+          provider: 'google',
+          expiresAt: new Date(Date.now() + 600000),
+        },
+      });
+      const cookie = 'la_moto_account=' + token;
+      const me = await app.inject({ url: '/api/v1/me', headers: { cookie } });
+      return { cookie, 'x-csrf-token': me.json().csrfToken as string };
+    }
+    async function account(role: 'user' | 'admin') {
+      const { id } = await db.prisma.user.create({ data: { nickname: role, role } });
+      users.push(id);
+      return { id, headers: await session(id) };
+    }
+    let author: Awaited<ReturnType<typeof account>>, admin: typeof author;
+    beforeAll(async () => {
+      db = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
+      app = await buildApp({ prisma: db.prisma, checkDatabase: db.check, logger: false });
+      author = await account('user');
+      admin = await account('admin');
+    });
+    afterAll(async () => {
+      if (db)
+        await db.prisma.$transaction([
+          db.prisma.portalEvent.deleteMany({ where: { authorId: { in: users } } }),
+          db.prisma.journalModel.deleteMany({ where: { id: { in: models } } }),
+          db.prisma.journalVideo.deleteMany({ where: { id: { in: videos } } }),
+          db.prisma.staffAuditLog.deleteMany({ where: { actorId: { in: users } } }),
+          db.prisma.user.deleteMany({ where: { id: { in: users } } }),
+        ]);
+      await app?.close();
+      await db?.prisma.$disconnect();
+    });
+    function manage(url: string, payload: object) {
+      return app.inject({
+        method: 'POST',
+        url: '/admin/api/resources/' + url,
+        headers: admin.headers,
+        payload,
+      });
+    }
+    it('keeps pending events private and publishes once, including across the end boundary', async () => {
+      const url = '/api/v1/event-submissions',
+        payload = {
+          title,
+          description: title,
+          date: new Date(Date.now() - 86400000).toISOString(),
+          endDate: new Date(Date.now() + 86400000).toISOString(),
+          timezone: 'Europe/Kyiv',
+          city: 'Киев',
+          location: 'Клуб',
+        };
+      const submit = () => app.inject({ method: 'POST', url, headers: author.headers, payload });
+      expect((await app.inject({ method: 'POST', url, payload })).statusCode).toBe(401);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url,
+            headers: author.headers,
+            payload: { ...payload, endDate: payload.date },
+          })
+        ).statusCode,
+      ).toBe(400);
+      const created = await submit();
+      expect(created.statusCode, created.body).toBe(201);
+      const id = created.json().id,
+        detail = '/api/v1/events/' + id;
+      expect((await app.inject(detail)).statusCode).toBe(404);
+      const mine = '/api/v1/me/event-submissions';
+      expect((await app.inject({ url: mine, headers: author.headers })).json().items[0].id).toBe(
+        id,
+      );
+      expect((await app.inject({ url: mine, headers: admin.headers })).json().items).toHaveLength(
+        0,
+      );
+      const edit = 'PortalEvent/records/' + id + '/edit';
+      const queue = await app.inject({
+        url: '/admin/api/resources/PortalEvent/actions/list',
+        headers: admin.headers,
+        query: { 'filters.state': 'pending' },
+      });
+      expect(queue.statusCode, queue.body).toBe(200);
+      expect(queue.json().records.map((r: { id: string }) => r.id)).toContain(id);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/admin/api/resources/' + edit,
+            headers: author.headers,
+            payload: { state: 'approved' },
+          })
+        ).statusCode,
+      ).toBe(403);
+      const accepted = await manage(edit, { state: 'approved' });
+      expect(accepted.json().record?.errors, accepted.body).toEqual({});
+      const repeat = await manage(edit, { state: 'approved' });
+      expect(repeat.json().record?.errors?.state ?? repeat.json().message).toBeTruthy();
+      const ids = async (period: string) =>
+        (await app.inject('/api/v1/events?period=' + period))
+          .json()
+          .items.map((r: { id: string }) => r.id);
+      expect(await ids('upcoming')).toContain(id);
+      expect(await ids('past')).not.toContain(id);
+      expect((await app.inject(detail)).json().title).toBe(title);
+      expect(
+        (await app.inject('/api/v1/search?' + new URLSearchParams({ q: title }))).json().related,
+      ).toContainEqual({ title, url: '/events/' + id, type: 'Событие' });
+      await db.prisma.portalEvent.update({ where: { id }, data: { endDate: new Date() } });
+      expect(await ids('past')).toContain(id);
+      expect(await ids('upcoming')).not.toContain(id);
+      const rejected = (await submit()).json().id;
+      const refused = await manage('PortalEvent/records/' + rejected + '/edit', {
+        state: 'rejected',
+        reason: 'Уточните место',
+      });
+      expect(refused.json().record.errors).toEqual({});
+      expect(
+        (await app.inject({ url: mine, headers: author.headers })).json().items[0].reason,
+      ).toBe('Уточните место');
+      expect((await app.inject('/api/v1/events/' + rejected)).statusCode).toBe(404);
+    });
+    it('supports journal CRUD, precise model search, private cross-session favorites and videos', async () => {
+      const data = {
+        brand: 'Honda',
+        model: 'QA' + randomUUID(),
+        type: 'sport',
+        country: 'Япония',
+        year: 2025,
+        power: 75,
+        engineVolume: 649,
+        description: 'Дорожный мотоцикл',
+        imageUrl: 'https://example.org/honda.jpg',
+      };
+      const create = await manage('JournalModel/actions/new', data);
+      expect(create.json().record?.errors, create.body).toEqual({});
+      const id = create.json().record.id;
+      models.push(id);
+      const api = '/api/v1/journal/models',
+        fav = '/api/v1/me/favorites/models';
+      expect(
+        (await app.inject(api + '?type=sport&brand=Honda&minVolume=600'))
+          .json()
+          .items.map((r: { id: string }) => r.id),
+      ).toContain(id);
+      expect(
+        (await app.inject(api + '?minVolume=1000')).json().items.map((r: { id: string }) => r.id),
+      ).not.toContain(id);
+      expect(
+        (
+          await app.inject(
+            '/api/v1/search?' + new URLSearchParams({ q: data.brand + ' ' + data.model }),
+          )
+        ).json().related[0].url,
+      ).toBe('/journal/' + id);
+      for (let i = 0; i < 2; i++)
+        expect(
+          (await app.inject({ method: 'PUT', url: fav + '/' + id, headers: author.headers }))
+            .statusCode,
+        ).toBe(204);
+      expect(
+        (await app.inject({ url: fav, headers: await session(author.id) })).json().items,
+      ).toEqual([id]);
+      expect((await app.inject({ url: fav, headers: admin.headers })).json().items).toEqual([]);
+      expect(
+        (await app.inject({ method: 'DELETE', url: fav + '/' + id, headers: author.headers }))
+          .statusCode,
+      ).toBe(204);
+      await manage('JournalModel/records/' + id + '/edit', { ...data, power: 76 });
+      expect((await app.inject(api + '/' + id)).json().power).toBe(76);
+      const video = {
+        title: 'Тест видео',
+        youtubeId: randomUUID().slice(0, 11),
+        channel: 'Клуб',
+        description: 'На дороге',
+      };
+      const v = await manage('JournalVideo/actions/new', video);
+      expect(v.json().record?.errors, v.body).toEqual({});
+      const vid = v.json().record.id;
+      videos.push(vid);
+      await manage('JournalVideo/records/' + vid + '/edit', {
+        ...video,
+        title: 'Обновлённое видео',
+      });
+      expect((await app.inject('/api/v1/journal/videos')).json().items).toContainEqual({
+        ...video,
+        id: vid,
+        title: 'Обновлённое видео',
+      });
+      for (const [resource, key] of [
+        ['JournalVideo', vid],
+        ['JournalModel', id],
+      ])
+        expect((await manage(resource + '/records/' + key + '/delete', {})).statusCode).toBe(200);
+      expect((await app.inject(api + '/' + id)).statusCode).toBe(404);
+    });
+  },
+);

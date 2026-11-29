@@ -44,6 +44,14 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
                   },
                 },
               },
+              related: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['title', 'url', 'type'],
+                  properties: { title: text, url: text, type: text },
+                },
+              },
               total: { type: 'integer', minimum: 0 },
               nextCursor: { type: 'string', nullable: true },
             },
@@ -54,7 +62,48 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
     },
     async (request) => {
       const { items, nextCursor, total } = await searchListings(db, request.query);
+      const term = request.query.q.trim();
+      const tokens = term.match(/[\p{L}\p{N}]+/gu) ?? [];
+      const filters = tokens.map((token) => ({ contains: token, mode: 'insensitive' as const }));
+      const [events, models] =
+        tokens.length && !request.query.cursor
+          ? await Promise.all([
+              db.portalEvent.findMany({
+                where: {
+                  state: 'approved',
+                  AND: filters.map((filter) => ({ OR: [{ title: filter }, { city: filter }] })),
+                },
+                take: 10,
+                orderBy: { date: 'desc' },
+                select: { id: true, title: true },
+              }),
+              db.journalModel.findMany({
+                where: {
+                  AND: filters.map((filter) => ({ OR: [{ brand: filter }, { model: filter }] })),
+                },
+                take: 10,
+                orderBy: { brand: 'asc' },
+                select: { id: true, brand: true, model: true },
+              }),
+            ])
+          : [[], []];
       return {
+        ...(events.length || models.length
+          ? {
+              related: [
+                ...events.map((e) => ({
+                  type: 'Событие',
+                  title: e.title,
+                  url: '/events/' + encodeURIComponent(e.id),
+                })),
+                ...models.map((m) => ({
+                  type: 'Модель',
+                  title: m.brand + ' ' + m.model,
+                  url: '/journal/' + m.id,
+                })),
+              ],
+            }
+          : {}),
         items: items.map(({ id, title, city }) => ({
           type: 'listing',
           id,

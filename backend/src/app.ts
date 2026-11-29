@@ -10,6 +10,7 @@ import { registerOwnerListings } from './owner-listings.js';
 import { registerMedia } from './media.js';
 import type { MediaStorage } from './media-storage.js';
 import { InvalidListingQuery, registerCatalog } from './catalog.js';
+import { registerPortal } from './portal.js';
 import { registerSearch } from './search.js';
 import { registerSearchDialog } from './search-dialog.js';
 import swagger from '@fastify/swagger';
@@ -89,6 +90,7 @@ export async function buildApp({
     const privateRoute =
       route.startsWith('/api/v1/auth/') ||
       route === '/api/v1/me' ||
+      route === '/api/v1/event-submissions' ||
       route.startsWith('/api/v1/me/') ||
       route.startsWith('/api/v1/listing-drafts');
     if (!privateRoute) return;
@@ -110,6 +112,7 @@ export async function buildApp({
   });
   registerOAuth(app, db, oauth);
   registerCatalog(app, db);
+  registerPortal(app, db);
   registerSearch(app, db);
   registerSearchDialog(app, db);
   registerDrafts(app, db);

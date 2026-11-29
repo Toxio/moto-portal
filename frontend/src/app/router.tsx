@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { useParams, createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DISABLED_NAV_ITEMS } from '@/lib/types';
@@ -13,6 +13,22 @@ import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
 import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
 
+const EventsPage = lazy(() =>
+  import('@/pages/EventsPage').then((m) => ({ default: m.EventsPage })),
+);
+const EventDetailPage = lazy(() =>
+  import('@/pages/EventsPage').then((m) => ({ default: m.EventDetailPage })),
+);
+const JournalPage = lazy(() =>
+  import('@/pages/JournalPage').then((m) => ({ default: m.JournalPage })),
+);
+const JournalModelDetailPage = lazy(() =>
+  import('@/pages/JournalModelDetailPage').then((m) => ({ default: m.JournalModelDetailPage })),
+);
+function EncyclopediaRedirect() {
+  const { id } = useParams();
+  return <Navigate replace to={id ? '/journal/' + encodeURIComponent(id) : '/journal'} />;
+}
 const ModelsPage = lazy(() =>
   import('@/pages/ModelsPage').then((m) => ({ default: m.ModelsPage })),
 );
@@ -62,7 +78,40 @@ const router = createBrowserRouter([
           </Suspense>
         ),
       },
-      ...[...DISABLED_NAV_ITEMS.map(({ to }) => to), '/encyclopedia'].map((path) => ({
+      {
+        path: 'events',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <EventsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'events/:id',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <EventDetailPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'journal',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <JournalPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'journal/:id',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <JournalModelDetailPage />
+          </Suspense>
+        ),
+      },
+      { path: 'encyclopedia/:id?', element: <EncyclopediaRedirect /> },
+      ...DISABLED_NAV_ITEMS.map(({ to: path }) => ({
         path: path + '/*',
         element: <Navigate to="/" replace />,
       })),

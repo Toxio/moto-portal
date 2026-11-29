@@ -1,74 +1,73 @@
-import { useState } from 'react';
+import { useApiGet } from '@/hooks/useApiGet';
+import { ApiError } from '@/lib/api';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Tabs } from '@/components/ui/Tabs';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { RequestError } from '@/components/ui/RequestError';
+import { EventCard } from '@/features/events/EventCard';
+import { EventSubmission } from '@/features/events/EventSubmission';
 import { useEvents } from '@/hooks/useEvents';
-import { formatDate } from '@/lib/utils';
-
-const TABS = [
-  { id: 'upcoming', label: 'Предстоящие' },
-  { id: 'past', label: 'Прошедшие' },
-];
-
 export function EventsPage() {
-  const { events, loading } = useEvents();
-  const [tab, setTab] = useState('upcoming');
-
-  const filtered = events.filter((e) => (tab === 'upcoming' ? !e.isPast : e.isPast));
+  const [params, setParams] = useSearchParams(),
+    period = params.get('period') === 'past' ? 'past' : 'upcoming';
+  const { events, loading, error, retry } = useEvents(period);
 
   return (
-    <>
+    <section className="mx-auto max-w-7xl px-4 py-8">
       <Helmet>
         <title>Мотособытия — La Moto</title>
       </Helmet>
-
-      <div className="mx-auto max-w-7xl px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold">Мотособытия</h1>
+      <h1 className="text-3xl font-bold">Мотособытия</h1>
+      <EventSubmission />
+      <Tabs
+        active={period}
+        onChange={(period) => setParams({ period })}
+        tabs={[
+          { id: 'upcoming', label: 'Предстоящие и текущие' },
+          { id: 'past', label: 'Прошедшие' },
+        ]}
+      />
+      {error ? (
+        <RequestError message="Не удалось загрузить афишу." retry={retry} />
+      ) : loading ? (
+        <p role="status">Загружаем события…</p>
+      ) : !events.length ? (
+        <p className="my-8 text-zinc-400">В этом разделе пока нет событий.</p>
+      ) : (
+        <div className="my-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
         </div>
+      )}
+    </section>
+  );
+}
 
-        <Tabs tabs={TABS} active={tab} onChange={setTab} />
-
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {loading
-            ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
-            : filtered.map((event) => (
-                <Card key={event.id} className="overflow-hidden p-0">
-                  <img
-                    src={event.imageUrl}
-                    alt={event.title}
-                    className="aspect-video w-full object-cover"
-                    loading="lazy"
-                  />
-                  <div className="p-4">
-                    <div className="mb-2 flex gap-2">
-                      <Badge variant="source">{event.source}</Badge>
-                      {event.isPast && <Badge>Прошедшее</Badge>}
-                    </div>
-                    <h2 className="mb-1 font-semibold">{event.title}</h2>
-                    <p className="text-muted mb-2 text-sm">{formatDate(event.date)}</p>
-                    <p className="text-muted text-sm">
-                      {event.location}, {event.city}
-                    </p>
-                    {event.gallery && (
-                      <div className="mt-3 flex gap-2">
-                        {event.gallery.slice(0, 3).map((img, i) => (
-                          <img
-                            key={i}
-                            src={img}
-                            alt=""
-                            className="h-12 w-12 rounded object-cover"
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              ))}
-        </div>
-      </div>
-    </>
+export function EventDetailPage() {
+  const { id } = useParams(),
+    { data, error, loading, retry } = useApiGet('/api/v1/events/{id}', '', id);
+  return (
+    <section className="mx-auto max-w-3xl px-4 py-8">
+      <Link to="/events" className="text-accent mb-4 inline-block">
+        ← Все события
+      </Link>
+      {error instanceof ApiError && error.status === 404 ? (
+        <h1>Событие недоступно</h1>
+      ) : error ? (
+        <RequestError message="Не удалось открыть событие." retry={retry} />
+      ) : loading ? (
+        <p role="status">Загружаем событие…</p>
+      ) : (
+        data && (
+          <>
+            <Helmet>
+              <title>{data.title} — La Moto</title>
+            </Helmet>
+            <EventCard event={data} expanded />
+          </>
+        )
+      )}
+    </section>
   );
 }

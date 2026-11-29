@@ -1,3 +1,4 @@
+import { HomeEventsSection } from '@/features/events/HomeEventsSection';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { BIKE_CATEGORIES } from '@/lib/types';
@@ -120,6 +121,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <HomeEventsSection />
       <GameTeaser />
 
       <HomePartsPreview />

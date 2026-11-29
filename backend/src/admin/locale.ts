@@ -6,6 +6,29 @@ export const adminLocale: Locale = {
   translations: {
     ru: {
       resources: {
+        PortalEvent: {
+          actions: {
+            list: 'Заявки на события',
+            edit: 'Рассмотреть заявку',
+            show: 'Заявка на событие',
+          },
+        },
+        JournalModel: {
+          actions: {
+            list: 'Модели журнала',
+            new: 'Добавить модель',
+            edit: 'Редактировать модель',
+            delete: 'Удалить модель',
+          },
+        },
+        JournalVideo: {
+          actions: {
+            list: 'Видео журнала',
+            new: 'Добавить видео',
+            edit: 'Редактировать видео',
+            delete: 'Удалить видео',
+          },
+        },
         GearBrand: {
           actions: {
             new: 'Добавить бренд',
@@ -68,6 +91,9 @@ export const adminLocale: Locale = {
         },
       },
       labels: {
+        PortalEvent: 'Заявки на события',
+        JournalModel: 'Модели журнала',
+        JournalVideo: 'Видео журнала',
         Listing: 'Объявления',
         User: 'Пользователи',
         GearBrand: 'Бренды экипировки',
@@ -112,6 +138,19 @@ export const adminLocale: Locale = {
         confirm: 'Подтвердить',
       },
       properties: {
+        timezone: 'Часовой пояс',
+        location: 'Место',
+        date: 'Начало',
+        endDate: 'Окончание',
+        sourceUrl: 'Источник',
+        gallery: 'Галерея',
+        state: 'Решение',
+        reason: 'Причина отклонения',
+        country: 'Страна',
+        power: 'Мощность, л. с.',
+        engineVolume: 'Объём, см³',
+        channel: 'Канал',
+        youtubeId: 'ID YouTube',
         kinds: 'Виды экипировки',
         id: 'ID',
         title: 'Название',
@@ -144,6 +183,7 @@ export const adminLocale: Locale = {
         to: 'До',
       },
       messages: {
+        confirmPortalDelete: 'Удалить эту публикацию из журнала?',
         confirmDictionaryDelete: 'Удалить этот элемент из справочника?',
         confirmListingDelete:
           'Удалить объявление из каталога и кабинета продавца? Переписка участников сохранится.',

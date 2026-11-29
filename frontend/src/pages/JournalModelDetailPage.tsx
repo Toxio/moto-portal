@@ -1,31 +1,25 @@
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { ApiError } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { useJournal, useJournalModel } from '@/hooks/useJournal';
+import { useModelFavorites, useJournalModel } from '@/hooks/useJournal';
 import { RequestError } from '@/components/ui/RequestError';
 import { useListings } from '@/hooks/useListings';
 
 function RelatedListings({ brand, model }: { brand: string; model: string }) {
-  const byBrand = useListings({ type: 'motorcycle', brand, limit: 4 });
-  const byModel = useListings({ type: 'motorcycle', model, limit: 4 });
-  if (byBrand.loading || byModel.loading) return <Skeleton className="h-28" />;
-  if (byBrand.error || byModel.error) {
-    return (
-      <RequestError
-        message="Не удалось загрузить похожие объявления."
-        retry={() => {
-          byBrand.retry();
-          byModel.retry();
-        }}
-      />
-    );
-  }
-  const listings = new Map(
-    [...(byModel.data?.items ?? []), ...(byBrand.data?.items ?? [])].map((item) => [item.id, item]),
-  );
-  if (!listings.size) return null;
+  const { data, loading, error, retry } = useListings({
+    type: 'motorcycle',
+    brand,
+    model,
+    limit: 4,
+  });
+  if (loading) return <Skeleton className="h-28" />;
+  if (error)
+    return <RequestError message="Не удалось загрузить похожие объявления." retry={retry} />;
+  const listings = data?.items ?? [];
+  if (!listings.length) return null;
   return (
     <>
       <h2 className="mb-4 font-semibold">Объявления о продаже</h2>
@@ -42,8 +36,25 @@ function RelatedListings({ brand, model }: { brand: string; model: string }) {
 
 export function JournalModelDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { model, loading } = useJournalModel(id!);
-  const { favorites, toggleFavorite } = useJournal();
+  const { data: model, loading, error, retry } = useJournalModel(id!);
+  const {
+    favorites,
+    toggleFavorite,
+    busy,
+    failure,
+    error: favError,
+    retry: retryFav,
+  } = useModelFavorites();
+  if (error instanceof ApiError && error.status === 404)
+    return (
+      <section className="mx-auto max-w-4xl px-4 py-8">
+        <h1 className="text-2xl font-bold">Модель не найдена</h1>
+        <Link to="/journal" className="text-accent mt-3 inline-block">
+          ← Все модели
+        </Link>
+      </section>
+    );
+  if (error) return <RequestError message="Не удалось открыть модель." retry={retry} />;
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
@@ -82,7 +93,12 @@ export function JournalModelDetailPage() {
               <h1 className="text-2xl font-bold">
                 {model.brand} {model.model} ({model.year})
               </h1>
-              <Button variant="outline" size="sm" onClick={() => toggleFavorite(model.id)}>
+              <Button
+                disabled={busy}
+                variant="outline"
+                size="sm"
+                onClick={() => toggleFavorite(model.id)}
+              >
                 {favorites.includes(model.id) ? '❤️ В избранном' : '🤍 В избранное'}
               </Button>
             </div>
@@ -90,7 +106,12 @@ export function JournalModelDetailPage() {
 
             <h2 className="mb-3 font-semibold">Характеристики</h2>
             <div className="mb-8 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-              {Object.entries(model.specs).map(([key, val]) => (
+              {Object.entries({
+                Год: model.year,
+                'Объём, см³': model.engineVolume,
+                'Мощность, л. с.': model.power,
+                Страна: model.country,
+              }).map(([key, val]) => (
                 <div key={key} className="rounded-lg bg-white/5 p-3">
                   <span className="text-muted">{key}</span>
                   <p className="font-medium">{val}</p>
@@ -98,6 +119,10 @@ export function JournalModelDetailPage() {
               ))}
             </div>
 
+            {failure && <p role="alert">{failure}</p>}
+            {favError && (
+              <RequestError message="Не удалось загрузить избранное." retry={retryFav} />
+            )}
             <RelatedListings brand={model.brand} model={model.model} />
           </div>
         </div>
