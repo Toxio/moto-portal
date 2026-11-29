@@ -41,11 +41,15 @@ function canOpenRoute(request: FastifyRequest, role: UserRole) {
 
 export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publicOrigin: string) {
   const loader = new ComponentLoader();
+  const dictionaryValues = loader.add(
+    'DictionaryValues',
+    fileURLToPath(new URL('./dictionary-values', import.meta.url)),
+  );
   const admin = new AdminJS({
     rootPath,
     loginPath: '/profile',
     logoutPath: '/profile',
-    resources: adminResources(db),
+    resources: adminResources(db, dictionaryValues),
     componentLoader: loader,
     dashboard: {
       component: loader.add('StaffHome', fileURLToPath(new URL('./staff-home', import.meta.url))),

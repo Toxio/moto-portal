@@ -171,7 +171,7 @@ function validateQuery(filterColumns: string[], columns: string[]): Before {
   };
 }
 
-export function adminResources(db: PrismaClient): ResourceWithOptions[] {
+export function adminResources(db: PrismaClient, dictionaryValues: string): ResourceWithOptions[] {
   function configure(
     id: ResourceId,
     options: Required<
@@ -315,6 +315,7 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
             : {
                 ...(gearDictionary(id) && {
                   kinds: {
+                    components: { list: dictionaryValues },
                     isArray: true,
                     availableValues: Object.entries(gearKinds).map(([value, k]) => ({
                       value,

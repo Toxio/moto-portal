@@ -32,6 +32,18 @@ async function checkAdminClient() {
   assert.ok(page.AdminJSDesignSystem?.Button);
   assert.ok(page.AdminJS?.Application);
   assert.equal(typeof page.AdminJS?.UserComponents?.StaffHome, 'function');
+  const dictionaryValues = page.AdminJS.UserComponents.DictionaryValues;
+  const property = {
+    path: 'kinds',
+    availableValues: [
+      { value: 'helmet', label: 'Шлем' },
+      { value: 'boots', label: 'Мотоботы' },
+    ],
+  };
+  const renderValues = (params) => dictionaryValues({ property, record: { params } });
+  assert.equal(renderValues({ 'kinds.0': 'helmet', 'kinds.1': 'boots' }), 'Шлем, Мотоботы');
+  assert.equal(renderValues({ kinds: ['helmet'] }), 'Шлем');
+  assert.equal(renderValues({ kinds: [] }), '—');
 }
 
 test(

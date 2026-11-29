@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 // AdminJS resolves these compiled assets dynamically. Keep them in the Vercel file trace.
 accessSync(new URL('./dist/admin-assets/bundle.js', import.meta.url));
 accessSync(new URL('./dist/admin/staff-home.js', import.meta.url));
+accessSync(new URL('./dist/admin/dictionary-values.js', import.meta.url));
 // The design system may be installed in the backend or hoisted to the workspace root.
 // Literal URLs let Vercel trace the browser bundle that AdminJS resolves at runtime.
 if (
