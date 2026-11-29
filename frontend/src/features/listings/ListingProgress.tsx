@@ -26,6 +26,8 @@ export function ListingProgress({ page, loading, failed, more }: Props) {
     return () => observer.disconnect();
   }, [page.nextCursor, loading, failed, more]);
 
+  if (page.total === 0) return null;
+
   return (
     <div ref={sentinel} className="mt-5 space-y-2 text-center">
       <p role="status" className="text-muted text-sm">
