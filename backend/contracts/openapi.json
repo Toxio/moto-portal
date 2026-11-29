@@ -95,38 +95,7 @@
             ]
           },
           "gearSeason": { "type": "string", "enum": ["all-season", "winter", "summer"] },
-          "gearMaterial": {
-            "type": "string",
-            "enum": [
-              "thermoplastic",
-              "polycarbonate",
-              "abs",
-              "fiberglass",
-              "composite",
-              "carbon",
-              "faux-leather",
-              "leather",
-              "textile",
-              "combined",
-              "textile-leather",
-              "microfiber",
-              "suede",
-              "plastic",
-              "tpu",
-              "rubber",
-              "microfiber-tpu",
-              "foam",
-              "gel",
-              "neoprene",
-              "mesh",
-              "polyamide",
-              "polyester",
-              "aramid",
-              "denim",
-              "metal",
-              "silicone"
-            ]
-          },
+          "gearMaterial": { "type": "string", "minLength": 1, "maxLength": 120 },
           "gearSizes": {
             "type": "array",
             "uniqueItems": true,
@@ -446,39 +415,7 @@
             "enum": ["all-season", "winter", "summer"],
             "nullable": true
           },
-          "gearMaterial": {
-            "type": "string",
-            "enum": [
-              "thermoplastic",
-              "polycarbonate",
-              "abs",
-              "fiberglass",
-              "composite",
-              "carbon",
-              "faux-leather",
-              "leather",
-              "textile",
-              "combined",
-              "textile-leather",
-              "microfiber",
-              "suede",
-              "plastic",
-              "tpu",
-              "rubber",
-              "microfiber-tpu",
-              "foam",
-              "gel",
-              "neoprene",
-              "mesh",
-              "polyamide",
-              "polyester",
-              "aramid",
-              "denim",
-              "metal",
-              "silicone"
-            ],
-            "nullable": true
-          },
+          "gearMaterial": { "type": "string", "minLength": 1, "maxLength": 120, "nullable": true },
           "motorcycle": {
             "type": "object",
             "additionalProperties": false,
@@ -649,38 +586,7 @@
             ]
           },
           "gearSeason": { "type": "string", "enum": ["all-season", "winter", "summer"] },
-          "gearMaterial": {
-            "type": "string",
-            "enum": [
-              "thermoplastic",
-              "polycarbonate",
-              "abs",
-              "fiberglass",
-              "composite",
-              "carbon",
-              "faux-leather",
-              "leather",
-              "textile",
-              "combined",
-              "textile-leather",
-              "microfiber",
-              "suede",
-              "plastic",
-              "tpu",
-              "rubber",
-              "microfiber-tpu",
-              "foam",
-              "gel",
-              "neoprene",
-              "mesh",
-              "polyamide",
-              "polyester",
-              "aramid",
-              "denim",
-              "metal",
-              "silicone"
-            ]
-          },
+          "gearMaterial": { "type": "string", "minLength": 1, "maxLength": 120 },
           "gearSizes": {
             "type": "array",
             "uniqueItems": true,
@@ -1208,6 +1114,50 @@
         "responses": { "200": { "description": "Default Response" } }
       }
     },
+    "/api/v1/gear-dictionaries": {
+      "get": {
+        "operationId": "gearDictionaries",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["brands", "materials"],
+                  "properties": {
+                    "brands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "name", "kinds"],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "kinds": { "type": "array", "items": { "type": "string" } }
+                        }
+                      }
+                    },
+                    "materials": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "name", "kinds"],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "kinds": { "type": "array", "items": { "type": "string" } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/motorcycle-brands": {
       "get": {
         "responses": {
@@ -1352,38 +1302,7 @@
             "required": false
           },
           {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "thermoplastic",
-                "polycarbonate",
-                "abs",
-                "fiberglass",
-                "composite",
-                "carbon",
-                "faux-leather",
-                "leather",
-                "textile",
-                "combined",
-                "textile-leather",
-                "microfiber",
-                "suede",
-                "plastic",
-                "tpu",
-                "rubber",
-                "microfiber-tpu",
-                "foam",
-                "gel",
-                "neoprene",
-                "mesh",
-                "polyamide",
-                "polyester",
-                "aramid",
-                "denim",
-                "metal",
-                "silicone"
-              ]
-            },
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120 },
             "in": "query",
             "name": "gearMaterial",
             "required": false
@@ -1717,38 +1636,7 @@
                       ]
                     },
                     "gearSeason": { "type": "string", "enum": ["all-season", "winter", "summer"] },
-                    "gearMaterial": {
-                      "type": "string",
-                      "enum": [
-                        "thermoplastic",
-                        "polycarbonate",
-                        "abs",
-                        "fiberglass",
-                        "composite",
-                        "carbon",
-                        "faux-leather",
-                        "leather",
-                        "textile",
-                        "combined",
-                        "textile-leather",
-                        "microfiber",
-                        "suede",
-                        "plastic",
-                        "tpu",
-                        "rubber",
-                        "microfiber-tpu",
-                        "foam",
-                        "gel",
-                        "neoprene",
-                        "mesh",
-                        "polyamide",
-                        "polyester",
-                        "aramid",
-                        "denim",
-                        "metal",
-                        "silicone"
-                      ]
-                    },
+                    "gearMaterial": { "type": "string", "minLength": 1, "maxLength": 120 },
                     "gearSizes": {
                       "type": "array",
                       "uniqueItems": true,
@@ -2602,35 +2490,8 @@
                       },
                       "gearMaterial": {
                         "type": "string",
-                        "enum": [
-                          "thermoplastic",
-                          "polycarbonate",
-                          "abs",
-                          "fiberglass",
-                          "composite",
-                          "carbon",
-                          "faux-leather",
-                          "leather",
-                          "textile",
-                          "combined",
-                          "textile-leather",
-                          "microfiber",
-                          "suede",
-                          "plastic",
-                          "tpu",
-                          "rubber",
-                          "microfiber-tpu",
-                          "foam",
-                          "gel",
-                          "neoprene",
-                          "mesh",
-                          "polyamide",
-                          "polyester",
-                          "aramid",
-                          "denim",
-                          "metal",
-                          "silicone"
-                        ],
+                        "minLength": 1,
+                        "maxLength": 120,
                         "nullable": true
                       },
                       "motorcycle": {

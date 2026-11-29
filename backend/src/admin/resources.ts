@@ -13,12 +13,26 @@ import {
 } from 'adminjs';
 import { recordStaffAction } from './audit.js';
 
-import { editable, editRecord, newRecord, newUserFields, type ResourceId } from './edit.js';
+import { gearKinds } from '../gear.js';
+import {
+  gearDictionary,
+  editable,
+  editRecord,
+  newRecord,
+  newUserFields,
+  type ResourceId,
+} from './edit.js';
 import { bikeIcons } from '../auth/profile.js';
 import { passwordLimits } from '../auth/password.js';
 type ReadAction = 'list' | 'show' | 'search';
 
-const dictionaries = ['BikePart', 'MotorcycleBrand', 'MotorcycleType'] as const;
+const dictionaries = [
+  'BikePart',
+  'MotorcycleBrand',
+  'MotorcycleType',
+  'GearBrand',
+  'GearMaterial',
+] as const;
 type Dictionary = (typeof dictionaries)[number];
 function isDictionary(resource: string): resource is Dictionary {
   return dictionaries.some((id) => id === resource);
@@ -30,14 +44,23 @@ async function deleteDictionaryItem(
   id: string,
 ) {
   const field =
-    resource === 'BikePart' ? 'partId' : resource === 'MotorcycleType' ? 'category' : 'brand';
+    resource === 'GearMaterial'
+      ? 'gearMaterial'
+      : resource === 'BikePart'
+        ? 'partId'
+        : resource === 'MotorcycleType'
+          ? 'category'
+          : 'brand';
   const value =
-    resource === 'MotorcycleBrand'
-      ? (await tx.motorcycleBrand.findUniqueOrThrow({ where: { id } })).name
-      : id;
+    resource === 'GearBrand'
+      ? (await tx.gearBrand.findUniqueOrThrow({ where: { id } })).name
+      : resource === 'MotorcycleBrand'
+        ? (await tx.motorcycleBrand.findUniqueOrThrow({ where: { id } })).name
+        : id;
   const listing = await tx.listing.findFirst({
     where: {
       [field]: value,
+      ...(gearDictionary(resource) && { type: 'gear' }),
       ...(resource === 'MotorcycleBrand' && { type: { not: 'gear' as const } }),
       ...(resource === 'MotorcycleType' && { type: 'motorcycle' }),
     },
@@ -48,6 +71,7 @@ async function deleteDictionaryItem(
     (await tx.listingDraft.findFirst({
       where: {
         status: 'active',
+        ...(gearDictionary(resource) && { AND: { fields: { path: ['type'], equals: 'gear' } } }),
         ...(resource === 'MotorcycleBrand' && {
           NOT: { fields: { path: ['type'], equals: 'gear' } },
         }),
@@ -58,6 +82,8 @@ async function deleteDictionaryItem(
   if (listing || draft) return false;
   if (resource === 'MotorcycleBrand') await tx.motorcycleBrand.delete({ where: { id } });
   else if (resource === 'MotorcycleType') await tx.motorcycleType.delete({ where: { id } });
+  else if (resource === 'GearBrand') await tx.gearBrand.delete({ where: { id } });
+  else if (resource === 'GearMaterial') await tx.gearMaterial.delete({ where: { id } });
   else await tx.bikePart.delete({ where: { id } });
   return true;
 }
@@ -287,6 +313,15 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
                 },
               }
             : {
+                ...(gearDictionary(id) && {
+                  kinds: {
+                    isArray: true,
+                    availableValues: Object.entries(gearKinds).map(([value, k]) => ({
+                      value,
+                      label: k.label,
+                    })),
+                  },
+                }),
                 description: { type: 'textarea' },
                 ...(id === 'Listing' && {
                   partId: { reference: 'BikePart' },
@@ -338,6 +373,15 @@ export function adminResources(db: PrismaClient): ResourceWithOptions[] {
       filterProperties: ['id', 'nickname', 'role', 'createdAt'],
       sort: { sortBy: 'createdAt', direction: 'desc' },
     }),
+    ...(['GearBrand', 'GearMaterial'] as const).map((id) =>
+      configure(id, {
+        titleProperty: 'name',
+        listProperties: ['name', 'kinds'],
+        showProperties: ['id', 'name', 'kinds'],
+        filterProperties: ['name'],
+        sort: { sortBy: 'name', direction: 'asc' },
+      }),
+    ),
     configure('MotorcycleBrand', {
       titleProperty: 'name',
       listProperties: ['name'],

@@ -86,7 +86,7 @@ export async function mergeAnswer(
   Object.assign(
     fields,
     (answer.type ?? fields.type) === 'gear'
-      ? gearChanges(fields.gearKind, answer, invalidField)
+      ? await gearChanges(tx, fields.gearKind, answer, invalidField)
       : answer,
   );
   if (fields.type !== 'gear') {

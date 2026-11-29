@@ -162,7 +162,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
         if (row.revision !== version) throw stale();
         if (row.type === 'gear')
-          Object.assign(changes, gearChanges(row.gearKind, changes, invalidField));
+          Object.assign(changes, await gearChanges(tx, row.gearKind, changes, invalidField));
         if (row.status === 'archived' && status === 'sold')
           invalidField('status', 'Объявление уже снято с публикации.');
         for (const key of ['motorcycle', 'model', 'year', 'mileageKm', 'category'] as const) {

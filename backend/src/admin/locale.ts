@@ -6,6 +6,22 @@ export const adminLocale: Locale = {
   translations: {
     ru: {
       resources: {
+        GearBrand: {
+          actions: {
+            new: 'Добавить бренд',
+            edit: 'Редактировать бренд',
+            delete: 'Удалить бренд',
+            list: 'Бренды экипировки',
+          },
+        },
+        GearMaterial: {
+          actions: {
+            new: 'Добавить материал',
+            edit: 'Редактировать материал',
+            delete: 'Удалить материал',
+            list: 'Материалы экипировки',
+          },
+        },
         Listing: {
           buttons: { addNewItem: 'Добавить фотографию' },
           actions: {
@@ -54,6 +70,8 @@ export const adminLocale: Locale = {
       labels: {
         Listing: 'Объявления',
         User: 'Пользователи',
+        GearBrand: 'Бренды экипировки',
+        GearMaterial: 'Материалы экипировки',
         Dictionaries: 'Справочники',
         MotorcycleBrand: 'Марки мотоциклов',
         MotorcycleType: 'Типы мотоциклов',
@@ -94,6 +112,7 @@ export const adminLocale: Locale = {
         confirm: 'Подтвердить',
       },
       properties: {
+        kinds: 'Виды экипировки',
         id: 'ID',
         title: 'Название',
         name: 'Название',

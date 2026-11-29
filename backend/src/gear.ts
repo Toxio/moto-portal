@@ -1,8 +1,6 @@
+import type { Prisma } from '@prisma/client';
 const clothingSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];
 const bootSizes = Array.from({ length: 47 }, (_, i) => String(28 + i / 2));
-const fabrics = ['faux-leather', 'leather', 'textile', 'combined', 'textile-leather'];
-const woven = [...fabrics, 'mesh', 'polyamide', 'polyester', 'aramid'];
-const shell = ['thermoplastic', 'polycarbonate', 'abs', 'fiberglass', 'composite', 'carbon'];
 const ridingStyles = {
   road: 'Дорожные',
   touring: 'Туристические',
@@ -14,7 +12,6 @@ type Kind = {
   subtypeLabel: string;
   subtypes: Record<string, string>;
   sizes: string[];
-  materials: string[];
   season: boolean;
 };
 export const gearKinds: Record<string, Kind> = {
@@ -29,7 +26,6 @@ export const gearKinds: Record<string, Kind> = {
       adventure: 'Турэндуро',
     },
     sizes: clothingSizes,
-    materials: shell,
     season: false,
   },
   boots: {
@@ -37,7 +33,6 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип мотобот',
     subtypes: { ...ridingStyles, sneakers: 'Мотокеды' },
     sizes: bootSizes,
-    materials: [...fabrics, 'microfiber', 'suede', 'plastic', 'tpu', 'rubber', 'microfiber-tpu'],
     season: true,
   },
   protection: {
@@ -53,17 +48,6 @@ export const gearKinds: Record<string, Kind> = {
       elbow: 'Налокотники',
     },
     sizes: [...clothingSizes, 'one-size'],
-    materials: [
-      'plastic',
-      'foam',
-      'combined',
-      'textile',
-      'gel',
-      'tpu',
-      'composite',
-      'carbon',
-      'neoprene',
-    ],
     season: false,
   },
   jacket: {
@@ -71,7 +55,6 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип куртки',
     subtypes: { road: 'Дорожная', touring: 'Туристическая', sport: 'Спортивная', mesh: 'Сетчатая' },
     sizes: clothingSizes,
-    materials: woven,
     season: true,
   },
   pants: {
@@ -79,7 +62,6 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип мотоштанов',
     subtypes: { ...ridingStyles, jeans: 'Мотоджинсы' },
     sizes: clothingSizes,
-    materials: [...woven, 'denim'],
     season: true,
   },
   gloves: {
@@ -87,7 +69,6 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип перчаток',
     subtypes: { short: 'Короткие', long: 'С крагой', cross: 'Кроссовые' },
     sizes: clothingSizes,
-    materials: [...woven, 'microfiber', 'neoprene', 'tpu'],
     season: true,
   },
   suit: {
@@ -95,7 +76,6 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип комбинезона',
     subtypes: { one: 'Цельный', two: 'Раздельный' },
     sizes: clothingSizes,
-    materials: woven,
     season: true,
   },
   other: {
@@ -103,28 +83,12 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: '',
     subtypes: {},
     sizes: [...clothingSizes, 'one-size'],
-    materials: [
-      ...woven,
-      'plastic',
-      'tpu',
-      'rubber',
-      'neoprene',
-      'foam',
-      'gel',
-      'microfiber',
-      'metal',
-      'silicone',
-      'carbon',
-      'composite',
-    ],
     season: true,
   },
 };
 const choice = (values: string[]) => ({ type: 'string', enum: values });
 export const gearSeason = { type: 'string', enum: ['all-season', 'winter', 'summer'] } as const;
-export const gearMaterial = choice([
-  ...new Set(Object.values(gearKinds).flatMap((k) => k.materials)),
-]);
+export const gearMaterial = { type: 'string', minLength: 1, maxLength: 120 } as const;
 export const gearSizes = {
   type: 'array',
   uniqueItems: true,
@@ -150,17 +114,24 @@ export type GearFields = {
 };
 
 // Only dependent fields reset when an existing draft or listing changes kind.
-export function gearChanges(
+export async function gearChanges(
+  tx: Prisma.TransactionClient,
   previousKind: string | null | undefined,
   patch: GearFields,
   invalid: (key: string, message: string) => never,
-): GearFields {
+): Promise<GearFields> {
   const kind = patch.gearKind === undefined ? previousKind : patch.gearKind;
   const choices = kind ? gearKinds[kind] : undefined;
   const reset = patch.gearKind !== undefined && kind !== (previousKind ?? null);
   if (patch.gearSubtype && (!choices || !Object.hasOwn(choices.subtypes, patch.gearSubtype)))
     invalid('gearSubtype', 'Выберите подтип для этого вида экипировки.');
-  if (patch.gearMaterial && !(choices?.materials ?? fabrics).includes(patch.gearMaterial))
+  if (
+    patch.gearMaterial &&
+    !(await tx.gearMaterial.findFirst({
+      where: { id: patch.gearMaterial, ...(kind && { kinds: { has: kind } }) },
+      select: { id: true },
+    }))
+  )
     invalid('gearMaterial', 'Проверьте материал экипировки.');
   if (patch.gearSizes?.some((size) => !(choices?.sizes ?? clothingSizes).includes(size)))
     invalid('gearSizes', 'Проверьте размеры для этого вида экипировки.');

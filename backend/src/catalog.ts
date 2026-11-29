@@ -308,6 +308,36 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
 }
 
 export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
+  const entries = {
+    type: 'array',
+    items: {
+      type: 'object',
+      required: ['id', 'name', 'kinds'],
+      properties: { id: text, name: text, kinds: { type: 'array', items: text } },
+    },
+  };
+  app.get(
+    '/api/v1/gear-dictionaries',
+    {
+      schema: {
+        operationId: 'gearDictionaries',
+        response: {
+          200: {
+            type: 'object',
+            required: ['brands', 'materials'],
+            properties: { brands: entries, materials: entries },
+          },
+        },
+      },
+    },
+    async () => {
+      const [brands, materials] = await Promise.all([
+        db.gearBrand.findMany({ orderBy: { name: 'asc' } }),
+        db.gearMaterial.findMany({ orderBy: { name: 'asc' } }),
+      ]);
+      return { brands, materials };
+    },
+  );
   registerMotorcycleCatalog(app, db);
   app.addSchema(listingSchema);
   const listing = { $ref: 'Listing#' };

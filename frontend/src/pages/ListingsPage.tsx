@@ -7,7 +7,6 @@ import {
   sizesFor,
   type Subtype,
   seasonLabels,
-  materialLabels,
 } from '@/features/listings/gearOptions';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages } from '@/hooks/useListingPages';
@@ -95,12 +94,7 @@ export function ListingsPage() {
             (v) => v === params.get('gearSeason'),
           )
         : undefined,
-    gearMaterial: gear
-      ? (Object.keys(materialLabels) as (keyof typeof materialLabels)[]).find(
-          (v) =>
-            v === params.get('gearMaterial') && (!gearConfig || gearConfig.materials.includes(v)),
-        )
-      : undefined,
+    gearMaterial: gear ? params.get('gearMaterial') || undefined : undefined,
     gearSizes: gear
       ? sizesFor(kind).filter((v) => params.getAll('gearSizes').includes(v))
       : undefined,

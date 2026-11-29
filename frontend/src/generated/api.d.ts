@@ -128,6 +128,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/gear-dictionaries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['gearDictionaries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/motorcycle-brands': {
     parameters: {
       query?: never;
@@ -708,35 +724,7 @@ export interface components {
         | 'two';
       /** @enum {string} */
       gearSeason?: 'all-season' | 'winter' | 'summer';
-      /** @enum {string} */
-      gearMaterial?:
-        | 'thermoplastic'
-        | 'polycarbonate'
-        | 'abs'
-        | 'fiberglass'
-        | 'composite'
-        | 'carbon'
-        | 'faux-leather'
-        | 'leather'
-        | 'textile'
-        | 'combined'
-        | 'textile-leather'
-        | 'microfiber'
-        | 'suede'
-        | 'plastic'
-        | 'tpu'
-        | 'rubber'
-        | 'microfiber-tpu'
-        | 'foam'
-        | 'gel'
-        | 'neoprene'
-        | 'mesh'
-        | 'polyamide'
-        | 'polyester'
-        | 'aramid'
-        | 'denim'
-        | 'metal'
-        | 'silicone';
+      gearMaterial?: string;
       gearSizes?: (
         | 'XS'
         | 'S'
@@ -972,36 +960,7 @@ export interface components {
       )[];
       /** @enum {string|null} */
       gearSeason?: 'all-season' | 'winter' | 'summer' | null;
-      /** @enum {string|null} */
-      gearMaterial?:
-        | 'thermoplastic'
-        | 'polycarbonate'
-        | 'abs'
-        | 'fiberglass'
-        | 'composite'
-        | 'carbon'
-        | 'faux-leather'
-        | 'leather'
-        | 'textile'
-        | 'combined'
-        | 'textile-leather'
-        | 'microfiber'
-        | 'suede'
-        | 'plastic'
-        | 'tpu'
-        | 'rubber'
-        | 'microfiber-tpu'
-        | 'foam'
-        | 'gel'
-        | 'neoprene'
-        | 'mesh'
-        | 'polyamide'
-        | 'polyester'
-        | 'aramid'
-        | 'denim'
-        | 'metal'
-        | 'silicone'
-        | null;
+      gearMaterial?: string | null;
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -1130,35 +1089,7 @@ export interface components {
         | 'two';
       /** @enum {string} */
       gearSeason?: 'all-season' | 'winter' | 'summer';
-      /** @enum {string} */
-      gearMaterial?:
-        | 'thermoplastic'
-        | 'polycarbonate'
-        | 'abs'
-        | 'fiberglass'
-        | 'composite'
-        | 'carbon'
-        | 'faux-leather'
-        | 'leather'
-        | 'textile'
-        | 'combined'
-        | 'textile-leather'
-        | 'microfiber'
-        | 'suede'
-        | 'plastic'
-        | 'tpu'
-        | 'rubber'
-        | 'microfiber-tpu'
-        | 'foam'
-        | 'gel'
-        | 'neoprene'
-        | 'mesh'
-        | 'polyamide'
-        | 'polyester'
-        | 'aramid'
-        | 'denim'
-        | 'metal'
-        | 'silicone';
+      gearMaterial?: string;
       gearSizes?: (
         | 'XS'
         | 'S'
@@ -1676,6 +1607,37 @@ export interface operations {
       };
     };
   };
+  gearDictionaries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            brands: {
+              id: string;
+              name: string;
+              kinds: string[];
+            }[];
+            materials: {
+              id: string;
+              name: string;
+              kinds: string[];
+            }[];
+          };
+        };
+      };
+    };
+  };
   listListings: {
     parameters: {
       query?: {
@@ -1707,34 +1669,7 @@ export interface operations {
           | 'one'
           | 'two';
         gearSeason?: 'all-season' | 'winter' | 'summer';
-        gearMaterial?:
-          | 'thermoplastic'
-          | 'polycarbonate'
-          | 'abs'
-          | 'fiberglass'
-          | 'composite'
-          | 'carbon'
-          | 'faux-leather'
-          | 'leather'
-          | 'textile'
-          | 'combined'
-          | 'textile-leather'
-          | 'microfiber'
-          | 'suede'
-          | 'plastic'
-          | 'tpu'
-          | 'rubber'
-          | 'microfiber-tpu'
-          | 'foam'
-          | 'gel'
-          | 'neoprene'
-          | 'mesh'
-          | 'polyamide'
-          | 'polyester'
-          | 'aramid'
-          | 'denim'
-          | 'metal'
-          | 'silicone';
+        gearMaterial?: string;
         gearSizes?: (
           | 'XS'
           | 'S'
@@ -1933,35 +1868,7 @@ export interface operations {
               | 'two';
             /** @enum {string} */
             gearSeason?: 'all-season' | 'winter' | 'summer';
-            /** @enum {string} */
-            gearMaterial?:
-              | 'thermoplastic'
-              | 'polycarbonate'
-              | 'abs'
-              | 'fiberglass'
-              | 'composite'
-              | 'carbon'
-              | 'faux-leather'
-              | 'leather'
-              | 'textile'
-              | 'combined'
-              | 'textile-leather'
-              | 'microfiber'
-              | 'suede'
-              | 'plastic'
-              | 'tpu'
-              | 'rubber'
-              | 'microfiber-tpu'
-              | 'foam'
-              | 'gel'
-              | 'neoprene'
-              | 'mesh'
-              | 'polyamide'
-              | 'polyester'
-              | 'aramid'
-              | 'denim'
-              | 'metal'
-              | 'silicone';
+            gearMaterial?: string;
             gearSizes?: (
               | 'XS'
               | 'S'
@@ -2784,36 +2691,7 @@ export interface operations {
             )[];
             /** @enum {string|null} */
             gearSeason?: 'all-season' | 'winter' | 'summer' | null;
-            /** @enum {string|null} */
-            gearMaterial?:
-              | 'thermoplastic'
-              | 'polycarbonate'
-              | 'abs'
-              | 'fiberglass'
-              | 'composite'
-              | 'carbon'
-              | 'faux-leather'
-              | 'leather'
-              | 'textile'
-              | 'combined'
-              | 'textile-leather'
-              | 'microfiber'
-              | 'suede'
-              | 'plastic'
-              | 'tpu'
-              | 'rubber'
-              | 'microfiber-tpu'
-              | 'foam'
-              | 'gel'
-              | 'neoprene'
-              | 'mesh'
-              | 'polyamide'
-              | 'polyester'
-              | 'aramid'
-              | 'denim'
-              | 'metal'
-              | 'silicone'
-              | null;
+            gearMaterial?: string | null;
             motorcycle?: {
               /** @enum {string} */
               deal?: 'Продажа' | 'Обмен';

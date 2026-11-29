@@ -1,3 +1,5 @@
+import { useApiGet } from '@/hooks/useApiGet';
+import { RequestError } from '@/components/ui/RequestError';
 import { ListingBrandFilter } from './ListingBrandFilter';
 import { useState } from 'react';
 import { Input } from '@/components/ui/Input';
@@ -5,10 +7,7 @@ import { Select } from '@/components/ui/Select';
 import type { DraftFields } from './listingDraft';
 
 import {
-  gearBrands,
-  type GearKind,
   seasonLabels,
-  materialLabels,
   gearKinds,
   genderLabels,
   kindValues,
@@ -19,11 +18,8 @@ import {
 const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-function GearBrand({ brand, kind }: { brand?: string | null; kind?: GearKind }) {
+function GearBrand({ brand, manufacturers }: { brand?: string | null; manufacturers: string[] }) {
   const [selected, setSelected] = useState(brand ?? '');
-  const manufacturers = Object.keys(gearBrands).filter(
-    (name) => kind && gearBrands[name].includes(kind),
-  );
   const choices = Array.from(new Set([...manufacturers, ...(brand ? [brand] : [])])).sort((a, b) =>
     a.localeCompare(b),
   );
@@ -74,14 +70,15 @@ export function GearFields({
   const [kind, setKind] = useState(fields.gearKind ?? undefined);
   const config = kind && gearKinds[kind];
   const initial = kind === (fields.gearKind ?? undefined) ? fields : {};
-  const materialChoices = options(materialLabels).filter((o) =>
-    (
-      config?.materials ??
-      (filter
-        ? Object.keys(materialLabels)
-        : ['faux-leather', 'leather', 'textile', 'combined', 'textile-leather'])
-    ).includes(o.value),
-  );
+  const dictionaries = useApiGet('/api/v1/gear-dictionaries');
+  const materialChoices = (dictionaries.data?.materials ?? [])
+    .filter((m) => !kind || m.kinds.includes(kind) || m.id === initial.gearMaterial)
+    .map((m) => ({ value: m.id, label: m.name }));
+  if (initial.gearMaterial && !materialChoices.some((o) => o.value === initial.gearMaterial))
+    materialChoices.push({ value: initial.gearMaterial, label: initial.gearMaterial });
+  const manufacturers = (dictionaries.data?.brands ?? [])
+    .filter((b) => kind && b.kinds.includes(kind))
+    .map((b) => b.name);
   const legacy =
     !filter && !kind && (fields.gearMaterial || fields.gearSizes?.length || fields.gearSeason);
   return (
@@ -109,8 +106,14 @@ export function GearFields({
             brand={initial.brand ?? undefined}
           />
         ) : (
-          <GearBrand key={kind} kind={kind} brand={initial.brand} />
+          <GearBrand key={kind} manufacturers={manufacturers} brand={initial.brand} />
         ))}
+      {dictionaries.error && (
+        <RequestError
+          message="Не удалось загрузить справочники экипировки."
+          retry={dictionaries.retry}
+        />
+      )}
       {!kind && !initial.brand && <input type="hidden" name="brand" value="" />}
       <label className="grid gap-1.5 text-sm">
         Пол
@@ -194,6 +197,7 @@ export function GearFields({
 }
 
 export function GearSummary({ fields }: { fields: DraftFields }) {
+  const dictionaries = useApiGet('/api/v1/gear-dictionaries');
   const values = [
     fields.gearKind && gearKinds[fields.gearKind].label,
     fields.gearSubtype &&
@@ -202,7 +206,9 @@ export function GearSummary({ fields }: { fields: DraftFields }) {
     fields.gearGender && genderLabels[fields.gearGender],
     fields.brand,
     fields.gearSeason && seasonLabels[fields.gearSeason],
-    fields.gearMaterial && materialLabels[fields.gearMaterial],
+    fields.gearMaterial &&
+      (dictionaries.data?.materials.find((m) => m.id === fields.gearMaterial)?.name ??
+        fields.gearMaterial),
     fields.gearSizes?.length &&
       (fields.gearKind === 'boots' ? 'EU ' : '') + fields.gearSizes.map(sizeLabel).join(', '),
   ].filter(Boolean);

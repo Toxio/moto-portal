@@ -14,6 +14,7 @@ import {
   type ActionContext,
   type ActionRequest,
 } from 'adminjs';
+import { gearKinds } from '../gear.js';
 import { bikeIcons } from '../auth/profile.js';
 import { createPasswordUser } from '../auth/password.js';
 import { currencies, types } from '../catalog.js';
@@ -46,6 +47,8 @@ export const editable = {
   MotorcycleBrand: ['name'],
   MotorcycleType: ['label', 'imageUrl'],
   BikePart: ['name', 'description'],
+  GearBrand: ['name', 'kinds'],
+  GearMaterial: ['name', 'kinds'],
 };
 export type ResourceId = keyof typeof editable;
 export const newUserFields = ['nickname', 'email', 'role', 'password'];
@@ -262,8 +265,52 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
   return updated ?? stale();
 }
 
+export function gearDictionary(resource: string): resource is 'GearBrand' | 'GearMaterial' {
+  return resource === 'GearBrand' || resource === 'GearMaterial';
+}
+function gearKey(resource: string, key: string) {
+  return gearDictionary(resource) && /^kinds\.\d+$/.test(key);
+}
+
+async function saveGearEntry(
+  tx: Prisma.TransactionClient,
+  resource: 'GearBrand' | 'GearMaterial',
+  fields: Fields,
+  id?: string,
+) {
+  const brand = resource === 'GearBrand';
+  const previous = id
+    ? brand
+      ? await tx.gearBrand.findUniqueOrThrow({ where: { id } })
+      : await tx.gearMaterial.findUniqueOrThrow({ where: { id } })
+    : undefined;
+  const name = 'name' in fields || !previous ? text(fields, 'name', 120) : previous.name;
+  const kinds = fields.kinds ?? previous?.kinds;
+  if (
+    !Array.isArray(kinds) ||
+    !kinds.length ||
+    kinds.some((k) => typeof k !== 'string' || !Object.hasOwn(gearKinds, k))
+  )
+    invalid('kinds', 'Выберите хотя бы один вид экипировки.');
+  const data = { name, kinds: [...new Set<string>(kinds)] };
+  if (!previous) return brand ? tx.gearBrand.create({ data }) : tx.gearMaterial.create({ data });
+  const saved = brand
+    ? await tx.gearBrand.update({ where: { id }, data })
+    : await tx.gearMaterial.update({ where: { id }, data });
+  if (resource === 'GearBrand' && name !== previous.name) {
+    await tx.listing.updateMany({
+      where: { type: 'gear', brand: previous.name },
+      data: { brand: name, revision: { increment: 1 } },
+    });
+    await tx.$executeRaw`UPDATE listing_drafts SET fields=jsonb_set(fields,'{brand}',to_jsonb(${name}::text)),version=version+1,"updatedAt"=now() WHERE status='active' AND fields->>'type'='gear' AND fields->>'brand'=${previous.name}`;
+  }
+  return saved;
+}
+
 const readRecord = (db: PrismaClient, id: string, resource: ResourceId) => {
   const where = { id };
+  if (resource === 'GearBrand') return db.gearBrand.findUniqueOrThrow({ where });
+  if (resource === 'GearMaterial') return db.gearMaterial.findUniqueOrThrow({ where });
   if (resource === 'Listing')
     return db.listing.findUniqueOrThrow({ where: { ...where, deletedAt: null } });
   if (resource === 'User') return db.user.findUniqueOrThrow({ where });
@@ -350,7 +397,9 @@ export function newRecord(db: PrismaClient, resource: ResourceId) {
     const payload = request.payload ?? {};
     const allowed = resource === 'User' ? newUserFields : editable[resource];
     const allowedKey = (key: string) =>
-      allowed.includes(key) || (resource === 'Listing' && /^imageUrls\.[0-7]$/.test(key));
+      allowed.includes(key) ||
+      gearKey(resource, key) ||
+      (resource === 'Listing' && /^imageUrls\.[0-7]$/.test(key));
     // AdminJS includes this record in validation responses. Only echo displayable form fields.
     const displayFields = Object.fromEntries(
       Object.entries(payload).filter(([key]) => key !== 'password' && allowedKey(key)),
@@ -368,6 +417,7 @@ export function newRecord(db: PrismaClient, resource: ResourceId) {
       let saved;
       if (resource === 'User') saved = await createUser(tx, fields);
       else if (resource === 'Listing') saved = await createListing(tx, actorId, fields);
+      else if (gearDictionary(resource)) saved = await saveGearEntry(tx, resource, fields);
       else if (resource === 'MotorcycleBrand')
         saved = await tx.motorcycleBrand.create({ data: { name: text(fields, 'name', 120) } });
       else if (resource === 'MotorcycleType')
@@ -415,6 +465,7 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
       Object.keys(payload).some(
         (key) =>
           !allowed.includes(key) &&
+          !gearKey(resource, key) &&
           !(resource === 'Listing' && (key === 'revision' || /^imageUrls\.[0-7]$/.test(key))),
       )
     )
@@ -431,6 +482,8 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
           where: { id: recordId },
           data: userChanges(fields, actorId === recordId),
         });
+      else if (gearDictionary(resource))
+        saved = await saveGearEntry(tx, resource, fields, recordId);
       else if (resource === 'MotorcycleBrand') {
         const previous = await tx.motorcycleBrand.findUniqueOrThrow({ where: { id: recordId } });
         const name = text(fields, 'name', 120);

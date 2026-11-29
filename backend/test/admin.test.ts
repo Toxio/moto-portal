@@ -593,6 +593,52 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     );
   });
 
+  it.each([
+    ['GearBrand', 'brands'],
+    ['GearMaterial', 'materials'],
+  ])('manages %s entries and their equipment types', async (resource, key) => {
+    const headers = { cookie: admin.cookie, origin };
+    const base = resources + '/' + resource;
+    const name = 'Тест ' + randomUUID();
+    const create = await app.inject({
+      method: 'POST',
+      url: base + '/actions/new',
+      headers,
+      payload: { name, 'kinds.0': 'boots', 'kinds.1': 'gloves' },
+    });
+    expect(create.json().notice.type, create.body).toBe('success');
+    const id = create.json().record.id;
+    const record = base + '/records/' + id;
+    const entries = async () => (await app.inject('/api/v1/gear-dictionaries')).json()[key];
+    try {
+      expect(await entries()).toContainEqual({ id, name, kinds: ['boots', 'gloves'] });
+      const edit = await app.inject({
+        method: 'POST',
+        url: record + '/edit',
+        headers,
+        payload: { name: name + '!', 'kinds.0': 'helmet' },
+      });
+      expect(edit.json().notice.type, edit.body).toBe('success');
+      expect(await entries()).toContainEqual({ id, name: name + '!', kinds: ['helmet'] });
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: record + '/delete',
+            headers: { cookie: member.cookie, origin },
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (await app.inject({ method: 'POST', url: record + '/delete', headers })).json().notice.type,
+      ).toBe('success');
+      expect(await entries()).not.toContainEqual(expect.objectContaining({ id }));
+    } finally {
+      if (resource === 'GearBrand') await db.prisma.gearBrand.deleteMany({ where: { id } });
+      else await db.prisma.gearMaterial.deleteMany({ where: { id } });
+    }
+  });
+
   it('manages motorcycle dictionaries from the admin and exposes edits through both type APIs', async () => {
     const headers = { cookie: admin.cookie, origin };
     const suffix = crypto.randomUUID();

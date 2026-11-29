@@ -336,3 +336,15 @@ model ChatMessage {
   @@index([senderId, createdAt])
   @@map("chat_messages")
 }
+
+model GearBrand {
+  id String @id @default(uuid())
+  name String @unique
+  kinds String[]
+}
+
+model GearMaterial {
+  id String @id @default(uuid())
+  name String @unique
+  kinds String[]
+}
