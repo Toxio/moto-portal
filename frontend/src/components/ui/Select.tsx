@@ -49,7 +49,7 @@ export function Select({
       classNames={{
         container: () => 'min-w-0 text-sm',
         control: ({ isFocused }) =>
-          'min-h-11 rounded-lg border bg-secondary/50 px-3 py-2 text-white transition-colors ' +
+          'select-control min-h-11 rounded-lg border bg-secondary/50 px-3 py-2 text-white transition-colors ' +
           (isFocused
             ? 'border-accent ring-1 ring-accent/30'
             : 'border-white/10 hover:border-white/25'),

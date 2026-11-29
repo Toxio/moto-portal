@@ -200,9 +200,13 @@ export function ListingsPage() {
         <form
           key={params.toString()}
           onSubmit={applyFilters}
-          className="glass-panel mt-5 rounded-xl p-4"
+          className="glass-panel mt-5 rounded-xl p-4 [&_.select-control]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:text-sm"
         >
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div
+            className={
+              'grid items-end gap-3 sm:grid-cols-2 ' + (parts ? 'lg:grid-cols-3' : 'lg:grid-cols-4')
+            }
+          >
             {!gear && <ListingBrandFilter type={query.type} brand={query.brand} />}
             {parts ? (
               <PartFields query={query} />
@@ -253,8 +257,7 @@ export function ListingsPage() {
               defaultValue={query.condition || ''}
               options={[{ value: '', label: 'Любое состояние' }, ...conditions]}
             />
-          </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+
             {parts ? (
               <PartSaleFilters query={query} />
             ) : (
@@ -407,7 +410,7 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
               options={CURRENCIES.map((value) => ({ value, label: value }))}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="col-span-full flex items-center gap-2 text-sm">
             <input
               className="accent-accent"
               type="checkbox"
