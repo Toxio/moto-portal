@@ -99,6 +99,8 @@
             "type": "string",
             "enum": [
               "thermoplastic",
+              "polycarbonate",
+              "abs",
               "fiberglass",
               "composite",
               "carbon",
@@ -107,8 +109,22 @@
               "textile",
               "combined",
               "textile-leather",
+              "microfiber",
+              "suede",
               "plastic",
-              "foam"
+              "tpu",
+              "rubber",
+              "microfiber-tpu",
+              "foam",
+              "gel",
+              "neoprene",
+              "mesh",
+              "polyamide",
+              "polyester",
+              "aramid",
+              "denim",
+              "metal",
+              "silicone"
             ]
           },
           "gearSizes": {
@@ -434,6 +450,8 @@
             "type": "string",
             "enum": [
               "thermoplastic",
+              "polycarbonate",
+              "abs",
               "fiberglass",
               "composite",
               "carbon",
@@ -442,8 +460,22 @@
               "textile",
               "combined",
               "textile-leather",
+              "microfiber",
+              "suede",
               "plastic",
-              "foam"
+              "tpu",
+              "rubber",
+              "microfiber-tpu",
+              "foam",
+              "gel",
+              "neoprene",
+              "mesh",
+              "polyamide",
+              "polyester",
+              "aramid",
+              "denim",
+              "metal",
+              "silicone"
             ],
             "nullable": true
           },
@@ -621,6 +653,8 @@
             "type": "string",
             "enum": [
               "thermoplastic",
+              "polycarbonate",
+              "abs",
               "fiberglass",
               "composite",
               "carbon",
@@ -629,8 +663,22 @@
               "textile",
               "combined",
               "textile-leather",
+              "microfiber",
+              "suede",
               "plastic",
-              "foam"
+              "tpu",
+              "rubber",
+              "microfiber-tpu",
+              "foam",
+              "gel",
+              "neoprene",
+              "mesh",
+              "polyamide",
+              "polyester",
+              "aramid",
+              "denim",
+              "metal",
+              "silicone"
             ]
           },
           "gearSizes": {
@@ -1308,6 +1356,8 @@
               "type": "string",
               "enum": [
                 "thermoplastic",
+                "polycarbonate",
+                "abs",
                 "fiberglass",
                 "composite",
                 "carbon",
@@ -1316,8 +1366,22 @@
                 "textile",
                 "combined",
                 "textile-leather",
+                "microfiber",
+                "suede",
                 "plastic",
-                "foam"
+                "tpu",
+                "rubber",
+                "microfiber-tpu",
+                "foam",
+                "gel",
+                "neoprene",
+                "mesh",
+                "polyamide",
+                "polyester",
+                "aramid",
+                "denim",
+                "metal",
+                "silicone"
               ]
             },
             "in": "query",
@@ -1544,6 +1608,24 @@
             "in": "query",
             "name": "type",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "helmet",
+                "boots",
+                "protection",
+                "jacket",
+                "pants",
+                "gloves",
+                "suit",
+                "other"
+              ]
+            },
+            "in": "query",
+            "name": "gearKind",
+            "required": false
           }
         ],
         "responses": {
@@ -1639,6 +1721,8 @@
                       "type": "string",
                       "enum": [
                         "thermoplastic",
+                        "polycarbonate",
+                        "abs",
                         "fiberglass",
                         "composite",
                         "carbon",
@@ -1647,8 +1731,22 @@
                         "textile",
                         "combined",
                         "textile-leather",
+                        "microfiber",
+                        "suede",
                         "plastic",
-                        "foam"
+                        "tpu",
+                        "rubber",
+                        "microfiber-tpu",
+                        "foam",
+                        "gel",
+                        "neoprene",
+                        "mesh",
+                        "polyamide",
+                        "polyester",
+                        "aramid",
+                        "denim",
+                        "metal",
+                        "silicone"
                       ]
                     },
                     "gearSizes": {
@@ -2506,6 +2604,8 @@
                         "type": "string",
                         "enum": [
                           "thermoplastic",
+                          "polycarbonate",
+                          "abs",
                           "fiberglass",
                           "composite",
                           "carbon",
@@ -2514,8 +2614,22 @@
                           "textile",
                           "combined",
                           "textile-leather",
+                          "microfiber",
+                          "suede",
                           "plastic",
-                          "foam"
+                          "tpu",
+                          "rubber",
+                          "microfiber-tpu",
+                          "foam",
+                          "gel",
+                          "neoprene",
+                          "mesh",
+                          "polyamide",
+                          "polyester",
+                          "aramid",
+                          "denim",
+                          "metal",
+                          "silicone"
                         ],
                         "nullable": true
                       },

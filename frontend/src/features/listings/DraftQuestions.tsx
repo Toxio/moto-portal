@@ -1,4 +1,4 @@
-import { GearBrand, GearFields } from './GearFields';
+import { GearFields } from './GearFields';
 import { sizesFor, kindFrom } from './gearOptions';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -279,7 +279,6 @@ export function DraftQuestionForm({
         <>
           {fields.type === 'gear' && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <GearBrand brand={fields.brand} />
               <GearFields fields={fields} requireKind={step === 'description'} />
             </div>
           )}

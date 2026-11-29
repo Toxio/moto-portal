@@ -391,16 +391,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       { gearSeason: 'winter' },
     ])
       expect((await patch(2, invalid)).statusCode).toBe(400);
-    const boots = await patch(2, { gearKind: 'boots', gearSizes: ['42', '42.5'] });
+    const boots = await patch(2, {
+      brand: 'Boot maker fixture',
+      gearMaterial: 'microfiber-tpu',
+      gearKind: 'boots',
+      gearSizes: ['42', '42.5'],
+    });
     expect(boots.json()).toMatchObject({
       gearKind: 'boots',
       gearGender: 'unisex',
       gearSizes: ['42', '42.5'],
     });
     expect(boots.json()).not.toHaveProperty('gearSubtype');
-    expect(boots.json()).not.toHaveProperty('gearMaterial');
+    expect(boots.json().gearMaterial).toBe('microfiber-tpu');
+    const brands = async (kind: string) =>
+      (await reader.inject('/api/v1/listings/facets?type=gear&gearKind=' + kind)).json().brands;
+    expect(await brands('boots')).toContain('Boot maker fixture');
+    expect(await brands('helmet')).not.toContain('Boot maker fixture');
     const found = (
-      await reader.inject('/api/v1/listings?gearKind=boots&gearGender=unisex&gearSizes=42.5')
+      await reader.inject(
+        '/api/v1/listings?gearKind=boots&gearGender=unisex&gearSizes=42.5&gearMaterial=microfiber-tpu',
+      )
     ).json();
     expect(found.items.map((row: { id: string }) => row.id)).toContain(listingId);
     const guard = await patch(3, {

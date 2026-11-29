@@ -10,7 +10,7 @@
       "adventure": "Турэндуро"
     },
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
-    "materials": ["thermoplastic", "fiberglass", "composite", "carbon"],
+    "materials": ["thermoplastic", "polycarbonate", "abs", "fiberglass", "composite", "carbon"],
     "season": false
   },
   "boots": {
@@ -72,7 +72,19 @@
       "50.5",
       "51"
     ],
-    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "materials": [
+      "faux-leather",
+      "leather",
+      "textile",
+      "combined",
+      "textile-leather",
+      "microfiber",
+      "suede",
+      "plastic",
+      "tpu",
+      "rubber",
+      "microfiber-tpu"
+    ],
     "season": true
   },
   "protection": {
@@ -88,7 +100,17 @@
       "elbow": "Налокотники"
     },
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL", "one-size"],
-    "materials": ["plastic", "foam", "combined", "textile"],
+    "materials": [
+      "plastic",
+      "foam",
+      "combined",
+      "textile",
+      "gel",
+      "tpu",
+      "composite",
+      "carbon",
+      "neoprene"
+    ],
     "season": false
   },
   "jacket": {
@@ -101,7 +123,17 @@
       "mesh": "Сетчатая"
     },
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
-    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "materials": [
+      "faux-leather",
+      "leather",
+      "textile",
+      "combined",
+      "textile-leather",
+      "mesh",
+      "polyamide",
+      "polyester",
+      "aramid"
+    ],
     "season": true
   },
   "pants": {
@@ -115,7 +147,18 @@
       "jeans": "Мотоджинсы"
     },
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
-    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "materials": [
+      "faux-leather",
+      "leather",
+      "textile",
+      "combined",
+      "textile-leather",
+      "mesh",
+      "polyamide",
+      "polyester",
+      "aramid",
+      "denim"
+    ],
     "season": true
   },
   "gloves": {
@@ -123,7 +166,20 @@
     "subtypeLabel": "Тип перчаток",
     "subtypes": { "short": "Короткие", "long": "С крагой", "cross": "Кроссовые" },
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
-    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "materials": [
+      "faux-leather",
+      "leather",
+      "textile",
+      "combined",
+      "textile-leather",
+      "mesh",
+      "polyamide",
+      "polyester",
+      "aramid",
+      "microfiber",
+      "neoprene",
+      "tpu"
+    ],
     "season": true
   },
   "suit": {
@@ -131,7 +187,17 @@
     "subtypeLabel": "Тип комбинезона",
     "subtypes": { "one": "Цельный", "two": "Раздельный" },
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
-    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "materials": [
+      "faux-leather",
+      "leather",
+      "textile",
+      "combined",
+      "textile-leather",
+      "mesh",
+      "polyamide",
+      "polyester",
+      "aramid"
+    ],
     "season": true
   },
   "other": {
@@ -139,7 +205,28 @@
     "subtypeLabel": "",
     "subtypes": {},
     "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL", "one-size"],
-    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "materials": [
+      "faux-leather",
+      "leather",
+      "textile",
+      "combined",
+      "textile-leather",
+      "mesh",
+      "polyamide",
+      "polyester",
+      "aramid",
+      "plastic",
+      "tpu",
+      "rubber",
+      "neoprene",
+      "foam",
+      "gel",
+      "microfiber",
+      "metal",
+      "silicone",
+      "carbon",
+      "composite"
+    ],
     "season": true
   }
 }

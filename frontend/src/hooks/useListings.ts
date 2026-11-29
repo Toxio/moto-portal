@@ -19,8 +19,11 @@ export function useListing(id: string) {
   };
 }
 
-export function useListingFacets(type: ListingQuery['type']) {
-  return useApiGet('/api/v1/listings/facets', type ? new URLSearchParams({ type }).toString() : '');
+export function useListingFacets(type: ListingQuery['type'], gearKind?: ListingQuery['gearKind']) {
+  return useApiGet(
+    '/api/v1/listings/facets',
+    type ? new URLSearchParams({ type, ...(gearKind && { gearKind }) }).toString() : '',
+  );
 }
 
 export function useBikeParts() {

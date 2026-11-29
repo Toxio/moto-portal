@@ -1,7 +1,8 @@
 const clothingSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];
 const bootSizes = Array.from({ length: 47 }, (_, i) => String(28 + i / 2));
 const fabrics = ['faux-leather', 'leather', 'textile', 'combined', 'textile-leather'];
-const shell = ['thermoplastic', 'fiberglass', 'composite', 'carbon'];
+const woven = [...fabrics, 'mesh', 'polyamide', 'polyester', 'aramid'];
+const shell = ['thermoplastic', 'polycarbonate', 'abs', 'fiberglass', 'composite', 'carbon'];
 const ridingStyles = {
   road: 'Дорожные',
   touring: 'Туристические',
@@ -36,7 +37,7 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип мотобот',
     subtypes: { ...ridingStyles, sneakers: 'Мотокеды' },
     sizes: bootSizes,
-    materials: fabrics,
+    materials: [...fabrics, 'microfiber', 'suede', 'plastic', 'tpu', 'rubber', 'microfiber-tpu'],
     season: true,
   },
   protection: {
@@ -52,7 +53,17 @@ export const gearKinds: Record<string, Kind> = {
       elbow: 'Налокотники',
     },
     sizes: [...clothingSizes, 'one-size'],
-    materials: ['plastic', 'foam', 'combined', 'textile'],
+    materials: [
+      'plastic',
+      'foam',
+      'combined',
+      'textile',
+      'gel',
+      'tpu',
+      'composite',
+      'carbon',
+      'neoprene',
+    ],
     season: false,
   },
   jacket: {
@@ -60,7 +71,7 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип куртки',
     subtypes: { road: 'Дорожная', touring: 'Туристическая', sport: 'Спортивная', mesh: 'Сетчатая' },
     sizes: clothingSizes,
-    materials: fabrics,
+    materials: woven,
     season: true,
   },
   pants: {
@@ -68,7 +79,7 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип мотоштанов',
     subtypes: { ...ridingStyles, jeans: 'Мотоджинсы' },
     sizes: clothingSizes,
-    materials: fabrics,
+    materials: [...woven, 'denim'],
     season: true,
   },
   gloves: {
@@ -76,7 +87,7 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип перчаток',
     subtypes: { short: 'Короткие', long: 'С крагой', cross: 'Кроссовые' },
     sizes: clothingSizes,
-    materials: fabrics,
+    materials: [...woven, 'microfiber', 'neoprene', 'tpu'],
     season: true,
   },
   suit: {
@@ -84,7 +95,7 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: 'Тип комбинезона',
     subtypes: { one: 'Цельный', two: 'Раздельный' },
     sizes: clothingSizes,
-    materials: fabrics,
+    materials: woven,
     season: true,
   },
   other: {
@@ -92,7 +103,20 @@ export const gearKinds: Record<string, Kind> = {
     subtypeLabel: '',
     subtypes: {},
     sizes: [...clothingSizes, 'one-size'],
-    materials: fabrics,
+    materials: [
+      ...woven,
+      'plastic',
+      'tpu',
+      'rubber',
+      'neoprene',
+      'foam',
+      'gel',
+      'microfiber',
+      'metal',
+      'silicone',
+      'carbon',
+      'composite',
+    ],
     season: true,
   },
 };

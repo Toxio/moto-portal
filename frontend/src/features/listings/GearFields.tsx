@@ -1,9 +1,12 @@
+import { ListingBrandFilter } from './ListingBrandFilter';
 import { useState } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import type { DraftFields } from './listingDraft';
 
 import {
+  gearBrands,
+  type GearKind,
   seasonLabels,
   materialLabels,
   gearKinds,
@@ -16,20 +19,14 @@ import {
 const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-const manufacturers = [
-  'AGV',
-  'Alpinestars',
-  'Dainese',
-  'HJC',
-  'REV’IT!',
-  'Richa',
-  'Shoei',
-  'Sidi',
-  'Spidi',
-];
-export function GearBrand({ brand }: { brand?: string | null }) {
+function GearBrand({ brand, kind }: { brand?: string | null; kind?: GearKind }) {
   const [selected, setSelected] = useState(brand ?? '');
-  const choices = Array.from(new Set([...manufacturers, ...(brand ? [brand] : [])]));
+  const manufacturers = Object.keys(gearBrands).filter(
+    (name) => kind && gearBrands[name].includes(kind),
+  );
+  const choices = Array.from(new Set([...manufacturers, ...(brand ? [brand] : [])])).sort((a, b) =>
+    a.localeCompare(b),
+  );
   return (
     <div className="grid gap-1.5 text-sm">
       <span>Бренд производителя</span>
@@ -65,14 +62,25 @@ export function GearFields({
   requireKind?: boolean;
   fields: Pick<
     DraftFields,
-    'gearKind' | 'gearSubtype' | 'gearGender' | 'gearSeason' | 'gearMaterial' | 'gearSizes'
+    | 'brand'
+    | 'gearKind'
+    | 'gearSubtype'
+    | 'gearGender'
+    | 'gearSeason'
+    | 'gearMaterial'
+    | 'gearSizes'
   >;
 }) {
   const [kind, setKind] = useState(fields.gearKind ?? undefined);
   const config = kind && gearKinds[kind];
   const initial = kind === (fields.gearKind ?? undefined) ? fields : {};
   const materialChoices = options(materialLabels).filter((o) =>
-    (config?.materials ?? gearKinds.jacket.materials).includes(o.value),
+    (
+      config?.materials ??
+      (filter
+        ? Object.keys(materialLabels)
+        : ['faux-leather', 'leather', 'textile', 'combined', 'textile-leather'])
+    ).includes(o.value),
   );
   const legacy =
     !filter && !kind && (fields.gearMaterial || fields.gearSizes?.length || fields.gearSeason);
@@ -92,6 +100,18 @@ export function GearFields({
           ]}
         />
       </label>
+      {(kind || initial.brand) &&
+        (filter ? (
+          <ListingBrandFilter
+            key={kind}
+            type="gear"
+            gearKind={kind}
+            brand={initial.brand ?? undefined}
+          />
+        ) : (
+          <GearBrand key={kind} kind={kind} brand={initial.brand} />
+        ))}
+      {!kind && !initial.brand && <input type="hidden" name="brand" value="" />}
       <label className="grid gap-1.5 text-sm">
         Пол
         <Select
@@ -133,7 +153,7 @@ export function GearFields({
               </label>
             )}
             <label className="grid gap-1.5 text-sm">
-              Материал
+              {kind === 'helmet' ? 'Материал оболочки' : 'Основной материал'}
               <Select
                 name="gearMaterial"
                 aria-label="Материал"

@@ -711,6 +711,8 @@ export interface components {
       /** @enum {string} */
       gearMaterial?:
         | 'thermoplastic'
+        | 'polycarbonate'
+        | 'abs'
         | 'fiberglass'
         | 'composite'
         | 'carbon'
@@ -719,8 +721,22 @@ export interface components {
         | 'textile'
         | 'combined'
         | 'textile-leather'
+        | 'microfiber'
+        | 'suede'
         | 'plastic'
-        | 'foam';
+        | 'tpu'
+        | 'rubber'
+        | 'microfiber-tpu'
+        | 'foam'
+        | 'gel'
+        | 'neoprene'
+        | 'mesh'
+        | 'polyamide'
+        | 'polyester'
+        | 'aramid'
+        | 'denim'
+        | 'metal'
+        | 'silicone';
       gearSizes?: (
         | 'XS'
         | 'S'
@@ -959,6 +975,8 @@ export interface components {
       /** @enum {string|null} */
       gearMaterial?:
         | 'thermoplastic'
+        | 'polycarbonate'
+        | 'abs'
         | 'fiberglass'
         | 'composite'
         | 'carbon'
@@ -967,8 +985,22 @@ export interface components {
         | 'textile'
         | 'combined'
         | 'textile-leather'
+        | 'microfiber'
+        | 'suede'
         | 'plastic'
+        | 'tpu'
+        | 'rubber'
+        | 'microfiber-tpu'
         | 'foam'
+        | 'gel'
+        | 'neoprene'
+        | 'mesh'
+        | 'polyamide'
+        | 'polyester'
+        | 'aramid'
+        | 'denim'
+        | 'metal'
+        | 'silicone'
         | null;
       motorcycle?: {
         /** @enum {string} */
@@ -1101,6 +1133,8 @@ export interface components {
       /** @enum {string} */
       gearMaterial?:
         | 'thermoplastic'
+        | 'polycarbonate'
+        | 'abs'
         | 'fiberglass'
         | 'composite'
         | 'carbon'
@@ -1109,8 +1143,22 @@ export interface components {
         | 'textile'
         | 'combined'
         | 'textile-leather'
+        | 'microfiber'
+        | 'suede'
         | 'plastic'
-        | 'foam';
+        | 'tpu'
+        | 'rubber'
+        | 'microfiber-tpu'
+        | 'foam'
+        | 'gel'
+        | 'neoprene'
+        | 'mesh'
+        | 'polyamide'
+        | 'polyester'
+        | 'aramid'
+        | 'denim'
+        | 'metal'
+        | 'silicone';
       gearSizes?: (
         | 'XS'
         | 'S'
@@ -1661,6 +1709,8 @@ export interface operations {
         gearSeason?: 'all-season' | 'winter' | 'summer';
         gearMaterial?:
           | 'thermoplastic'
+          | 'polycarbonate'
+          | 'abs'
           | 'fiberglass'
           | 'composite'
           | 'carbon'
@@ -1669,8 +1719,22 @@ export interface operations {
           | 'textile'
           | 'combined'
           | 'textile-leather'
+          | 'microfiber'
+          | 'suede'
           | 'plastic'
-          | 'foam';
+          | 'tpu'
+          | 'rubber'
+          | 'microfiber-tpu'
+          | 'foam'
+          | 'gel'
+          | 'neoprene'
+          | 'mesh'
+          | 'polyamide'
+          | 'polyester'
+          | 'aramid'
+          | 'denim'
+          | 'metal'
+          | 'silicone';
         gearSizes?: (
           | 'XS'
           | 'S'
@@ -1783,6 +1847,8 @@ export interface operations {
     parameters: {
       query?: {
         type?: 'motorcycle' | 'part' | 'gear';
+        gearKind?:
+          'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
       };
       header?: never;
       path?: never;
@@ -1870,6 +1936,8 @@ export interface operations {
             /** @enum {string} */
             gearMaterial?:
               | 'thermoplastic'
+              | 'polycarbonate'
+              | 'abs'
               | 'fiberglass'
               | 'composite'
               | 'carbon'
@@ -1878,8 +1946,22 @@ export interface operations {
               | 'textile'
               | 'combined'
               | 'textile-leather'
+              | 'microfiber'
+              | 'suede'
               | 'plastic'
-              | 'foam';
+              | 'tpu'
+              | 'rubber'
+              | 'microfiber-tpu'
+              | 'foam'
+              | 'gel'
+              | 'neoprene'
+              | 'mesh'
+              | 'polyamide'
+              | 'polyester'
+              | 'aramid'
+              | 'denim'
+              | 'metal'
+              | 'silicone';
             gearSizes?: (
               | 'XS'
               | 'S'
@@ -2705,6 +2787,8 @@ export interface operations {
             /** @enum {string|null} */
             gearMaterial?:
               | 'thermoplastic'
+              | 'polycarbonate'
+              | 'abs'
               | 'fiberglass'
               | 'composite'
               | 'carbon'
@@ -2713,8 +2797,22 @@ export interface operations {
               | 'textile'
               | 'combined'
               | 'textile-leather'
+              | 'microfiber'
+              | 'suede'
               | 'plastic'
+              | 'tpu'
+              | 'rubber'
+              | 'microfiber-tpu'
               | 'foam'
+              | 'gel'
+              | 'neoprene'
+              | 'mesh'
+              | 'polyamide'
+              | 'polyester'
+              | 'aramid'
+              | 'denim'
+              | 'metal'
+              | 'silicone'
               | null;
             motorcycle?: {
               /** @enum {string} */

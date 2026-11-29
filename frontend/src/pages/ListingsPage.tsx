@@ -1,3 +1,4 @@
+import { ListingBrandFilter } from '@/features/listings/ListingBrandFilter';
 import { GearFields } from '@/features/listings/GearFields';
 import {
   gearKinds,
@@ -19,7 +20,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { useBikeParts, useListingFacets, type ListingQuery } from '@/hooks/useListings';
+import { useBikeParts, type ListingQuery } from '@/hooks/useListings';
 import { RequestError } from '@/components/ui/RequestError';
 import { useApiGet } from '@/hooks/useApiGet';
 
@@ -97,8 +98,7 @@ export function ListingsPage() {
     gearMaterial: gear
       ? (Object.keys(materialLabels) as (keyof typeof materialLabels)[]).find(
           (v) =>
-            v === params.get('gearMaterial') &&
-            (gearConfig?.materials ?? gearKinds.jacket.materials).includes(v),
+            v === params.get('gearMaterial') && (!gearConfig || gearConfig.materials.includes(v)),
         )
       : undefined,
     gearSizes: gear
@@ -123,7 +123,6 @@ export function ListingsPage() {
   for (const [key, value] of Object.entries(query))
     if (Array.isArray(value)) value.forEach((item) => search.append(key, item));
     else if (value !== undefined) search.set(key, String(value));
-  const facets = useListingFacets(query.type);
 
   function updateParam(name: string, value: string | null) {
     const next = new URLSearchParams(params);
@@ -210,24 +209,7 @@ export function ListingsPage() {
           className="glass-panel mt-5 rounded-xl p-4"
         >
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            <Select
-              name="brand"
-              aria-label={gear ? 'Бренд производителя' : 'Марка'}
-              defaultValue={query.brand || ''}
-              options={[
-                {
-                  value: '',
-                  label: facets.loading
-                    ? 'Загружаем марки…'
-                    : gear
-                      ? 'Все бренды производителей'
-                      : 'Все марки',
-                },
-                ...Array.from(
-                  new Set([...(facets.data?.brands ?? []), ...(query.brand ? [query.brand] : [])]),
-                ).map((value) => ({ value, label: value })),
-              ]}
-            />
+            {!gear && <ListingBrandFilter type={query.type} brand={query.brand} />}
             {parts ? (
               <PartFields query={query} />
             ) : gear ? (
@@ -308,10 +290,6 @@ export function ListingsPage() {
             </Button>
           </div>
         </form>
-        {facets.error && (
-          <RequestError message="Не удалось загрузить марки." retry={facets.retry} />
-        )}
-
         <ListingResults key={search.toString()} query={search.toString()} />
       </div>
     </>

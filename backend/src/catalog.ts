@@ -335,12 +335,15 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
     async (request) => searchListings(db, request.query),
   );
 
-  app.get<{ Querystring: Pick<ListingFilters, 'type'> }>(
+  app.get<{ Querystring: Pick<ListingFilters, 'type' | 'gearKind'> }>(
     '/api/v1/listings/facets',
     {
       schema: {
         operationId: 'listingFacets',
-        querystring: { type: 'object', properties: { type: enumeration(types) } },
+        querystring: {
+          type: 'object',
+          properties: { type: enumeration(types), gearKind: gearProperties.gearKind },
+        },
         response: {
           200: {
             type: 'object',
@@ -353,7 +356,12 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
     async (request) => {
       const rows = await db.listing.groupBy({
         by: ['brand'],
-        where: { status: 'published', type: request.query.type, brand: { not: null } },
+        where: {
+          status: 'published',
+          type: request.query.type,
+          gearKind: request.query.gearKind,
+          brand: { not: null },
+        },
         orderBy: { brand: 'asc' },
       });
       return { brands: rows.flatMap(({ brand }) => (brand ? [brand] : [])) };
