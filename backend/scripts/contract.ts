@@ -3,6 +3,7 @@ import { format, resolveConfig } from 'prettier';
 import openapiTS, { astToString } from 'openapi-typescript';
 import { buildApp } from '../src/app.js';
 
+import { gearKinds } from '../src/gear.js';
 const app = await buildApp({ logger: false, checkDatabase: async () => {} });
 try {
   const config = await resolveConfig(process.cwd());
@@ -12,6 +13,10 @@ try {
     { ...config, parser: 'typescript' },
   );
   for (const [name, expected] of [
+    [
+      '../../frontend/src/generated/gear-kinds.json',
+      await format(JSON.stringify(gearKinds), { ...config, parser: 'json' }),
+    ],
     ['../contracts/openapi.json', json],
     ['../../frontend/src/generated/api.d.ts', declarations],
   ]) {

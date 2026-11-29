@@ -31,6 +31,9 @@ export const draftFieldsSchema = {
   $id: 'DraftFields',
   type: 'object',
   properties: {
+    gearKind: { anyOf: [gearProperties.gearKind, { type: 'null' }] },
+    gearSubtype: { anyOf: [gearProperties.gearSubtype, { type: 'null' }] },
+    gearGender: { anyOf: [gearProperties.gearGender, { type: 'null' }] },
     gearSizes: gearProperties.gearSizes,
     gearSeason: { anyOf: [gearProperties.gearSeason, { type: 'null' }] },
     gearMaterial: { anyOf: [gearProperties.gearMaterial, { type: 'null' }] },

@@ -205,7 +205,14 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
   const data = listingFields(fields);
   const type = data.type ?? row.type;
   if (row.type === 'gear' && type !== 'gear')
-    Object.assign(data, { gearSeason: null, gearMaterial: null, gearSizes: [] });
+    Object.assign(data, {
+      gearKind: null,
+      gearSubtype: null,
+      gearGender: null,
+      gearSeason: null,
+      gearMaterial: null,
+      gearSizes: [],
+    });
   if (row.type === 'part' && type !== 'part')
     Object.assign(data, { dealMode: 'sale', partKind: null, negotiable: false });
   if (type === 'motorcycle') {

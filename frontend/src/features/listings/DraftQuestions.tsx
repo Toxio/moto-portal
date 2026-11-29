@@ -1,5 +1,5 @@
 import { GearBrand, GearFields } from './GearFields';
-import { gearSizes } from './gearOptions';
+import { sizesFor, kindFrom } from './gearOptions';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
@@ -159,7 +159,15 @@ export function DraftQuestionForm({
       if (typeof value !== 'string') continue;
       const clean = value.trim();
       if (!clean) {
-        if (gear && (key === 'gearSeason' || key === 'gearMaterial') && fields[key])
+        if (
+          gear &&
+          (key === 'gearKind' ||
+            key === 'gearGender' ||
+            key === 'gearSubtype' ||
+            key === 'gearSeason' ||
+            key === 'gearMaterial') &&
+          fields[key]
+        )
           patch[key] = null;
         if (key === 'brand' && (part || gear) && fields.brand) patch.brand = null;
         if (key === 'category' && fields.category) patch.category = null;
@@ -182,7 +190,9 @@ export function DraftQuestionForm({
         : gear
           ? {
               ...patch,
-              gearSizes: gearSizes.filter((size) => form.getAll('gearSizes').includes(size)),
+              gearSizes: sizesFor(kindFrom(String(form.get('gearKind') ?? ''))).filter((size) =>
+                form.getAll('gearSizes').includes(size),
+              ),
             }
           : patch,
     );
@@ -270,7 +280,7 @@ export function DraftQuestionForm({
           {fields.type === 'gear' && (
             <div className="grid gap-3 sm:grid-cols-2">
               <GearBrand brand={fields.brand} />
-              <GearFields fields={fields} />
+              <GearFields fields={fields} requireKind={step === 'description'} />
             </div>
           )}
           <Field name="Название *">

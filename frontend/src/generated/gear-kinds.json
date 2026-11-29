@@ -1,0 +1,145 @@
+{
+  "helmet": {
+    "label": "Шлем",
+    "subtypeLabel": "Тип шлема",
+    "subtypes": {
+      "full": "Интеграл",
+      "modular": "Модуляр",
+      "open": "Открытый",
+      "cross": "Кроссовый",
+      "adventure": "Турэндуро"
+    },
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
+    "materials": ["thermoplastic", "fiberglass", "composite", "carbon"],
+    "season": false
+  },
+  "boots": {
+    "label": "Мотоботы",
+    "subtypeLabel": "Тип мотобот",
+    "subtypes": {
+      "road": "Дорожные",
+      "touring": "Туристические",
+      "sport": "Спортивные",
+      "offroad": "Кросс и эндуро",
+      "sneakers": "Мотокеды"
+    },
+    "sizes": [
+      "28",
+      "28.5",
+      "29",
+      "29.5",
+      "30",
+      "30.5",
+      "31",
+      "31.5",
+      "32",
+      "32.5",
+      "33",
+      "33.5",
+      "34",
+      "34.5",
+      "35",
+      "35.5",
+      "36",
+      "36.5",
+      "37",
+      "37.5",
+      "38",
+      "38.5",
+      "39",
+      "39.5",
+      "40",
+      "40.5",
+      "41",
+      "41.5",
+      "42",
+      "42.5",
+      "43",
+      "43.5",
+      "44",
+      "44.5",
+      "45",
+      "45.5",
+      "46",
+      "46.5",
+      "47",
+      "47.5",
+      "48",
+      "48.5",
+      "49",
+      "49.5",
+      "50",
+      "50.5",
+      "51"
+    ],
+    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "season": true
+  },
+  "protection": {
+    "label": "Защита тела",
+    "subtypeLabel": "Вид защиты",
+    "subtypes": {
+      "insert": "Защитные вставки",
+      "back": "Защита спины",
+      "torso": "Защита туловища",
+      "neck": "Защита шеи",
+      "shorts": "Защитные шорты",
+      "knee": "Наколенники",
+      "elbow": "Налокотники"
+    },
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL", "one-size"],
+    "materials": ["plastic", "foam", "combined", "textile"],
+    "season": false
+  },
+  "jacket": {
+    "label": "Мотокуртка",
+    "subtypeLabel": "Тип куртки",
+    "subtypes": {
+      "road": "Дорожная",
+      "touring": "Туристическая",
+      "sport": "Спортивная",
+      "mesh": "Сетчатая"
+    },
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
+    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "season": true
+  },
+  "pants": {
+    "label": "Мотоштаны",
+    "subtypeLabel": "Тип мотоштанов",
+    "subtypes": {
+      "road": "Дорожные",
+      "touring": "Туристические",
+      "sport": "Спортивные",
+      "offroad": "Кросс и эндуро",
+      "jeans": "Мотоджинсы"
+    },
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
+    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "season": true
+  },
+  "gloves": {
+    "label": "Мотоперчатки",
+    "subtypeLabel": "Тип перчаток",
+    "subtypes": { "short": "Короткие", "long": "С крагой", "cross": "Кроссовые" },
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
+    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "season": true
+  },
+  "suit": {
+    "label": "Мотокомбинезон",
+    "subtypeLabel": "Тип комбинезона",
+    "subtypes": { "one": "Цельный", "two": "Раздельный" },
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"],
+    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "season": true
+  },
+  "other": {
+    "label": "Другая экипировка",
+    "subtypeLabel": "",
+    "subtypes": {},
+    "sizes": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL", "one-size"],
+    "materials": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+    "season": true
+  }
+}

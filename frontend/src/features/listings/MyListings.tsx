@@ -54,6 +54,10 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
         ([key, value]) => key !== 'type' && listing[key as keyof OwnedListing] !== value,
       ),
     );
+    if (values.gearKind !== undefined && values.gearKind !== listing.gearKind) {
+      for (const key of ['gearSeason', 'gearSubtype', 'gearMaterial', 'gearSizes'] as const)
+        if (values[key] !== undefined) fields[key] = values[key];
+    }
     if (
       values.price !== undefined &&
       values.dealMode === 'sale' &&

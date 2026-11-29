@@ -1,3 +1,4 @@
+import { gearChanges } from './gear.js';
 import type { ListingStatus, Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { requireSession } from './auth/session.js';
@@ -156,10 +157,12 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
       return db.$transaction(async (tx) => {
         const row = await tx.listing.findFirst({
           where: { id, ownerId, deletedAt: null },
-          select: { type: true, dealMode: true, revision: true, status: true },
+          select: { type: true, gearKind: true, dealMode: true, revision: true, status: true },
         });
         if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
         if (row.revision !== version) throw stale();
+        if (row.type === 'gear')
+          Object.assign(changes, gearChanges(row.gearKind, changes, invalidField));
         if (row.status === 'archived' && status === 'sold')
           invalidField('status', 'Объявление уже снято с публикации.');
         for (const key of ['motorcycle', 'model', 'year', 'mileageKm', 'category'] as const) {
@@ -168,7 +171,10 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         }
         if (
           row.type !== 'gear' &&
-          (changes.gearSeason !== undefined ||
+          (changes.gearKind !== undefined ||
+            changes.gearSubtype !== undefined ||
+            changes.gearGender !== undefined ||
+            changes.gearSeason !== undefined ||
             changes.gearMaterial !== undefined ||
             changes.gearSizes !== undefined)
         )

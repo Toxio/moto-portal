@@ -371,6 +371,51 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect(listing.gearSizes).toEqual([]);
     for (const field of ['gearSeason', 'gearMaterial', 'brand'])
       expect(listing).not.toHaveProperty(field);
+    const patch = (version: number, fields: object) =>
+      seller.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/listings/' + listingId,
+        payload: { version, fields },
+      });
+    const helmet = await patch(1, {
+      gearKind: 'helmet',
+      gearGender: 'unisex',
+      gearSubtype: 'modular',
+      gearMaterial: 'carbon',
+      gearSizes: ['L'],
+    });
+    expect(helmet.statusCode, helmet.body).toBe(200);
+    for (const invalid of [
+      { gearSizes: ['42'] },
+      { gearSubtype: 'knee' },
+      { gearSeason: 'winter' },
+    ])
+      expect((await patch(2, invalid)).statusCode).toBe(400);
+    const boots = await patch(2, { gearKind: 'boots', gearSizes: ['42', '42.5'] });
+    expect(boots.json()).toMatchObject({
+      gearKind: 'boots',
+      gearGender: 'unisex',
+      gearSizes: ['42', '42.5'],
+    });
+    expect(boots.json()).not.toHaveProperty('gearSubtype');
+    expect(boots.json()).not.toHaveProperty('gearMaterial');
+    const found = (
+      await reader.inject('/api/v1/listings?gearKind=boots&gearGender=unisex&gearSizes=42.5')
+    ).json();
+    expect(found.items.map((row: { id: string }) => row.id)).toContain(listingId);
+    const guard = await patch(3, {
+      gearKind: 'protection',
+      gearSubtype: 'neck',
+      gearSizes: ['one-size'],
+    });
+    expect(guard.json()).toMatchObject({
+      gearKind: 'protection',
+      gearSubtype: 'neck',
+      gearSizes: ['one-size'],
+    });
+    expect(
+      (await reader.inject('/api/v1/listings?gearKind=protection&gearSubtype=neck')).json().items,
+    ).toContainEqual(expect.objectContaining({ id: listingId }));
   });
 
   it.each(['sale', 'exchange', 'free'] as const)(

@@ -677,10 +677,108 @@ export interface components {
       model?: string;
       year?: number;
       /** @enum {string} */
+      gearKind?:
+        'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
+      /** @enum {string} */
+      gearGender?: 'unisex' | 'men' | 'women';
+      /** @enum {string} */
+      gearSubtype?:
+        | 'full'
+        | 'modular'
+        | 'open'
+        | 'cross'
+        | 'adventure'
+        | 'road'
+        | 'touring'
+        | 'sport'
+        | 'offroad'
+        | 'sneakers'
+        | 'insert'
+        | 'back'
+        | 'torso'
+        | 'neck'
+        | 'shorts'
+        | 'knee'
+        | 'elbow'
+        | 'mesh'
+        | 'jeans'
+        | 'short'
+        | 'long'
+        | 'one'
+        | 'two';
+      /** @enum {string} */
       gearSeason?: 'all-season' | 'winter' | 'summer';
       /** @enum {string} */
-      gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
-      gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+      gearMaterial?:
+        | 'thermoplastic'
+        | 'fiberglass'
+        | 'composite'
+        | 'carbon'
+        | 'faux-leather'
+        | 'leather'
+        | 'textile'
+        | 'combined'
+        | 'textile-leather'
+        | 'plastic'
+        | 'foam';
+      gearSizes?: (
+        | 'XS'
+        | 'S'
+        | 'M'
+        | 'L'
+        | 'XL'
+        | 'XXL'
+        | 'XXXL'
+        | 'XXXXL'
+        | '28'
+        | '28.5'
+        | '29'
+        | '29.5'
+        | '30'
+        | '30.5'
+        | '31'
+        | '31.5'
+        | '32'
+        | '32.5'
+        | '33'
+        | '33.5'
+        | '34'
+        | '34.5'
+        | '35'
+        | '35.5'
+        | '36'
+        | '36.5'
+        | '37'
+        | '37.5'
+        | '38'
+        | '38.5'
+        | '39'
+        | '39.5'
+        | '40'
+        | '40.5'
+        | '41'
+        | '41.5'
+        | '42'
+        | '42.5'
+        | '43'
+        | '43.5'
+        | '44'
+        | '44.5'
+        | '45'
+        | '45.5'
+        | '46'
+        | '46.5'
+        | '47'
+        | '47.5'
+        | '48'
+        | '48.5'
+        | '49'
+        | '49.5'
+        | '50'
+        | '50.5'
+        | '51'
+        | 'one-size'
+      )[];
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -767,11 +865,111 @@ export interface components {
     };
     /** DraftFields */
     'def-4': {
-      gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+      /** @enum {string|null} */
+      gearKind?:
+        'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other' | null;
+      /** @enum {string|null} */
+      gearSubtype?:
+        | 'full'
+        | 'modular'
+        | 'open'
+        | 'cross'
+        | 'adventure'
+        | 'road'
+        | 'touring'
+        | 'sport'
+        | 'offroad'
+        | 'sneakers'
+        | 'insert'
+        | 'back'
+        | 'torso'
+        | 'neck'
+        | 'shorts'
+        | 'knee'
+        | 'elbow'
+        | 'mesh'
+        | 'jeans'
+        | 'short'
+        | 'long'
+        | 'one'
+        | 'two'
+        | null;
+      /** @enum {string|null} */
+      gearGender?: 'unisex' | 'men' | 'women' | null;
+      gearSizes?: (
+        | 'XS'
+        | 'S'
+        | 'M'
+        | 'L'
+        | 'XL'
+        | 'XXL'
+        | 'XXXL'
+        | 'XXXXL'
+        | '28'
+        | '28.5'
+        | '29'
+        | '29.5'
+        | '30'
+        | '30.5'
+        | '31'
+        | '31.5'
+        | '32'
+        | '32.5'
+        | '33'
+        | '33.5'
+        | '34'
+        | '34.5'
+        | '35'
+        | '35.5'
+        | '36'
+        | '36.5'
+        | '37'
+        | '37.5'
+        | '38'
+        | '38.5'
+        | '39'
+        | '39.5'
+        | '40'
+        | '40.5'
+        | '41'
+        | '41.5'
+        | '42'
+        | '42.5'
+        | '43'
+        | '43.5'
+        | '44'
+        | '44.5'
+        | '45'
+        | '45.5'
+        | '46'
+        | '46.5'
+        | '47'
+        | '47.5'
+        | '48'
+        | '48.5'
+        | '49'
+        | '49.5'
+        | '50'
+        | '50.5'
+        | '51'
+        | 'one-size'
+      )[];
       /** @enum {string|null} */
       gearSeason?: 'all-season' | 'winter' | 'summer' | null;
       /** @enum {string|null} */
-      gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather' | null;
+      gearMaterial?:
+        | 'thermoplastic'
+        | 'fiberglass'
+        | 'composite'
+        | 'carbon'
+        | 'faux-leather'
+        | 'leather'
+        | 'textile'
+        | 'combined'
+        | 'textile-leather'
+        | 'plastic'
+        | 'foam'
+        | null;
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -869,10 +1067,108 @@ export interface components {
       model?: string;
       year?: number;
       /** @enum {string} */
+      gearKind?:
+        'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
+      /** @enum {string} */
+      gearGender?: 'unisex' | 'men' | 'women';
+      /** @enum {string} */
+      gearSubtype?:
+        | 'full'
+        | 'modular'
+        | 'open'
+        | 'cross'
+        | 'adventure'
+        | 'road'
+        | 'touring'
+        | 'sport'
+        | 'offroad'
+        | 'sneakers'
+        | 'insert'
+        | 'back'
+        | 'torso'
+        | 'neck'
+        | 'shorts'
+        | 'knee'
+        | 'elbow'
+        | 'mesh'
+        | 'jeans'
+        | 'short'
+        | 'long'
+        | 'one'
+        | 'two';
+      /** @enum {string} */
       gearSeason?: 'all-season' | 'winter' | 'summer';
       /** @enum {string} */
-      gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
-      gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+      gearMaterial?:
+        | 'thermoplastic'
+        | 'fiberglass'
+        | 'composite'
+        | 'carbon'
+        | 'faux-leather'
+        | 'leather'
+        | 'textile'
+        | 'combined'
+        | 'textile-leather'
+        | 'plastic'
+        | 'foam';
+      gearSizes?: (
+        | 'XS'
+        | 'S'
+        | 'M'
+        | 'L'
+        | 'XL'
+        | 'XXL'
+        | 'XXXL'
+        | 'XXXXL'
+        | '28'
+        | '28.5'
+        | '29'
+        | '29.5'
+        | '30'
+        | '30.5'
+        | '31'
+        | '31.5'
+        | '32'
+        | '32.5'
+        | '33'
+        | '33.5'
+        | '34'
+        | '34.5'
+        | '35'
+        | '35.5'
+        | '36'
+        | '36.5'
+        | '37'
+        | '37.5'
+        | '38'
+        | '38.5'
+        | '39'
+        | '39.5'
+        | '40'
+        | '40.5'
+        | '41'
+        | '41.5'
+        | '42'
+        | '42.5'
+        | '43'
+        | '43.5'
+        | '44'
+        | '44.5'
+        | '45'
+        | '45.5'
+        | '46'
+        | '46.5'
+        | '47'
+        | '47.5'
+        | '48'
+        | '48.5'
+        | '49'
+        | '49.5'
+        | '50'
+        | '50.5'
+        | '51'
+        | 'one-size'
+      )[];
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -1335,9 +1631,104 @@ export interface operations {
   listListings: {
     parameters: {
       query?: {
+        gearKind?:
+          'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
+        gearGender?: 'unisex' | 'men' | 'women';
+        gearSubtype?:
+          | 'full'
+          | 'modular'
+          | 'open'
+          | 'cross'
+          | 'adventure'
+          | 'road'
+          | 'touring'
+          | 'sport'
+          | 'offroad'
+          | 'sneakers'
+          | 'insert'
+          | 'back'
+          | 'torso'
+          | 'neck'
+          | 'shorts'
+          | 'knee'
+          | 'elbow'
+          | 'mesh'
+          | 'jeans'
+          | 'short'
+          | 'long'
+          | 'one'
+          | 'two';
         gearSeason?: 'all-season' | 'winter' | 'summer';
-        gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
-        gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+        gearMaterial?:
+          | 'thermoplastic'
+          | 'fiberglass'
+          | 'composite'
+          | 'carbon'
+          | 'faux-leather'
+          | 'leather'
+          | 'textile'
+          | 'combined'
+          | 'textile-leather'
+          | 'plastic'
+          | 'foam';
+        gearSizes?: (
+          | 'XS'
+          | 'S'
+          | 'M'
+          | 'L'
+          | 'XL'
+          | 'XXL'
+          | 'XXXL'
+          | 'XXXXL'
+          | '28'
+          | '28.5'
+          | '29'
+          | '29.5'
+          | '30'
+          | '30.5'
+          | '31'
+          | '31.5'
+          | '32'
+          | '32.5'
+          | '33'
+          | '33.5'
+          | '34'
+          | '34.5'
+          | '35'
+          | '35.5'
+          | '36'
+          | '36.5'
+          | '37'
+          | '37.5'
+          | '38'
+          | '38.5'
+          | '39'
+          | '39.5'
+          | '40'
+          | '40.5'
+          | '41'
+          | '41.5'
+          | '42'
+          | '42.5'
+          | '43'
+          | '43.5'
+          | '44'
+          | '44.5'
+          | '45'
+          | '45.5'
+          | '46'
+          | '46.5'
+          | '47'
+          | '47.5'
+          | '48'
+          | '48.5'
+          | '49'
+          | '49.5'
+          | '50'
+          | '50.5'
+          | '51'
+          | 'one-size'
+        )[];
         q?: string;
         type?: 'motorcycle' | 'part' | 'gear';
         category?: string;
@@ -1445,10 +1836,108 @@ export interface operations {
             model?: string;
             year?: number;
             /** @enum {string} */
+            gearKind?:
+              'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
+            /** @enum {string} */
+            gearGender?: 'unisex' | 'men' | 'women';
+            /** @enum {string} */
+            gearSubtype?:
+              | 'full'
+              | 'modular'
+              | 'open'
+              | 'cross'
+              | 'adventure'
+              | 'road'
+              | 'touring'
+              | 'sport'
+              | 'offroad'
+              | 'sneakers'
+              | 'insert'
+              | 'back'
+              | 'torso'
+              | 'neck'
+              | 'shorts'
+              | 'knee'
+              | 'elbow'
+              | 'mesh'
+              | 'jeans'
+              | 'short'
+              | 'long'
+              | 'one'
+              | 'two';
+            /** @enum {string} */
             gearSeason?: 'all-season' | 'winter' | 'summer';
             /** @enum {string} */
-            gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
-            gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+            gearMaterial?:
+              | 'thermoplastic'
+              | 'fiberglass'
+              | 'composite'
+              | 'carbon'
+              | 'faux-leather'
+              | 'leather'
+              | 'textile'
+              | 'combined'
+              | 'textile-leather'
+              | 'plastic'
+              | 'foam';
+            gearSizes?: (
+              | 'XS'
+              | 'S'
+              | 'M'
+              | 'L'
+              | 'XL'
+              | 'XXL'
+              | 'XXXL'
+              | 'XXXXL'
+              | '28'
+              | '28.5'
+              | '29'
+              | '29.5'
+              | '30'
+              | '30.5'
+              | '31'
+              | '31.5'
+              | '32'
+              | '32.5'
+              | '33'
+              | '33.5'
+              | '34'
+              | '34.5'
+              | '35'
+              | '35.5'
+              | '36'
+              | '36.5'
+              | '37'
+              | '37.5'
+              | '38'
+              | '38.5'
+              | '39'
+              | '39.5'
+              | '40'
+              | '40.5'
+              | '41'
+              | '41.5'
+              | '42'
+              | '42.5'
+              | '43'
+              | '43.5'
+              | '44'
+              | '44.5'
+              | '45'
+              | '45.5'
+              | '46'
+              | '46.5'
+              | '47'
+              | '47.5'
+              | '48'
+              | '48.5'
+              | '49'
+              | '49.5'
+              | '50'
+              | '50.5'
+              | '51'
+              | 'one-size'
+            )[];
             motorcycle?: {
               /** @enum {string} */
               deal?: 'Продажа' | 'Обмен';
@@ -2114,12 +2603,119 @@ export interface operations {
           /** @enum {string} */
           status?: 'sold' | 'archived';
           fields?: {
-            gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+            /** @enum {string|null} */
+            gearKind?:
+              | 'helmet'
+              | 'boots'
+              | 'protection'
+              | 'jacket'
+              | 'pants'
+              | 'gloves'
+              | 'suit'
+              | 'other'
+              | null;
+            /** @enum {string|null} */
+            gearSubtype?:
+              | 'full'
+              | 'modular'
+              | 'open'
+              | 'cross'
+              | 'adventure'
+              | 'road'
+              | 'touring'
+              | 'sport'
+              | 'offroad'
+              | 'sneakers'
+              | 'insert'
+              | 'back'
+              | 'torso'
+              | 'neck'
+              | 'shorts'
+              | 'knee'
+              | 'elbow'
+              | 'mesh'
+              | 'jeans'
+              | 'short'
+              | 'long'
+              | 'one'
+              | 'two'
+              | null;
+            /** @enum {string|null} */
+            gearGender?: 'unisex' | 'men' | 'women' | null;
+            gearSizes?: (
+              | 'XS'
+              | 'S'
+              | 'M'
+              | 'L'
+              | 'XL'
+              | 'XXL'
+              | 'XXXL'
+              | 'XXXXL'
+              | '28'
+              | '28.5'
+              | '29'
+              | '29.5'
+              | '30'
+              | '30.5'
+              | '31'
+              | '31.5'
+              | '32'
+              | '32.5'
+              | '33'
+              | '33.5'
+              | '34'
+              | '34.5'
+              | '35'
+              | '35.5'
+              | '36'
+              | '36.5'
+              | '37'
+              | '37.5'
+              | '38'
+              | '38.5'
+              | '39'
+              | '39.5'
+              | '40'
+              | '40.5'
+              | '41'
+              | '41.5'
+              | '42'
+              | '42.5'
+              | '43'
+              | '43.5'
+              | '44'
+              | '44.5'
+              | '45'
+              | '45.5'
+              | '46'
+              | '46.5'
+              | '47'
+              | '47.5'
+              | '48'
+              | '48.5'
+              | '49'
+              | '49.5'
+              | '50'
+              | '50.5'
+              | '51'
+              | 'one-size'
+            )[];
             /** @enum {string|null} */
             gearSeason?: 'all-season' | 'winter' | 'summer' | null;
             /** @enum {string|null} */
             gearMaterial?:
-              'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather' | null;
+              | 'thermoplastic'
+              | 'fiberglass'
+              | 'composite'
+              | 'carbon'
+              | 'faux-leather'
+              | 'leather'
+              | 'textile'
+              | 'combined'
+              | 'textile-leather'
+              | 'plastic'
+              | 'foam'
+              | null;
             motorcycle?: {
               /** @enum {string} */
               deal?: 'Продажа' | 'Обмен';

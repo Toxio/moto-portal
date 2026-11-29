@@ -1,3 +1,4 @@
+import { gearChanges } from '../gear.js';
 import { Prisma } from '@prisma/client';
 import { DraftError } from './access.js';
 import type { DraftFields } from './schema.js';
@@ -82,8 +83,16 @@ export async function mergeAnswer(
     !(await tx.motorcycleBrand.findUnique({ where: { name: answer.brand } }))
   )
     invalidField('brand', 'Выберите марку из справочника.');
-  Object.assign(fields, answer);
+  Object.assign(
+    fields,
+    (answer.type ?? fields.type) === 'gear'
+      ? gearChanges(fields.gearKind, answer, invalidField)
+      : answer,
+  );
   if (fields.type !== 'gear') {
+    delete fields.gearKind;
+    delete fields.gearGender;
+    delete fields.gearSubtype;
     delete fields.gearSeason;
     delete fields.gearMaterial;
     delete fields.gearSizes;
@@ -158,6 +167,9 @@ export function listingFromDraft(
     }),
     ...(type === 'gear' && {
       brand: fields.brand,
+      gearKind: fields.gearKind,
+      gearGender: fields.gearGender,
+      gearSubtype: fields.gearSubtype,
       gearSeason: fields.gearSeason,
       gearMaterial: fields.gearMaterial,
       gearSizes: fields.gearSizes,

@@ -122,6 +122,9 @@ export const publicFields = {
   brand: true,
   model: true,
   year: true,
+  gearKind: true,
+  gearSubtype: true,
+  gearGender: true,
   gearSeason: true,
   gearMaterial: true,
   gearSizes: true,
@@ -154,6 +157,9 @@ export function listingDto(row: ListingRow) {
     brand,
     model,
     year,
+    gearKind,
+    gearSubtype,
+    gearGender,
     gearSeason,
     gearMaterial,
     gearSizes,
@@ -170,6 +176,9 @@ export function listingDto(row: ListingRow) {
     ...fields,
     ...(row.type === 'part' && { dealMode, negotiable, ...(partKind && { partKind }) }),
     ...(row.type === 'gear' && {
+      ...(gearKind && { gearKind }),
+      ...(gearGender && { gearGender }),
+      ...(gearSubtype && { gearSubtype }),
       ...(gearSeason && { gearSeason }),
       ...(gearMaterial && { gearMaterial }),
       gearSizes,
@@ -235,8 +244,18 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
     if (q.partKind) predicates.push(Prisma.sql`"partKind" = ${q.partKind}::"PartKind"`);
     if (q.negotiable !== undefined) predicates.push(Prisma.sql`negotiable = ${q.negotiable}`);
   }
-  if (q.gearSeason || q.gearMaterial || q.gearSizes?.length) {
+  if (
+    q.gearKind ||
+    q.gearSubtype ||
+    q.gearGender ||
+    q.gearSeason ||
+    q.gearMaterial ||
+    q.gearSizes?.length
+  ) {
     predicates.push(Prisma.sql`type = 'gear'`);
+    if (q.gearKind) predicates.push(Prisma.sql`"gearKind" = ${q.gearKind}`);
+    if (q.gearSubtype) predicates.push(Prisma.sql`"gearSubtype" = ${q.gearSubtype}`);
+    if (q.gearGender) predicates.push(Prisma.sql`"gearGender" = ${q.gearGender}`);
     if (q.gearSeason) predicates.push(Prisma.sql`"gearSeason" = ${q.gearSeason}`);
     if (q.gearMaterial) predicates.push(Prisma.sql`"gearMaterial" = ${q.gearMaterial}`);
     if (q.gearSizes?.length)

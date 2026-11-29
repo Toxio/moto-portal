@@ -1,5 +1,13 @@
 import { GearFields } from '@/features/listings/GearFields';
-import { gearSizes, seasonLabels, materialLabels } from '@/features/listings/gearOptions';
+import {
+  gearKinds,
+  genderLabels,
+  kindFrom,
+  sizesFor,
+  type Subtype,
+  seasonLabels,
+  materialLabels,
+} from '@/features/listings/gearOptions';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages } from '@/hooks/useListingPages';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
@@ -66,20 +74,36 @@ export function ListingsPage() {
   const hasPrice = minPrice !== undefined || maxPrice !== undefined;
   const requestedCurrency = hasPrice ? params.get('currency') : null;
   const priceCurrency = CURRENCIES.find((c) => c === requestedCurrency) ?? 'UAH';
+  const kind = gear ? kindFrom(params.get('gearKind')) : undefined;
+  const gearConfig = kind && gearKinds[kind];
   const query: ListingQuery = {
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
     category: parts ? undefined : params.get('category') || undefined,
-    gearSeason: gear
-      ? (Object.keys(seasonLabels) as (keyof typeof seasonLabels)[]).find(
-          (v) => v === params.get('gearSeason'),
+    gearKind: kind,
+    gearGender: gear
+      ? (Object.keys(genderLabels) as (keyof typeof genderLabels)[]).find(
+          (v) => v === params.get('gearGender'),
         )
       : undefined,
+    gearSubtype: gearConfig
+      ? (Object.keys(gearConfig.subtypes) as Subtype[]).find((v) => v === params.get('gearSubtype'))
+      : undefined,
+    gearSeason:
+      gear && gearConfig?.season !== false
+        ? (Object.keys(seasonLabels) as (keyof typeof seasonLabels)[]).find(
+            (v) => v === params.get('gearSeason'),
+          )
+        : undefined,
     gearMaterial: gear
       ? (Object.keys(materialLabels) as (keyof typeof materialLabels)[]).find(
-          (v) => v === params.get('gearMaterial'),
+          (v) =>
+            v === params.get('gearMaterial') &&
+            (gearConfig?.materials ?? gearKinds.jacket.materials).includes(v),
         )
       : undefined,
-    gearSizes: gear ? gearSizes.filter((v) => params.getAll('gearSizes').includes(v)) : undefined,
+    gearSizes: gear
+      ? sizesFor(kind).filter((v) => params.getAll('gearSizes').includes(v))
+      : undefined,
     dealMode,
     partKind: parts ? PART_KINDS.find((o) => o.value === params.get('partKind'))?.value : undefined,
     negotiable: parts && priced && params.get('negotiable') === 'true' ? true : undefined,
