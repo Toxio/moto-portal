@@ -771,10 +771,11 @@
           "id": { "type": "string", "format": "uuid" },
           "listing": {
             "type": "object",
-            "required": ["id", "title", "status"],
+            "required": ["id", "title", "imageUrl", "status"],
             "properties": {
               "id": { "type": "string" },
               "title": { "type": "string" },
+              "imageUrl": { "type": "string" },
               "status": { "type": "string", "enum": ["published", "sold", "archived"] }
             }
           },

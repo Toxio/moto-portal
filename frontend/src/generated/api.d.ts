@@ -1224,6 +1224,7 @@ export interface components {
       listing: {
         id: string;
         title: string;
+        imageUrl: string;
         /** @enum {string} */
         status: 'published' | 'sold' | 'archived';
       };

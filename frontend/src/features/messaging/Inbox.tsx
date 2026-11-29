@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ListingThumbnail } from './ListingThumbnail';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { conversationUrl, inboxPage, messageDate } from './api';
@@ -51,20 +52,27 @@ function ConversationList({
               <li key={id}>
                 <Link
                   to={conversationUrl(id)}
-                  className="block space-y-1 rounded-lg px-2 py-3 hover:bg-white/5"
+                  className="focus-visible:outline-accent flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/5"
                 >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="font-semibold wrap-anywhere">{otherUser.nickname}</span>
-                    <time className="text-muted shrink-0 text-xs" dateTime={updatedAt}>
-                      {messageDate.format(new Date(updatedAt))}
-                    </time>
+                  <ListingThumbnail listing={listing} />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="font-semibold wrap-anywhere">{listing.title}</span>
+                      <time className="text-muted shrink-0 text-xs" dateTime={updatedAt}>
+                        {messageDate.format(new Date(updatedAt))}
+                      </time>
+                    </div>
+                    <p className="truncate text-sm text-zinc-300">
+                      {otherUser.nickname}
+                      {listing.status !== 'published' &&
+                        (listing.status === 'sold' ? ' · Продано' : ' · Снято с публикации')}
+                    </p>
+                    <p className="text-muted truncate text-sm">
+                      {lastMessage
+                        ? (lastMessage.senderId === userId ? 'Вы · ' : '') + lastMessage.text
+                        : 'Сообщений пока нет'}
+                    </p>
                   </div>
-                  <p className="truncate text-sm">{listing.title}</p>
-                  <p className="text-muted truncate text-sm">
-                    {lastMessage
-                      ? (lastMessage.senderId === userId ? 'Вы · ' : '') + lastMessage.text
-                      : 'Сообщений пока нет'}
-                  </p>
                 </Link>
               </li>
             ))}

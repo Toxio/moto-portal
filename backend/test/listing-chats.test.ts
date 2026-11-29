@@ -92,7 +92,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const { buyer, seller, listingId, chat } = await setup();
       expect(chat).toMatchObject({
         otherUser: { id: seller.id, nickname: 'Продавец' },
-        listing: { id: listingId, status: 'published' },
+        listing: { id: listingId, imageUrl: '/bike.jpg', status: 'published' },
         lastMessage: null,
       });
       expect(chat.otherUser).not.toHaveProperty('email');

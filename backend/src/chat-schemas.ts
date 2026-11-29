@@ -27,10 +27,11 @@ export const chatSchema = {
     id: uuid,
     listing: {
       type: 'object',
-      required: ['id', 'title', 'status'],
+      required: ['id', 'title', 'imageUrl', 'status'],
       properties: {
         id: text,
         title: text,
+        imageUrl: text,
         status: { type: 'string', enum: ['published', 'sold', 'archived'] },
       },
     },

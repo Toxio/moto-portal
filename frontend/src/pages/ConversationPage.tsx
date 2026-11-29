@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth } from '@/features/auth/AuthContext';
-import { conversationUrl, messageDate, openConversation } from '@/features/messaging/api';
+import { conversationUrl, openConversation } from '@/features/messaging/api';
+import { ListingThumbnail } from '@/features/messaging/ListingThumbnail';
 import { MessageComposer } from '@/features/messaging/MessageComposer';
 import { useConversation } from '@/features/messaging/useConversation';
 import { isUnavailable } from '@/features/messaging/usePolling';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
+
+const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric' });
+const timeFormat = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 
 export function ContactSellerPage() {
   const { id } = useParams();
@@ -105,23 +109,33 @@ function Chat({ id, userId }: { id: string; userId: string }) {
           )}
           {conversation && (
             <section className="glass-panel space-y-4 rounded-xl p-4 sm:p-6">
-              <header className="space-y-1">
-                <h2 className="text-2xl font-bold wrap-anywhere">
-                  Переписка с {conversation.otherUser.nickname}
-                </h2>
-                {conversation.listing.status === 'published' ? (
-                  <Link
-                    className="text-accent break-words hover:underline"
-                    to={'/listings/' + encodeURIComponent(conversation.listing.id)}
-                  >
-                    {conversation.listing.title}
-                  </Link>
-                ) : (
-                  <p className="text-muted break-words">
-                    {conversation.listing.title} ·{' '}
-                    {conversation.listing.status === 'sold' ? 'Продано' : 'Снято с публикации'}
+              <header className="flex items-center gap-3 border-b border-white/10 pb-4">
+                <ListingThumbnail listing={conversation.listing} />
+                <div className="min-w-0">
+                  <h2 className="text-lg leading-tight font-semibold wrap-anywhere">
+                    {conversation.listing.status === 'published' ? (
+                      <Link
+                        className="hover:underline"
+                        to={'/listings/' + encodeURIComponent(conversation.listing.id)}
+                      >
+                        {conversation.listing.title}{' '}
+                        <span aria-hidden="true" className="text-accent">
+                          ↗
+                        </span>
+                      </Link>
+                    ) : (
+                      conversation.listing.title
+                    )}
+                  </h2>
+                  <p className="mt-1 text-sm text-zinc-300">
+                    Переписка с {conversation.otherUser.nickname}
                   </p>
-                )}
+                  {conversation.listing.status !== 'published' && (
+                    <p className="mt-1 text-xs text-zinc-400">
+                      {conversation.listing.status === 'sold' ? 'Продано' : 'Снято с публикации'}
+                    </p>
+                  )}
+                </div>
               </header>
               {olderCursor && (
                 <Button
@@ -140,38 +154,51 @@ function Chat({ id, userId }: { id: string; userId: string }) {
               )}
               {messages.length ? (
                 <div
-                  className="flex max-h-[50svh] flex-col-reverse overflow-y-auto"
+                  className="flex h-[clamp(12rem,42dvh,28rem)] flex-col-reverse overflow-y-auto overscroll-contain rounded-lg bg-black/20 px-3"
                   role="log"
                   aria-label="История сообщений"
                   aria-live="polite"
                 >
-                  <ol className="flex shrink-0 flex-col gap-3 py-1">
-                    {messages.map((m) => {
+                  <ol className="flex shrink-0 flex-col gap-3 py-3">
+                    {messages.map((m, index) => {
                       const mine = m.senderId === userId;
+                      const date = new Date(m.createdAt);
+                      const firstOfDay =
+                        index === 0 ||
+                        date.toDateString() !==
+                          new Date(messages[index - 1].createdAt).toDateString();
                       return (
-                        <li
-                          key={m.id}
-                          className={cn(
-                            'max-w-[85%] space-y-1 rounded-xl border px-3 py-2',
-                            mine
-                              ? 'border-accent/25 bg-accent/10 self-end'
-                              : 'bg-secondary self-start border-white/10',
+                        <Fragment key={m.id}>
+                          {firstOfDay && (
+                            <li className="self-center py-1 text-xs text-zinc-400">
+                              {dayFormat.format(date)}
+                            </li>
                           )}
-                        >
-                          <p className="text-muted text-xs">
-                            <span>{mine ? 'Вы' : conversation.otherUser.nickname}</span> ·{' '}
-                            <time dateTime={m.createdAt}>
-                              {messageDate.format(new Date(m.createdAt))}
-                            </time>
-                          </p>
-                          <p className="text-sm wrap-anywhere whitespace-pre-wrap">{m.text}</p>
-                        </li>
+                          <li
+                            className={cn(
+                              'max-w-[85%] space-y-1 rounded-xl border px-3 py-2',
+                              mine
+                                ? 'border-accent/25 bg-accent/15 self-end rounded-br-sm'
+                                : 'bg-secondary self-start rounded-bl-sm border-white/10',
+                            )}
+                          >
+                            <p className="text-sm wrap-anywhere whitespace-pre-wrap">{m.text}</p>
+                            <p className="text-right text-xs text-zinc-400">
+                              <span className="sr-only">
+                                {mine ? 'Вы' : conversation.otherUser.nickname} ·{' '}
+                              </span>
+                              <time dateTime={m.createdAt}>{timeFormat.format(date)}</time>
+                            </p>
+                          </li>
+                        </Fragment>
                       );
                     })}
                   </ol>
                 </div>
               ) : (
-                <p className="text-muted">Сообщений пока нет.</p>
+                <p className="grid min-h-40 place-items-center rounded-lg bg-black/20 px-4 text-center text-sm text-zinc-400">
+                  Начните переписку об этом объявлении.
+                </p>
               )}
               <MessageComposer
                 conversationId={id}

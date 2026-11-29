@@ -130,6 +130,7 @@ export function ProfileMessages() {
 export function ProfilePage() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const inConversation = pathname.startsWith('/profile/messages/') && !!pathname.split('/')[3];
   const section = sections.find(({ path }) => pathname.split('/')[2] === path);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -142,9 +143,21 @@ export function ProfilePage() {
       <AccountRequired message="Войдите, чтобы открыть личный кабинет.">
         {user && (
           <div key={user.id} className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
-            <h1 className="mb-5 text-3xl font-bold sm:mb-7">Личный кабинет</h1>
+            <h1
+              className={
+                (inConversation ? 'sr-only md:not-sr-only ' : '') +
+                'mb-5 text-3xl font-bold sm:mb-7'
+              }
+            >
+              Личный кабинет
+            </h1>
             <div className="grid items-start gap-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-              <aside className="glass-panel overflow-hidden rounded-xl md:sticky md:top-20">
+              <aside
+                className={
+                  (inConversation ? 'hidden md:block ' : '') +
+                  'glass-panel overflow-hidden rounded-xl md:sticky md:top-20'
+                }
+              >
                 <div className="flex items-center gap-3 border-b border-white/10 p-4">
                   <span
                     aria-hidden="true"

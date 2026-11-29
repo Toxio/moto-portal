@@ -65,9 +65,12 @@ export function MessageComposer({
   }
 
   return (
-    <form className="space-y-3 border-t border-white/10 pt-4" onSubmit={submit}>
+    <form
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-white/10 pt-3"
+      onSubmit={submit}
+    >
       <label className="grid gap-2 text-sm font-medium">
-        Ваше сообщение
+        <span className="sr-only">Ваше сообщение</span>
         <textarea
           value={text}
           onChange={(event) => {
@@ -77,16 +80,32 @@ export function MessageComposer({
           disabled={busy}
           required
           maxLength={2000}
-          rows={3}
-          className="bg-secondary/50 focus:border-accent w-full resize-y rounded-lg border border-white/15 px-3 py-2 text-base outline-none"
+          rows={2}
+          placeholder="Написать сообщение…"
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              (event.ctrlKey || event.metaKey) &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+          className="bg-secondary/50 focus:border-accent max-h-40 min-h-12 w-full resize-y rounded-lg border border-white/15 px-3 py-2 text-base outline-none"
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="order-last col-span-full text-sm text-red-300">
           {error}
         </p>
       )}
-      <Button type="submit" disabled={busy || !text.trim()}>
+      <Button
+        className="min-h-12"
+        title="Отправить (Ctrl / ⌘ + Enter)"
+        type="submit"
+        disabled={busy || !text.trim()}
+      >
         {busy ? 'Отправляем…' : error ? 'Повторить отправку' : 'Отправить'}
       </Button>
     </form>
