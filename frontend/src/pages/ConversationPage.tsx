@@ -154,7 +154,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
               )}
               {messages.length ? (
                 <div
-                  className="flex h-[clamp(12rem,42dvh,28rem)] flex-col-reverse overflow-y-auto overscroll-contain rounded-lg bg-black/20 px-3"
+                  className="flex max-h-[min(55dvh,32rem)] flex-col-reverse overflow-y-auto overscroll-contain rounded-lg bg-black/20 px-3"
                   role="log"
                   aria-label="История сообщений"
                   aria-live="polite"
@@ -196,7 +196,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                   </ol>
                 </div>
               ) : (
-                <p className="grid min-h-40 place-items-center rounded-lg bg-black/20 px-4 text-center text-sm text-zinc-400">
+                <p className="rounded-lg bg-black/20 px-4 py-4 text-center text-sm text-zinc-400">
                   Начните переписку об этом объявлении.
                 </p>
               )}

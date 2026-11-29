@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["cdg1"],
   "framework": "fastify",
   "buildCommand": "npm run build && node scripts/build-admin-assets.mjs && node --test scripts/check-vercel-start.mjs && if [ \"$VERCEL_ENV\" = production ]; then npm run db:migrate; fi",
   "installCommand": "npm ci --workspace @la-moto/backend --include=dev --include=optional"
