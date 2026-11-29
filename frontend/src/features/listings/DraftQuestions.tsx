@@ -1,3 +1,5 @@
+import { GearBrand, GearFields } from './GearFields';
+import { gearSizes } from './gearOptions';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
@@ -151,12 +153,15 @@ export function DraftQuestionForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const patch: Record<string, string | number | boolean | null> = {};
+    const gear = fields.type === 'gear' && (step === 'description' || step === 'edit');
     for (const [key, value] of form) {
-      if (key.startsWith('moto.') || key.startsWith('group.')) continue;
+      if (key === 'gearSizes' || key.startsWith('moto.') || key.startsWith('group.')) continue;
       if (typeof value !== 'string') continue;
       const clean = value.trim();
       if (!clean) {
-        if (key === 'brand' && part && fields.brand) patch.brand = null;
+        if (gear && (key === 'gearSeason' || key === 'gearMaterial') && fields[key])
+          patch[key] = null;
+        if (key === 'brand' && (part || gear) && fields.brand) patch.brand = null;
         if (key === 'category' && fields.category) patch.category = null;
         const input = event.currentTarget.elements.namedItem(key);
         if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
@@ -174,7 +179,12 @@ export function DraftQuestionForm({
     onAnswer(
       form.has('group.deal') || form.has('group.drive')
         ? { ...patch, motorcycle: readDetails(form, fields.motorcycle) }
-        : patch,
+        : gear
+          ? {
+              ...patch,
+              gearSizes: gearSizes.filter((size) => form.getAll('gearSizes').includes(size)),
+            }
+          : patch,
     );
   }
 
@@ -257,6 +267,12 @@ export function DraftQuestionForm({
         ))}
       {(step === 'description' || step === 'edit') && (
         <>
+          {fields.type === 'gear' && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <GearBrand brand={fields.brand} />
+              <GearFields fields={fields} />
+            </div>
+          )}
           <Field name="Название *">
             <Input name="title" required maxLength={160} defaultValue={fields.title} />
           </Field>

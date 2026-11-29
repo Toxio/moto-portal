@@ -83,6 +83,11 @@ export async function mergeAnswer(
   )
     invalidField('brand', 'Выберите марку из справочника.');
   Object.assign(fields, answer);
+  if (fields.type !== 'gear') {
+    delete fields.gearSeason;
+    delete fields.gearMaterial;
+    delete fields.gearSizes;
+  }
   if (fields.type !== 'part') {
     delete fields.partKind;
     delete fields.dealMode;
@@ -93,7 +98,7 @@ export async function mergeAnswer(
     delete fields.negotiable;
   }
   if (fields.type !== 'motorcycle') {
-    if (fields.type !== 'part' || !fields.brand) delete fields.brand;
+    if (!fields.brand) delete fields.brand;
     delete fields.model;
     delete fields.year;
     delete fields.category;
@@ -150,6 +155,12 @@ export function listingFromDraft(
       model: required('model'),
       year: required('year'),
       mileageKm: required('mileageKm'),
+    }),
+    ...(type === 'gear' && {
+      brand: fields.brand,
+      gearSeason: fields.gearSeason,
+      gearMaterial: fields.gearMaterial,
+      gearSizes: fields.gearSizes,
     }),
     ...(type === 'part' && {
       partId: required('partId'),

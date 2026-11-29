@@ -167,9 +167,13 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
             invalidField(key, 'Поле доступно только для мотоциклов.');
         }
         if (
-          (row.type === 'gear' && changes.brand !== undefined) ||
-          (row.type === 'motorcycle' && changes.brand === null)
+          row.type !== 'gear' &&
+          (changes.gearSeason !== undefined ||
+            changes.gearMaterial !== undefined ||
+            changes.gearSizes !== undefined)
         )
+          invalidField('gearSizes', 'Поле доступно только для экипировки.');
+        if (row.type === 'motorcycle' && changes.brand === null)
           invalidField('brand', 'Проверьте марку.');
         if (
           row.type !== 'part' &&
@@ -184,6 +188,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         } else if (row.dealMode !== 'sale' && changes.price === undefined)
           invalidField('price', 'Укажите цену продажи.');
         if (
+          row.type !== 'gear' &&
           changes.brand &&
           !(await tx.motorcycleBrand.findUnique({ where: { name: changes.brand } }))
         )

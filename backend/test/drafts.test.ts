@@ -313,6 +313,66 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect(illustrated.every((type: { imageUrl: string }) => Boolean(type.imageUrl))).toBe(true);
   });
 
+  it('publishes gear details, matches any selected size and clears optional fields on edit', async () => {
+    const { url, draft } = await start();
+    const details = {
+      brand: 'Test Gear',
+      gearSeason: 'winter',
+      gearMaterial: 'textile-leather',
+      gearSizes: ['M', 'XXXL'],
+    };
+    const saved = await seller.inject({
+      method: 'POST',
+      url: url + '/messages',
+      payload: {
+        version: draft.version,
+        clientMessageId: randomUUID(),
+        fields: {
+          type: 'gear',
+          title: 'Куртка',
+          description: 'Куртка с защитой',
+          condition: 'new',
+          price: 100,
+          currency: 'EUR',
+          city: 'Киев',
+          ...details,
+        },
+      },
+    });
+    expect(saved.json().fields).toMatchObject(details);
+    await db.prisma.media.create({ data: { draftId: draft.id, position: 0, status: 'ready' } });
+    const posted = await seller.inject({
+      method: 'POST',
+      url: url + '/publish',
+      payload: { version: saved.json().version },
+    });
+    expect(posted.statusCode, posted.body).toBe(200);
+    listingId = posted.json().listingId;
+    const base =
+      '/api/v1/listings?type=gear&brand=Test%20Gear&gearSeason=winter&gearMaterial=textile-leather';
+    for (const [sizes, total] of [
+      ['&gearSizes=S&gearSizes=XXXL', 1],
+      ['&gearSizes=S', 0],
+    ] as const) {
+      const result = await reader.inject(base + sizes);
+      expect(result.json().total, result.body).toBe(total);
+      if (total) expect(result.json().items[0]).toMatchObject(details);
+    }
+    const edit = await seller.inject({
+      method: 'PATCH',
+      url: '/api/v1/me/listings/' + listingId,
+      payload: {
+        version: 0,
+        fields: { gearSizes: [], gearSeason: null, gearMaterial: null, brand: null },
+      },
+    });
+    expect(edit.statusCode, edit.body).toBe(200);
+    const listing = (await reader.inject('/api/v1/listings/' + listingId)).json();
+    expect(listing.gearSizes).toEqual([]);
+    for (const field of ['gearSeason', 'gearMaterial', 'brand'])
+      expect(listing).not.toHaveProperty(field);
+  });
+
   it.each(['sale', 'exchange', 'free'] as const)(
     'publishes a %s part with a catalog brand and part kind',
     async (dealMode) => {

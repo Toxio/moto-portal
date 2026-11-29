@@ -145,7 +145,11 @@ function stale(): never {
 }
 
 function listingFields(fields: Fields) {
-  const data: Partial<Omit<Listing, 'price' | 'motorcycle'> & { price: number }> = {};
+  const data: Partial<
+    Omit<Listing, 'price' | 'motorcycle' | 'gearSeason' | 'gearMaterial' | 'gearSizes'> & {
+      price: number;
+    }
+  > = {};
   for (const key of ['title', 'description', 'city'] as const)
     if (key in fields) data[key] = text(fields, key, limits[key].maxLength);
   for (const key of ['brand', 'model', 'partId'] as const)
@@ -200,6 +204,8 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
     stale();
   const data = listingFields(fields);
   const type = data.type ?? row.type;
+  if (row.type === 'gear' && type !== 'gear')
+    Object.assign(data, { gearSeason: null, gearMaterial: null, gearSizes: [] });
   if (row.type === 'part' && type !== 'part')
     Object.assign(data, { dealMode: 'sale', partKind: null, negotiable: false });
   if (type === 'motorcycle') {
@@ -424,10 +430,10 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
         saved = await tx.motorcycleBrand.update({ where: { id: recordId }, data: { name } });
         if (name !== previous.name) {
           await tx.listing.updateMany({
-            where: { brand: previous.name },
+            where: { brand: previous.name, type: { not: 'gear' } },
             data: { brand: name, revision: { increment: 1 } },
           });
-          await tx.$executeRaw`UPDATE listing_drafts SET fields=jsonb_set(fields,'{brand}',to_jsonb(${name}::text)), version=version+1,"updatedAt"=now() WHERE status='active' AND fields->>'brand'=${previous.name}`;
+          await tx.$executeRaw`UPDATE listing_drafts SET fields=jsonb_set(fields,'{brand}',to_jsonb(${name}::text)), version=version+1,"updatedAt"=now() WHERE status='active' AND fields->>'type' IS DISTINCT FROM 'gear' AND fields->>'brand'=${previous.name}`;
         }
       } else if (resource === 'MotorcycleType')
         saved = await tx.motorcycleType.update({

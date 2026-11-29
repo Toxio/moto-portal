@@ -61,6 +61,19 @@
           "brand": { "type": "string" },
           "model": { "type": "string" },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "gearSeason": { "type": "string", "enum": ["all-season", "winter", "summer"] },
+          "gearMaterial": {
+            "type": "string",
+            "enum": ["faux-leather", "leather", "textile", "combined", "textile-leather"]
+          },
+          "gearSizes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"]
+            }
+          },
           "motorcycle": {
             "type": "object",
             "additionalProperties": false,
@@ -210,6 +223,24 @@
       "def-4": {
         "type": "object",
         "properties": {
+          "gearSizes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"]
+            }
+          },
+          "gearSeason": {
+            "type": "string",
+            "enum": ["all-season", "winter", "summer"],
+            "nullable": true
+          },
+          "gearMaterial": {
+            "type": "string",
+            "enum": ["faux-leather", "leather", "textile", "combined", "textile-leather"],
+            "nullable": true
+          },
           "motorcycle": {
             "type": "object",
             "additionalProperties": false,
@@ -346,6 +377,19 @@
           "brand": { "type": "string" },
           "model": { "type": "string" },
           "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+          "gearSeason": { "type": "string", "enum": ["all-season", "winter", "summer"] },
+          "gearMaterial": {
+            "type": "string",
+            "enum": ["faux-leather", "leather", "textile", "combined", "textile-leather"]
+          },
+          "gearSizes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"]
+            }
+          },
           "motorcycle": {
             "type": "object",
             "additionalProperties": false,
@@ -889,6 +933,34 @@
         "operationId": "listListings",
         "parameters": [
           {
+            "schema": { "type": "string", "enum": ["all-season", "winter", "summer"] },
+            "in": "query",
+            "name": "gearSeason",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["faux-leather", "leather", "textile", "combined", "textile-leather"]
+            },
+            "in": "query",
+            "name": "gearMaterial",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"]
+              }
+            },
+            "in": "query",
+            "name": "gearSizes",
+            "required": false
+          },
+          {
             "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
             "in": "query",
             "name": "q",
@@ -1086,6 +1158,19 @@
                     "brand": { "type": "string" },
                     "model": { "type": "string" },
                     "year": { "type": "integer", "minimum": 1800, "maximum": 9999 },
+                    "gearSeason": { "type": "string", "enum": ["all-season", "winter", "summer"] },
+                    "gearMaterial": {
+                      "type": "string",
+                      "enum": ["faux-leather", "leather", "textile", "combined", "textile-leather"]
+                    },
+                    "gearSizes": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"]
+                      }
+                    },
                     "motorcycle": {
                       "type": "object",
                       "additionalProperties": false,
@@ -1754,6 +1839,30 @@
                     "minProperties": 1,
                     "additionalProperties": false,
                     "properties": {
+                      "gearSizes": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "XXXXL"]
+                        }
+                      },
+                      "gearSeason": {
+                        "type": "string",
+                        "enum": ["all-season", "winter", "summer"],
+                        "nullable": true
+                      },
+                      "gearMaterial": {
+                        "type": "string",
+                        "enum": [
+                          "faux-leather",
+                          "leather",
+                          "textile",
+                          "combined",
+                          "textile-leather"
+                        ],
+                        "nullable": true
+                      },
                       "motorcycle": {
                         "type": "object",
                         "additionalProperties": false,

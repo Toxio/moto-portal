@@ -676,6 +676,11 @@ export interface components {
       brand?: string;
       model?: string;
       year?: number;
+      /** @enum {string} */
+      gearSeason?: 'all-season' | 'winter' | 'summer';
+      /** @enum {string} */
+      gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
+      gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -762,6 +767,11 @@ export interface components {
     };
     /** DraftFields */
     'def-4': {
+      gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+      /** @enum {string|null} */
+      gearSeason?: 'all-season' | 'winter' | 'summer' | null;
+      /** @enum {string|null} */
+      gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather' | null;
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -858,6 +868,11 @@ export interface components {
       brand?: string;
       model?: string;
       year?: number;
+      /** @enum {string} */
+      gearSeason?: 'all-season' | 'winter' | 'summer';
+      /** @enum {string} */
+      gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
+      gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
       motorcycle?: {
         /** @enum {string} */
         deal?: 'Продажа' | 'Обмен';
@@ -1320,6 +1335,9 @@ export interface operations {
   listListings: {
     parameters: {
       query?: {
+        gearSeason?: 'all-season' | 'winter' | 'summer';
+        gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
+        gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
         q?: string;
         type?: 'motorcycle' | 'part' | 'gear';
         category?: string;
@@ -1426,6 +1444,11 @@ export interface operations {
             brand?: string;
             model?: string;
             year?: number;
+            /** @enum {string} */
+            gearSeason?: 'all-season' | 'winter' | 'summer';
+            /** @enum {string} */
+            gearMaterial?: 'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather';
+            gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
             motorcycle?: {
               /** @enum {string} */
               deal?: 'Продажа' | 'Обмен';
@@ -2091,6 +2114,12 @@ export interface operations {
           /** @enum {string} */
           status?: 'sold' | 'archived';
           fields?: {
+            gearSizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL' | 'XXXXL')[];
+            /** @enum {string|null} */
+            gearSeason?: 'all-season' | 'winter' | 'summer' | null;
+            /** @enum {string|null} */
+            gearMaterial?:
+              'faux-leather' | 'leather' | 'textile' | 'combined' | 'textile-leather' | null;
             motorcycle?: {
               /** @enum {string} */
               deal?: 'Продажа' | 'Обмен';

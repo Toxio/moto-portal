@@ -1,3 +1,5 @@
+import { GearFields } from '@/features/listings/GearFields';
+import { gearSizes, seasonLabels, materialLabels } from '@/features/listings/gearOptions';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages } from '@/hooks/useListingPages';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
@@ -52,6 +54,7 @@ export function ListingsPage() {
     const value = params.get(key);
     return value ? Number(value) : undefined;
   }
+  const gear = tab === 'gear';
   const parts = tab === 'parts';
   const conditions = parts ? CONDITIONS.filter((c) => c.value !== 'for-parts') : CONDITIONS;
   const dealMode = parts
@@ -66,14 +69,25 @@ export function ListingsPage() {
   const query: ListingQuery = {
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
     category: parts ? undefined : params.get('category') || undefined,
+    gearSeason: gear
+      ? (Object.keys(seasonLabels) as (keyof typeof seasonLabels)[]).find(
+          (v) => v === params.get('gearSeason'),
+        )
+      : undefined,
+    gearMaterial: gear
+      ? (Object.keys(materialLabels) as (keyof typeof materialLabels)[]).find(
+          (v) => v === params.get('gearMaterial'),
+        )
+      : undefined,
+    gearSizes: gear ? gearSizes.filter((v) => params.getAll('gearSizes').includes(v)) : undefined,
     dealMode,
     partKind: parts ? PART_KINDS.find((o) => o.value === params.get('partKind'))?.value : undefined,
     negotiable: parts && priced && params.get('negotiable') === 'true' ? true : undefined,
     condition: conditions.find((c) => c.value === params.get('condition'))?.value,
     currency: hasPrice ? priceCurrency : undefined,
     brand: params.get('brand') || undefined,
-    model: parts ? undefined : params.get('model') || undefined,
-    year: parts ? undefined : numberParam('year'),
+    model: parts || gear ? undefined : params.get('model') || undefined,
+    year: parts || gear ? undefined : numberParam('year'),
     city: params.get('city') || undefined,
     partId: tab === 'parts' ? params.get('part') || undefined : undefined,
     minPrice,
@@ -83,7 +97,8 @@ export function ListingsPage() {
   };
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query))
-    if (value !== undefined) search.set(key, String(value));
+    if (Array.isArray(value)) value.forEach((item) => search.append(key, item));
+    else if (value !== undefined) search.set(key, String(value));
   const facets = useListingFacets(query.type);
 
   function updateParam(name: string, value: string | null) {
@@ -100,7 +115,7 @@ export function ListingsPage() {
     next.set('tab', tab);
     const form = new FormData(event.currentTarget);
     for (const [name, value] of form) {
-      if (typeof value === 'string' && value.trim()) next.set(name, value.trim());
+      if (typeof value === 'string' && value.trim()) next.append(name, value.trim());
     }
     if (!next.has('minPrice') && !next.has('maxPrice')) next.delete('currency');
     else if (!next.has('currency')) next.set('currency', priceCurrency);
@@ -173,10 +188,17 @@ export function ListingsPage() {
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <Select
               name="brand"
-              aria-label="Марка"
+              aria-label={gear ? 'Бренд производителя' : 'Марка'}
               defaultValue={query.brand || ''}
               options={[
-                { value: '', label: facets.loading ? 'Загружаем марки…' : 'Все марки' },
+                {
+                  value: '',
+                  label: facets.loading
+                    ? 'Загружаем марки…'
+                    : gear
+                      ? 'Все бренды производителей'
+                      : 'Все марки',
+                },
                 ...Array.from(
                   new Set([...(facets.data?.brands ?? []), ...(query.brand ? [query.brand] : [])]),
                 ).map((value) => ({ value, label: value })),
@@ -184,6 +206,8 @@ export function ListingsPage() {
             />
             {parts ? (
               <PartFields query={query} />
+            ) : gear ? (
+              <GearFields fields={query} filter />
             ) : (
               <>
                 <Input

@@ -1,3 +1,4 @@
+import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -68,11 +69,12 @@ export function ListingDetailPage() {
                 Тип запчасти · {listing.partKind === 'original' ? 'Оригинал' : 'Аналог'}
               </p>
             )}
+            {listing.type === 'gear' && <GearSummary fields={listing} />}
             <MotorcycleSummary details={listing.motorcycle} />
             <p className="text-muted mb-6">{listing.description}</p>
 
             <div className="mb-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-              {listing.brand && (
+              {listing.brand && listing.type !== 'gear' && (
                 <div>
                   <span className="text-muted">Марка</span>
                   <p className="font-medium">{listing.brand}</p>

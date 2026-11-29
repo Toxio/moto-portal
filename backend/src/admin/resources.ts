@@ -36,13 +36,23 @@ async function deleteDictionaryItem(
       ? (await tx.motorcycleBrand.findUniqueOrThrow({ where: { id } })).name
       : id;
   const listing = await tx.listing.findFirst({
-    where: { [field]: value, ...(resource === 'MotorcycleType' && { type: 'motorcycle' }) },
+    where: {
+      [field]: value,
+      ...(resource === 'MotorcycleBrand' && { type: { not: 'gear' as const } }),
+      ...(resource === 'MotorcycleType' && { type: 'motorcycle' }),
+    },
     select: { id: true },
   });
   const draft =
     !listing &&
     (await tx.listingDraft.findFirst({
-      where: { status: 'active', fields: { path: [field], equals: value } },
+      where: {
+        status: 'active',
+        ...(resource === 'MotorcycleBrand' && {
+          NOT: { fields: { path: ['type'], equals: 'gear' } },
+        }),
+        fields: { path: [field], equals: value },
+      },
       select: { id: true },
     }));
   if (listing || draft) return false;

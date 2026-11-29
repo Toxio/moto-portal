@@ -1,3 +1,4 @@
+import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -165,6 +166,7 @@ function ListingDraftEditor() {
                             Пробег {formatMileage(fields.mileageKm)}
                           </p>
                         )}
+                        {fields.type === 'gear' && <GearSummary fields={fields} />}
                         <MotorcycleSummary details={fields.motorcycle} />
                         <p className="mt-3 text-sm wrap-anywhere whitespace-pre-line">
                           {fields.description}

@@ -2,7 +2,8 @@ import type { Currency, ListingType } from '@prisma/client';
 import { conditions, currencies, mileageKmSchema, partSaleProperties, types } from '../catalog.js';
 
 import { motorcycleSchema } from '../motorcycles.js';
-export type DraftFields = {
+import { gearProperties, type GearFields } from '../gear.js';
+export type DraftFields = GearFields & {
   motorcycle?: Record<string, string | string[] | number | boolean>;
   type?: ListingType;
   title?: string;
@@ -30,6 +31,9 @@ export const draftFieldsSchema = {
   $id: 'DraftFields',
   type: 'object',
   properties: {
+    gearSizes: gearProperties.gearSizes,
+    gearSeason: { anyOf: [gearProperties.gearSeason, { type: 'null' }] },
+    gearMaterial: { anyOf: [gearProperties.gearMaterial, { type: 'null' }] },
     motorcycle: motorcycleSchema,
     type: enumString(types),
     title: term(160),
