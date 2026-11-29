@@ -100,13 +100,14 @@ export function GearFields({
       {(kind || initial.brand) &&
         (filter ? (
           <ListingBrandFilter
-            key={kind}
+            key={'brand-' + kind}
+            manufacturers={manufacturers}
             type="gear"
             gearKind={kind}
             brand={initial.brand ?? undefined}
           />
         ) : (
-          <GearBrand key={kind} manufacturers={manufacturers} brand={initial.brand} />
+          <GearBrand key={'brand-' + kind} manufacturers={manufacturers} brand={initial.brand} />
         ))}
       {dictionaries.error && (
         <RequestError
@@ -124,7 +125,7 @@ export function GearFields({
           options={[{ value: '', label: filter ? 'Любой' : 'Не указан' }, ...options(genderLabels)]}
         />
       </label>
-      <div key={kind ?? ''} className="contents">
+      <div key={'details-' + kind} className="contents">
         {config && Object.keys(config.subtypes).length > 0 && (
           <label className="grid gap-1.5 text-sm">
             {config.subtypeLabel}

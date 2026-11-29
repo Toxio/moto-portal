@@ -6,28 +6,39 @@ export function ListingBrandFilter({
   type,
   gearKind,
   brand,
-}: Pick<ListingQuery, 'type' | 'gearKind' | 'brand'>) {
+  manufacturers = [],
+}: Pick<ListingQuery, 'type' | 'gearKind' | 'brand'> & { manufacturers?: string[] }) {
   const facets = useListingFacets(type, gearKind);
   return (
     <>
-      <Select
-        name="brand"
-        aria-label={type === 'gear' ? 'Бренд производителя' : 'Марка'}
-        defaultValue={brand ?? ''}
-        options={[
-          {
-            value: '',
-            label: facets.loading
-              ? 'Загружаем…'
-              : type === 'gear'
-                ? 'Все бренды производителей'
-                : 'Все марки',
-          },
-          ...Array.from(new Set([...(facets.data?.brands ?? []), ...(brand ? [brand] : [])])).map(
-            (value) => ({ value, label: value }),
-          ),
-        ]}
-      />
+      <label className="grid content-start gap-1.5 text-sm">
+        {type === 'gear' ? 'Бренд производителя' : 'Марка'}
+        <Select
+          name="brand"
+          aria-label={type === 'gear' ? 'Бренд производителя' : 'Марка'}
+          defaultValue={brand ?? ''}
+          options={[
+            {
+              value: '',
+              label:
+                facets.loading && !manufacturers.length
+                  ? 'Загружаем…'
+                  : type === 'gear'
+                    ? 'Все бренды'
+                    : 'Все марки',
+            },
+            ...Array.from(
+              new Set([
+                ...manufacturers,
+                ...(facets.data?.brands ?? []),
+                ...(brand ? [brand] : []),
+              ]),
+            )
+              .sort((a, b) => a.localeCompare(b))
+              .map((value) => ({ value, label: value })),
+          ]}
+        />
+      </label>
       {facets.error && <RequestError message="Не удалось загрузить марки." retry={facets.retry} />}
     </>
   );
