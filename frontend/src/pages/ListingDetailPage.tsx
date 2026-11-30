@@ -1,8 +1,8 @@
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useLayoutEffect, useState } from 'react';
+import { Link, useNavigationType, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -14,6 +14,11 @@ import { formatDate, formatMileage, listingPrice } from '@/lib/utils';
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation !== 'POP') window.scrollTo(0, 0);
+  }, [id, navigation]);
+
   const { data: listing, loading, notFound, error, retry } = useListing(id!);
 
   if (loading) {
