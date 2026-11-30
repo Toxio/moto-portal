@@ -172,7 +172,7 @@ export function portalResources(db: PrismaClient, eventPhotos: string): Resource
       }),
       options: {
         id,
-        navigation: { name: 'Портал', icon: 'BookOpen' },
+        navigation: event ? null : { name: 'Journal', icon: 'BookOpen' },
         titleProperty: id === 'JournalModel' ? 'model' : 'title',
         listProperties: event
           ? ['title', 'city', 'date', 'state']

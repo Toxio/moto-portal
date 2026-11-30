@@ -91,7 +91,8 @@ export const adminLocale: Locale = {
         },
       },
       labels: {
-        PortalEvent: 'Заявки на события',
+        PortalEvent: 'События',
+        Journal: 'Журнал',
         JournalModel: 'Модели журнала',
         JournalVideo: 'Видео журнала',
         Listing: 'Объявления',
