@@ -58,6 +58,7 @@ function SubmissionForm() {
   const earliestEnd = Number.isFinite(startMillis)
     ? new Date(startMillis + 60_000).toISOString().slice(0, 16)
     : undefined;
+  const endBeforeMinimum = Boolean(endTime && earliestEnd && endTime < earliestEnd);
   const zones = useMemo(
     () =>
       Array.from(new Set([localZone, 'Europe/Kyiv', ...Intl.supportedValuesOf('timeZone')])).map(
@@ -213,9 +214,21 @@ function SubmissionForm() {
                   required
                   disabled={!earliestEnd}
                   min={earliestEnd}
+                  aria-invalid={endBeforeMinimum || undefined}
+                  aria-describedby={endBeforeMinimum ? 'event-end-error' : undefined}
+                  className={endBeforeMinimum ? 'border-red-400' : undefined}
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
                 />
+                {endBeforeMinimum && (
+                  <span
+                    id="event-end-error"
+                    role="alert"
+                    className="mt-1 block text-sm text-red-300"
+                  >
+                    Укажите дату и время окончания позже начала события.
+                  </span>
+                )}
               </label>
               <EventPhotoPicker
                 photos={photos}
