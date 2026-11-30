@@ -51,6 +51,13 @@ function SubmissionForm() {
     [version, setVersion] = useState(0);
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [zone, setZone] = useState(localZone);
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  // These inputs contain local calendar values. UTC arithmetic advances a wall-clock minute.
+  const startMillis = Date.parse(startTime + 'Z');
+  const earliestEnd = Number.isFinite(startMillis)
+    ? new Date(startMillis + 60_000).toISOString().slice(0, 16)
+    : undefined;
   const zones = useMemo(
     () =>
       Array.from(new Set([localZone, 'Europe/Kyiv', ...Intl.supportedValuesOf('timeZone')])).map(
@@ -118,6 +125,8 @@ function SubmissionForm() {
         }),
       });
       form.reset();
+      setStartTime('');
+      setEndTime('');
       setPhotos([]);
       setCoverLink('');
       submissionId.current = null;
@@ -182,12 +191,32 @@ function SubmissionForm() {
                   options={zones}
                 />
               </div>
-              {['date', 'endDate'].map((name, i) => (
-                <label key={name}>
-                  {i ? 'Окончание' : 'Начало'}
-                  <Input type="datetime-local" name={name} required />
-                </label>
-              ))}
+              <label>
+                Начало
+                <Input
+                  type="datetime-local"
+                  name="date"
+                  required
+                  value={startTime}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setStartTime(next);
+                    if (!next || endTime <= next) setEndTime('');
+                  }}
+                />
+              </label>
+              <label>
+                Окончание
+                <Input
+                  type="datetime-local"
+                  name="endDate"
+                  required
+                  disabled={!earliestEnd}
+                  min={earliestEnd}
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                />
+              </label>
               <EventPhotoPicker
                 photos={photos}
                 onChange={setPhotos}
