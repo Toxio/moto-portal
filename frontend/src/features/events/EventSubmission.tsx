@@ -1,9 +1,10 @@
+import { EventPhotoPicker, type EventPhotoFile } from './EventPhotoPicker';
 import { Select } from '@/components/ui/Select';
 import { eventInstant } from './event-time';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, useRef, useEffect, type FormEvent } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
-import { ApiError, requestJson } from '@/lib/api';
+import { ApiError, requestJson, requestApi } from '@/lib/api';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
@@ -32,7 +33,19 @@ function MySubmissions({ version }: { version: number }) {
   );
 }
 export function EventSubmission() {
+  const { user } = useAuth();
+  return <SubmissionForm key={user?.id ?? 'guest'} />;
+}
+function SubmissionForm() {
   const { user, openAuthModal } = useAuth();
+  const [photos, setPhotos] = useState<EventPhotoFile[]>([]);
+  const [preparing, setPreparing] = useState(false),
+    [coverLink, setCoverLink] = useState('');
+  const [progress, setProgress] = useState('');
+  const attempt = useRef<AbortController | null>(null);
+  const submissionId = useRef<string | null>(null);
+  useEffect(() => () => attempt.current?.abort(), []);
+
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
     [version, setVersion] = useState(0);
@@ -47,6 +60,7 @@ export function EventSubmission() {
   );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (preparing || attempt.current) return;
     const form = event.currentTarget,
       f = new FormData(form),
       v = (k: string) => String(f.get(k) ?? '').trim();
@@ -62,19 +76,35 @@ export function EventSubmission() {
     }
     const gallery = v('gallery').split(/\s+/).filter(Boolean);
     if (
-      gallery.length > 12 ||
+      gallery.length + Math.max(0, photos.length - (coverLink.trim() ? 0 : 1)) > 12 ||
       gallery.some((link) => !URL.canParse(link) || new URL(link).protocol !== 'https:')
     ) {
-      setNotice('Укажите до 12 полных HTTPS-ссылок на фотографии.');
+      setNotice('В галерее может быть до 12 фотографий, включая файлы и HTTPS-ссылки.');
       return;
     }
+    const controller = new AbortController();
+    attempt.current = controller;
+    submissionId.current ??= crypto.randomUUID();
     setBusy(true);
     setNotice('');
     try {
+      for (const [index, photo] of photos.entries()) {
+        setProgress('Загружаем фото ' + (index + 1) + ' из ' + photos.length + '…');
+        await requestApi('/api/v1/event-photos/' + photo.id, {
+          method: 'PUT',
+          signal: controller.signal,
+          headers: { 'Content-Type': photo.body.type },
+          body: photo.body,
+        });
+      }
+      setProgress('Отправляем заявку…');
       await requestJson('/api/v1/event-submissions', {
+        signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          submissionId: submissionId.current,
+          photoIds: photos.map((p) => p.id),
           title: v('title'),
           description: v('description'),
           city: v('city'),
@@ -88,15 +118,25 @@ export function EventSubmission() {
         }),
       });
       form.reset();
+      setPhotos([]);
+      setCoverLink('');
+      submissionId.current = null;
       setVersion((n) => n + 1);
       setNotice('Заявка отправлена на рассмотрение.');
     } catch (e) {
+      if (controller.signal.aborted) return;
       setNotice(
         e instanceof ApiError && e.status === 400
-          ? 'Проверьте даты, длину полей и HTTPS-ссылки.'
-          : 'Не удалось отправить заявку. Попробуйте ещё раз.',
+          ? e.code === 'INVALID_INPUT' || e.code === 'INVALID_PHOTO'
+            ? e.message
+            : 'Проверьте даты, длину полей и HTTPS-ссылки.'
+          : e instanceof ApiError && [413, 415, 507].includes(e.status)
+            ? e.message
+            : 'Не удалось отправить заявку. Попробуйте ещё раз.',
       );
     } finally {
+      attempt.current = null;
+      setProgress('');
       setBusy(false);
     }
   }
@@ -105,68 +145,87 @@ export function EventSubmission() {
       <summary className="cursor-pointer font-medium">Предложить событие</summary>
       {user ? (
         <>
-          <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                ['title', 'Название', 160],
-                ['city', 'Город', 100],
-                ['location', 'Место встречи', 200],
-              ] as const
-            ).map(([name, label, max]) => (
-              <label key={name}>
-                {label}
-                <Input
-                  name={name}
-                  maxLength={max}
-                  defaultValue={name === 'city' ? user.city : ''}
+          <form onSubmit={submit}>
+            <fieldset disabled={busy} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ['title', 'Название', 160],
+                  ['city', 'Город', 100],
+                  ['location', 'Место встречи', 200],
+                ] as const
+              ).map(([name, label, max]) => (
+                <label key={name}>
+                  {label}
+                  <Input
+                    name={name}
+                    maxLength={max}
+                    defaultValue={name === 'city' ? user.city : ''}
+                    required
+                  />
+                </label>
+              ))}
+              <label className="sm:col-span-2">
+                Описание
+                <textarea
                   required
+                  maxLength={4000}
+                  name="description"
+                  className="bg-secondary block w-full rounded-lg p-3"
                 />
               </label>
-            ))}
-            <label className="sm:col-span-2">
-              Описание
-              <textarea
-                required
-                maxLength={4000}
-                name="description"
-                className="bg-secondary block w-full rounded-lg p-3"
-              />
-            </label>
-            <div className="sm:col-span-2">
-              <p>Часовой пояс события</p>
-              <Select
-                aria-label="Часовой пояс события"
-                value={zone}
-                onChange={setZone}
-                options={zones}
-              />
-            </div>
-            {['date', 'endDate'].map((name, i) => (
-              <label key={name}>
-                {i ? 'Окончание' : 'Начало'}
-                <Input type="datetime-local" name={name} required />
-              </label>
-            ))}
-            <details className="rounded-lg border border-white/10 p-3 sm:col-span-2">
-              <summary className="cursor-pointer text-zinc-300">
-                Фото и ссылка на организатора
-              </summary>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {['sourceUrl', 'imageUrl'].map((name, i) => (
-                  <label key={name}>
-                    {i ? 'Ссылка на обложку' : 'Сайт организатора'}
-                    <Input name={name} type="url" pattern="https://.*" placeholder="https://" />
-                  </label>
-                ))}
-                <label className="sm:col-span-2">
-                  Галерея · до 12 HTTPS-ссылок, по одной на строку
-                  <textarea name="gallery" className="bg-secondary block w-full rounded-lg p-3" />
-                </label>
+              <div className="sm:col-span-2">
+                <p>Часовой пояс события</p>
+                <Select
+                  aria-label="Часовой пояс события"
+                  value={zone}
+                  onChange={setZone}
+                  options={zones}
+                />
               </div>
-            </details>
-            <Button disabled={busy} className="justify-self-start">
-              {busy ? 'Отправляем…' : 'Отправить на рассмотрение'}
-            </Button>
+              {['date', 'endDate'].map((name, i) => (
+                <label key={name}>
+                  {i ? 'Окончание' : 'Начало'}
+                  <Input type="datetime-local" name={name} required />
+                </label>
+              ))}
+              <EventPhotoPicker
+                photos={photos}
+                onChange={setPhotos}
+                preparing={preparing}
+                setPreparing={setPreparing}
+                linkedCover={Boolean(coverLink.trim())}
+              />
+              <details className="rounded-lg border border-white/10 p-3 sm:col-span-2">
+                <summary className="cursor-pointer text-zinc-300">
+                  Добавить ссылки на фото или сайт организатора
+                </summary>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {['sourceUrl', 'imageUrl'].map((name, i) => (
+                    <label key={name}>
+                      {i ? 'Ссылка на обложку' : 'Сайт организатора'}
+                      <Input
+                        name={name}
+                        {...(name === 'imageUrl' && {
+                          value: coverLink,
+                          onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                            setCoverLink(e.target.value),
+                        })}
+                        type="url"
+                        pattern="https://.*"
+                        placeholder="https://"
+                      />
+                    </label>
+                  ))}
+                  <label className="sm:col-span-2">
+                    Галерея · до 12 HTTPS-ссылок, по одной на строку
+                    <textarea name="gallery" className="bg-secondary block w-full rounded-lg p-3" />
+                  </label>
+                </div>
+              </details>
+              <Button disabled={busy || preparing} className="justify-self-start">
+                {busy ? progress : 'Отправить на рассмотрение'}
+              </Button>
+            </fieldset>
           </form>
           <p role="status">{notice}</p>
           <MySubmissions key={user.id} version={version} />

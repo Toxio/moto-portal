@@ -31,7 +31,7 @@ export function canManagePortal(resource: string, action: string) {
       (resource !== 'PortalEvent' && ['new', 'delete'].includes(action)))
   );
 }
-export function portalResources(db: PrismaClient): ResourceWithOptions[] {
+export function portalResources(db: PrismaClient, eventPhotos: string): ResourceWithOptions[] {
   return (Object.keys(fields) as Id[]).map((id) => {
     const event = id === 'PortalEvent';
     const columns = event
@@ -187,6 +187,10 @@ export function portalResources(db: PrismaClient): ResourceWithOptions[] {
             ? ['brand', 'type']
             : ['channel'],
         properties: {
+          ...(event && {
+            imageUrl: { components: { show: eventPhotos } },
+            gallery: { components: { show: eventPhotos } },
+          }),
           state: {
             availableValues: [
               { value: 'pending', label: 'На рассмотрении' },

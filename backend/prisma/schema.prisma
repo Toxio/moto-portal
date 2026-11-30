@@ -27,6 +27,7 @@ model User {
   drafts       ListingDraft[]
   buyingChats  ListingChat[]      @relation("ChatBuyer")
   sellingChats ListingChat[]      @relation("ChatSeller")
+  eventPhotos EventPhoto[]
   submissions PortalEvent[]
   modelFavorites ModelFavorite[]
   chatMessages ChatMessage[]
@@ -374,8 +375,22 @@ model PortalEvent {
   state SubmissionState @default(pending)
   reason String @default("")
   createdAt DateTime @default(now())
+  photos EventPhoto[]
   @@index([state,endDate])
   @@index([authorId,createdAt])
+}
+
+model EventPhoto {
+  id           String       @id @db.Uuid
+  ownerId      String
+  owner        User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  eventId      String?
+  event        PortalEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  ready        Boolean      @default(false)
+  storageBytes Int
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([eventId, createdAt])
 }
 
 model JournalModel {

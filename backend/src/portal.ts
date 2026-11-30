@@ -1,3 +1,4 @@
+import { eventPhotoUrl, photoCutoff } from './event-photos.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 import { requireSession } from './auth/session.js';
@@ -72,6 +73,8 @@ interface EventInput {
   city: string;
   location: string;
   imageUrl?: string;
+  submissionId?: string;
+  photoIds?: string[];
   sourceUrl?: string;
   gallery?: string[];
 }
@@ -129,6 +132,13 @@ export function registerPortal(app: FastifyInstance, db: PrismaClient) {
             location: text(200),
             imageUrl: url,
             sourceUrl: url,
+            submissionId: { type: 'string', format: 'uuid' },
+            photoIds: {
+              type: 'array',
+              maxItems: 13,
+              uniqueItems: true,
+              items: { type: 'string', format: 'uuid' },
+            },
             gallery: { type: 'array', maxItems: 12, items: url },
           },
           ['title', 'description', 'date', 'endDate', 'timezone', 'city', 'location'],
@@ -145,14 +155,52 @@ export function registerPortal(app: FastifyInstance, db: PrismaClient) {
       } catch {
         throw bad('Неизвестный часовой пояс.');
       }
-      return reply
-        .code(201)
-        .send(
-          await db.portalEvent.create({
-            data: { ...body, title: body.title.trim(), authorId: userId },
-            select: { id: true, state: true },
-          }),
-        );
+      const { photoIds = [], submissionId, ...fields } = body;
+      const urls = photoIds.map(eventPhotoUrl);
+      const imageUrl = fields.imageUrl ?? urls.shift() ?? '';
+      const gallery = [...urls, ...(fields.gallery ?? [])];
+      if (gallery.length > 12) throw bad('Можно прикрепить обложку и до 12 фотографий галереи.');
+      const event = await db.$transaction(async (tx) => {
+        const select = { id: true, state: true } as const;
+        if (submissionId) {
+          await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(7409,hashtext(${submissionId}))`;
+          const existing = await tx.portalEvent.findUnique({
+            where: { id: submissionId },
+            select: { ...select, authorId: true },
+          });
+          if (existing) {
+            if (existing.authorId !== userId) throw bad('Недопустимый номер заявки.');
+            return { id: existing.id, state: existing.state };
+          }
+        }
+        const row = await tx.portalEvent.create({
+          data: {
+            ...fields,
+            id: submissionId,
+            title: body.title.trim(),
+            authorId: userId,
+            imageUrl,
+            gallery,
+          },
+          select,
+        });
+        if (photoIds.length) {
+          const linked = await tx.eventPhoto.updateMany({
+            where: {
+              id: { in: photoIds },
+              ready: true,
+              eventId: null,
+              ownerId: userId,
+              createdAt: { gte: photoCutoff() },
+            },
+            data: { eventId: row.id },
+          });
+          if (linked.count !== photoIds.length)
+            throw bad('Повторно выберите фотографии и отправьте заявку.');
+        }
+        return row;
+      });
+      return reply.code(201).send(event);
     },
   );
   app.get(

@@ -173,7 +173,11 @@ function validateQuery(filterColumns: string[], columns: string[]): Before {
   };
 }
 
-export function adminResources(db: PrismaClient, dictionaryValues: string): ResourceWithOptions[] {
+export function adminResources(
+  db: PrismaClient,
+  dictionaryValues: string,
+  eventPhotos: string,
+): ResourceWithOptions[] {
   function configure(
     id: ResourceId,
     options: Required<
@@ -341,7 +345,7 @@ export function adminResources(db: PrismaClient, dictionaryValues: string): Reso
     };
   }
   return [
-    ...portalResources(db),
+    ...portalResources(db, eventPhotos),
     configure('Listing', {
       titleProperty: 'title',
       listProperties: ['title', 'ownerId', 'price', 'currency', 'status', 'publishedAt'],

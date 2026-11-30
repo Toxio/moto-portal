@@ -1,3 +1,4 @@
+import { registerEventPhotos, cleanupEventPhotos } from './event-photos.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 import { DraftError, lockOwnedDraft, requireActiveVersion } from './drafts/access.js';
@@ -256,9 +257,12 @@ export async function registerMedia(
     );
   }
 
+  registerEventPhotos(app, db, storage, budget);
+
   let sweep: Promise<void> | undefined;
   const timer = setInterval(() => {
     sweep ??= cleanupMedia(db, storage)
+      .then(() => cleanupEventPhotos(db, storage))
       .catch(() => app.log.warn('Photo cleanup will retry on the next sweep'))
       .finally(() => {
         sweep = undefined;

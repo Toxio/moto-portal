@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import { cleanupEventPhotos } from '../src/event-photos.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
@@ -32,15 +34,30 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       return { id, headers: await session(id) };
     }
     let author: Awaited<ReturnType<typeof account>>, admin: typeof author;
+    const objects = new Map<string, Buffer>();
+    const storage = {
+      async put(key: string, _variant: string, bytes: Buffer) {
+        objects.set(key, bytes);
+      },
+      async get(key: string) {
+        const bytes = objects.get(key);
+        if (!bytes) throw Error('Object missing');
+        return bytes;
+      },
+      async remove(key: string) {
+        objects.delete(key);
+      },
+    };
     beforeAll(async () => {
       db = connectDatabase(databaseUrl(process.env.TEST_DATABASE_URL));
-      app = await buildApp({ prisma: db.prisma, checkDatabase: db.check, logger: false });
+      app = await buildApp({ prisma: db.prisma, checkDatabase: db.check, logger: false, storage });
       author = await account('user');
       admin = await account('admin');
     });
     afterAll(async () => {
       if (db)
         await db.prisma.$transaction([
+          db.prisma.eventPhoto.deleteMany({ where: { ownerId: { in: users } } }),
           db.prisma.portalEvent.deleteMany({ where: { authorId: { in: users } } }),
           db.prisma.journalModel.deleteMany({ where: { id: { in: models } } }),
           db.prisma.journalVideo.deleteMany({ where: { id: { in: videos } } }),
@@ -138,6 +155,73 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         (await app.inject({ url: mine, headers: author.headers })).json().items[0].reason,
       ).toBe('Уточните место');
       expect((await app.inject('/api/v1/events/' + rejected)).statusCode).toBe(404);
+    });
+    it('attaches private uploads once, preserves their order and opens them after approval', async () => {
+      const bytes = await sharp({
+        create: { width: 96, height: 144, channels: 3, background: 'blue' },
+      })
+        .png()
+        .toBuffer();
+      const ids = [randomUUID(), randomUUID()];
+      const visit = (id: string) => '/api/v1/event-photos/' + id;
+      const send = (id: string, headers: Record<string, string>, payload = bytes) =>
+        app.inject({
+          method: 'PUT',
+          url: visit(id),
+          headers: { ...headers, 'content-type': 'image/png' },
+          payload,
+        });
+      expect((await send(ids[0], {})).statusCode).toBe(401);
+      expect((await send(ids[0], author.headers, Buffer.from('invalid'))).statusCode).toBe(400);
+      for (const id of ids) {
+        expect((await send(id, author.headers)).statusCode).toBe(200);
+        expect((await app.inject(visit(id))).statusCode).toBe(404);
+        expect((await app.inject({ url: visit(id), headers: admin.headers })).statusCode).toBe(200);
+      }
+      const other = await account('user');
+      expect((await send(ids[0], other.headers)).statusCode).toBe(404);
+      const payload = {
+        submissionId: randomUUID(),
+        photoIds: ids,
+        title: 'Фотоотчёт',
+        description: 'Проверка',
+        date: '2027-06-01T10:00:00Z',
+        endDate: '2027-06-01T15:00:00Z',
+        timezone: 'Europe/Kyiv',
+        city: 'Киев',
+        location: 'Клуб',
+      };
+      const submit = (headers: Record<string, string>) =>
+        app.inject({ method: 'POST', url: '/api/v1/event-submissions', payload, headers });
+      expect((await submit(other.headers)).statusCode).toBe(400);
+      const result = await submit(author.headers);
+      expect(result.statusCode, result.body).toBe(201);
+      const id = result.json().id;
+      expect((await submit(author.headers)).json().id).toBe(id);
+      expect((await app.inject({ url: visit(ids[0]), headers: other.headers })).statusCode).toBe(
+        404,
+      );
+      await manage('PortalEvent/records/' + id + '/edit', { state: 'approved' });
+      expect((await app.inject('/api/v1/events/' + id)).json()).toMatchObject({
+        imageUrl: visit(ids[0]),
+        gallery: [visit(ids[1])],
+      });
+      const image = await app.inject(visit(ids[0]));
+      expect(image.statusCode).toBe(200);
+      expect(await sharp(image.rawPayload).metadata()).toMatchObject({
+        format: 'webp',
+        width: 96,
+        height: 144,
+      });
+      const orphan = randomUUID();
+      await send(orphan, author.headers);
+      await db.prisma.eventPhoto.update({
+        where: { id: orphan },
+        data: { createdAt: new Date(0) },
+      });
+      await cleanupEventPhotos(db.prisma, storage);
+      expect(objects.has('event-' + orphan)).toBe(false);
+      expect((await app.inject(visit(ids[0]))).statusCode).toBe(200);
     });
     it('supports journal CRUD, precise model search, private cross-session favorites and videos', async () => {
       const data = {

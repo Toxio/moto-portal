@@ -2007,6 +2007,13 @@
                     "maxLength": 2048,
                     "pattern": "^https://[^\\s]+$"
                   },
+                  "submissionId": { "type": "string", "format": "uuid" },
+                  "photoIds": {
+                    "type": "array",
+                    "maxItems": 13,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "format": "uuid" }
+                  },
                   "gallery": {
                     "type": "array",
                     "maxItems": 12,
@@ -3697,6 +3704,64 @@
     "/api/v1/media/{id}/thumbnail": {
       "get": {
         "operationId": "getPhotoThumbnail",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/event-photos/{id}": {
+      "put": {
+        "operationId": "uploadEventPhoto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+            "image/png": { "schema": { "type": "string", "format": "binary" } },
+            "image/webp": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": { "id": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getEventPhoto",
         "parameters": [
           {
             "schema": { "type": "string", "format": "uuid" },

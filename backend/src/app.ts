@@ -91,6 +91,7 @@ export async function buildApp({
       route.startsWith('/api/v1/auth/') ||
       route === '/api/v1/me' ||
       route === '/api/v1/event-submissions' ||
+      route.startsWith('/api/v1/event-photos/') ||
       route.startsWith('/api/v1/me/') ||
       route.startsWith('/api/v1/listing-drafts');
     if (!privateRoute) return;

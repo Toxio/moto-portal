@@ -32,6 +32,7 @@ async function checkAdminClient() {
   assert.ok(page.AdminJSDesignSystem?.Button);
   assert.ok(page.AdminJS?.Application);
   assert.equal(typeof page.AdminJS?.UserComponents?.StaffHome, 'function');
+  assert.equal(typeof page.AdminJS?.UserComponents?.EventPhotoLinks, 'function');
   const dictionaryValues = page.AdminJS.UserComponents.DictionaryValues;
   const property = {
     path: 'kinds',
