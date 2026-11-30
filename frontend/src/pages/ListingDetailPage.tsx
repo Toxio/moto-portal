@@ -1,3 +1,4 @@
+import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useState } from 'react';
@@ -128,7 +129,7 @@ function ListingGallery({ title, urls }: { title: string; urls: string[] }) {
   const [index, setIndex] = useState(0);
   return (
     <>
-      <img src={urls[index] ?? urls[0]} alt={title} className="aspect-video w-full object-cover" />
+      <ListingPhoto src={urls[index] ?? urls[0]} alt={title} />
       {urls.length > 1 && (
         <div className="flex flex-wrap gap-2 p-3" aria-label="Фотографии объявления">
           {urls.map((url, i) => (
@@ -143,7 +144,7 @@ function ListingGallery({ title, urls }: { title: string; urls: string[] }) {
                 (i === index ? 'border-accent' : 'border-transparent')
               }
             >
-              <img src={url} alt="" loading="lazy" className="h-12 w-16 object-cover" />
+              <img src={url} alt="" loading="lazy" className="h-12 w-16 object-scale-down" />
             </button>
           ))}
         </div>

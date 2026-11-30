@@ -1,3 +1,4 @@
+import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useEffect, useRef, useState } from 'react';
@@ -151,8 +152,7 @@ function ListingDraftEditor() {
                   <>
                     <div className="bg-secondary/50 overflow-hidden rounded-lg border border-white/10">
                       {visibleDraft.media[0] && (
-                        <img
-                          className="aspect-video w-full object-contain"
+                        <ListingPhoto
                           src={visibleDraft.media[0].imageUrl}
                           alt="Обложка объявления"
                         />

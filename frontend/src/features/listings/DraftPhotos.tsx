@@ -180,7 +180,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                 <img
                   src={photo.thumbnailUrl}
                   alt={'Фото ' + (index + 1)}
-                  className="aspect-[4/3] w-full object-cover"
+                  className="aspect-[4/3] w-full object-scale-down"
                 />
                 {index === 0 && (
                   <span className="absolute bottom-1 left-1 rounded bg-black/80 px-2 text-xs">

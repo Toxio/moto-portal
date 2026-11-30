@@ -11,12 +11,12 @@ interface ListingCardProps {
 export function ListingCard({ listing }: ListingCardProps) {
   return (
     <Link to={`/listings/${listing.id}`}>
-      <Card className={cn('group overflow-hidden p-0', listing.isPremium && 'premium-listing')}>
+      <Card className={cn('overflow-hidden p-0', listing.isPremium && 'premium-listing')}>
         <div className="relative aspect-[4/3] overflow-hidden">
           <img
             src={listing.imageUrl}
             alt={listing.title}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            className="h-full w-full object-scale-down"
             loading="lazy"
           />
           {listing.isPremium && (

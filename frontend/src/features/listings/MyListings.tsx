@@ -71,7 +71,11 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
   return (
     <article className="glass-panel space-y-3 rounded-xl p-4">
       <div className="flex gap-3">
-        <img src={listing.imageUrl} alt="" className="h-16 w-20 shrink-0 rounded-lg object-cover" />
+        <img
+          src={listing.imageUrl}
+          alt=""
+          className="h-16 w-20 shrink-0 rounded-lg object-scale-down"
+        />
         <div className="min-w-0">
           <h3 className="font-semibold wrap-anywhere">
             {listing.status === 'published' ? (
