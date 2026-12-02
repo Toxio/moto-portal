@@ -34,18 +34,36 @@ export function skyCycle(dist: number): 0 | 1 | 2 {
   return (((dist / 2400) | 0) % 3) as 0 | 1 | 2;
 }
 
+const KYIV_VIEWS = ['kyivRiver', 'kyivPodil', 'kyivMaidan'] as const;
+const VIEW_DISTANCE = 1200;
+const TRANSITION_DISTANCE = 160;
+
+function drawPanorama(ctx: CanvasRenderingContext2D, image: HTMLImageElement, progress: number) {
+  // Pan inside one oversize image. Its outer edges never meet on screen.
+  const height = ROAD_TOP - HUD_H;
+  const width = Math.max(GAME_W, Math.round((image.width * height) / image.height));
+  const x = -Math.round((width - GAME_W) * progress);
+  ctx.drawImage(image, x, HUD_H, width, height);
+}
+
 export function drawBackground(ctx: CanvasRenderingContext2D, dist: number) {
   const cycle = skyCycle(dist);
   const skyH = ROAD_TOP - HUD_H;
   const fill = cycle === 0 ? '#3b9ee8' : cycle === 1 ? '#c45a2a' : '#16122a';
   px(ctx, 0, HUD_H, GAME_W, skyH, fill);
 
-  const panorama = spr('kyivRiver');
-  if (panorama) {
-    const width = Math.round((panorama.width * skyH) / panorama.height);
-    for (let x = -(Math.floor(dist * 0.12) % width); x < GAME_W; x += width) {
-      ctx.drawImage(panorama, x, HUD_H, width, skyH);
-    }
+  const section = Math.floor(dist / VIEW_DISTANCE);
+  const local = dist % VIEW_DISTANCE;
+  const current = spr(KYIV_VIEWS[section % KYIV_VIEWS.length]);
+  const next = spr(KYIV_VIEWS[(section + 1) % KYIV_VIEWS.length]);
+  const viewDuration = VIEW_DISTANCE + TRANSITION_DISTANCE;
+  if (current) drawPanorama(ctx, current, (local + TRANSITION_DISTANCE) / viewDuration);
+  const overlap = local - (VIEW_DISTANCE - TRANSITION_DISTANCE);
+  if (next && (overlap > 0 || !current)) {
+    ctx.save();
+    ctx.globalAlpha = current ? overlap / TRANSITION_DISTANCE : 1;
+    drawPanorama(ctx, next, Math.max(0, overlap) / viewDuration);
+    ctx.restore();
   }
 
   // Each boulevard has four trees of one species, a street light, and an open view.
