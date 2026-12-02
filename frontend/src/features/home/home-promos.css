@@ -1,0 +1,16 @@
+@media (min-width: 64rem) {
+  .home-promo-section {
+    container-type: inline-size;
+  }
+
+  /* A 16:9 event cover inside one of three cards, with two grid gaps,
+     the card's horizontal padding and its two 1px borders taken out. */
+  .home-promo-section .home-promo-cover {
+    height: calc(((100cqw - 3rem) / 3 - 2rem - 2px) * 9 / 16);
+  }
+
+  .home-promo-cover .ride-cover {
+    object-position: center 66%;
+    mask-image: linear-gradient(90deg, #0005, #0007 30%, black 60%);
+  }
+}

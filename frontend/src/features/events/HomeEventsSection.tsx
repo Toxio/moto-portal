@@ -7,7 +7,7 @@ export function HomeEventsSection() {
   const { events: upcomingEvents, loading } = useEvents('upcoming', 3);
   if (!loading && !upcomingEvents.length) return null;
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12">
+    <section className="home-promo-section mx-auto max-w-7xl px-4 py-12">
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-2xl font-bold">Мотособытия</h2>
         <Link to="/events" className="text-accent text-sm hover:underline">

@@ -72,7 +72,7 @@ export function EventCard({ event, expanded = false }: { event: Event; expanded?
       className={
         expanded
           ? 'mx-auto h-auto max-h-[70svh] w-auto max-w-full object-scale-down'
-          : 'aspect-video w-full object-scale-down'
+          : 'home-promo-cover aspect-video w-full object-scale-down'
       }
     />
   );

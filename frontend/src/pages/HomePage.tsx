@@ -1,3 +1,4 @@
+import '@/features/home/home-promos.css';
 import { HomeEventsSection } from '@/features/events/HomeEventsSection';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
