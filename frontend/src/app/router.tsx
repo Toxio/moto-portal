@@ -27,7 +27,9 @@ const JournalModelDetailPage = lazy(() =>
 );
 function EncyclopediaRedirect() {
   const { id } = useParams();
-  return <Navigate replace to={id ? '/journal/' + encodeURIComponent(id) : '/journal'} />;
+  return (
+    <Navigate replace to={id ? '/journal/' + encodeURIComponent(id) : '/journal?tab=models'} />
+  );
 }
 const ModelsPage = lazy(() =>
   import('@/pages/ModelsPage').then((m) => ({ default: m.ModelsPage })),

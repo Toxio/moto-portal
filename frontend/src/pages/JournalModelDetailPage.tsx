@@ -49,7 +49,7 @@ export function JournalModelDetailPage() {
     return (
       <section className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="text-2xl font-bold">Модель не найдена</h1>
-        <Link to="/journal" className="text-accent mt-3 inline-block">
+        <Link to="/journal?tab=models" className="text-accent mt-3 inline-block">
           ← Все модели
         </Link>
       </section>
@@ -78,8 +78,11 @@ export function JournalModelDetailPage() {
       </Helmet>
 
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <Link to="/journal" className="text-accent mb-4 inline-block text-sm hover:underline">
-          ← Журнал
+        <Link
+          to="/journal?tab=models"
+          className="text-accent mb-4 inline-block text-sm hover:underline"
+        >
+          ← Все модели
         </Link>
 
         <div className="glass-panel overflow-hidden rounded-xl">

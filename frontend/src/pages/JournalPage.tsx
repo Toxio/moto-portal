@@ -5,13 +5,13 @@ import { JournalModelsTab } from '@/features/journal/JournalModelsTab';
 import { JournalVideosTab } from '@/features/journal/JournalVideosTab';
 
 const JOURNAL_TABS = [
-  { id: 'models', label: 'Модели' },
   { id: 'videos', label: 'Видео' },
+  { id: 'models', label: 'Модели' },
 ] as const;
 
 export function JournalPage() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'videos' ? 'videos' : 'models';
+  const tab = params.get('tab') === 'models' ? 'models' : 'videos';
 
   return (
     <>
@@ -29,7 +29,7 @@ export function JournalPage() {
         <Tabs
           tabs={[...JOURNAL_TABS]}
           active={tab}
-          onChange={(id) => setParams(id === 'videos' ? { tab: id } : {})}
+          onChange={(id) => setParams(id === 'models' ? { tab: id } : {})}
         />
 
         <div className="mt-6">
