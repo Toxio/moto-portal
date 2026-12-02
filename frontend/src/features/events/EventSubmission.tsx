@@ -151,8 +151,8 @@ function SubmissionForm() {
     }
   }
   return (
-    <details className="glass-panel my-5 rounded-xl p-4">
-      <summary className="cursor-pointer font-medium">Предложить событие</summary>
+    <section aria-label="Заявка на событие" className="glass-panel my-5 rounded-xl p-4 sm:p-6">
+      <h2 className="mb-3 text-xl font-semibold">Заявка на событие</h2>
       {user ? (
         <>
           <form onSubmit={submit}>
@@ -275,6 +275,6 @@ function SubmissionForm() {
       ) : (
         <Button onClick={openAuthModal}>Войти и предложить событие</Button>
       )}
-    </details>
+    </section>
   );
 }
