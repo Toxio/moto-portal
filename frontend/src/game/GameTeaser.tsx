@@ -6,11 +6,11 @@ export function GameTeaser() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12">
       <h2 className="mb-6 text-2xl font-bold">Мини-игра</h2>
-      <div className="relative isolate overflow-hidden rounded-xl border border-white/10 bg-[#0b101a]">
+      <div className="relative isolate overflow-hidden rounded-xl border border-white/10 bg-[#041820] sm:aspect-[2.6/1]">
         <div className="relative h-44 sm:absolute sm:inset-0 sm:h-auto">
-          <RideCover />
+          <RideCover loading="lazy" />
         </div>
-        <div className="relative flex flex-col items-start p-5 sm:min-h-72 sm:w-1/2 sm:justify-end sm:p-8">
+        <div className="relative flex flex-col items-start p-5 sm:h-full sm:w-[42%] sm:justify-end sm:p-8">
           <h3 className="mb-2 text-3xl font-bold tracking-tight uppercase sm:text-4xl">
             La Moto Ride
           </h3>
