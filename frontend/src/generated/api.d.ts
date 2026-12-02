@@ -3527,6 +3527,7 @@ export interface operations {
       query?: {
         cursor?: string;
         limit?: number;
+        kind?: 'listing' | 'map';
       };
       header?: never;
       path?: never;

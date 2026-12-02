@@ -1,29 +1,53 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RiderAvatar } from './RiderAvatar';
 import { ListingThumbnail } from './ListingThumbnail';
 import { Button } from '@/components/ui/Button';
+import { Tabs } from '@/components/ui/Tabs';
 import { RequestError } from '@/components/ui/RequestError';
-import { conversationUrl, inboxPage, messageDate } from './api';
+import { conversationUrl, inboxPage, messageDate, type InboxKind } from './api';
 import { isUnavailable, usePolling } from './usePolling';
 
 export function Inbox({ userId }: { userId: string }) {
-  const [cursor, setCursor] = useState('');
+  const [params, setParams] = useSearchParams();
+  const kind = params.get('tab') === 'map' ? 'map' : 'listing';
+  const cursor = params.get('cursor') ?? '';
   return (
     <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6" aria-labelledby="inbox-title">
       <h2 className="text-xl font-semibold" id="inbox-title">
         Сообщения
       </h2>
-      <ConversationList key={cursor} cursor={cursor} userId={userId} changePage={setCursor} />
+      <Tabs
+        tabs={[
+          { id: 'listing', label: 'По объявлениям' },
+          { id: 'map', label: 'С карты' },
+        ]}
+        active={kind}
+        onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
+      />
+      <ConversationList
+        key={kind + ':' + cursor}
+        kind={kind}
+        cursor={cursor}
+        userId={userId}
+        changePage={(next) => {
+          const query = new URLSearchParams(params);
+          if (next) query.set('cursor', next);
+          else query.delete('cursor');
+          setParams(query);
+        }}
+      />
     </section>
   );
 }
 
 function ConversationList({
+  kind,
   cursor,
   userId,
   changePage,
 }: {
+  kind: InboxKind;
   cursor: string;
   userId: string;
   changePage: (cursor: string) => void;
@@ -31,10 +55,10 @@ function ConversationList({
   const [page, setPage] = useState<Awaited<ReturnType<typeof inboxPage>>>();
   const read = useCallback(
     async (signal: AbortSignal) => {
-      const result = await inboxPage(cursor, signal);
+      const result = await inboxPage(kind, cursor, signal);
       if (!signal.aborted) setPage(result);
     },
-    [cursor],
+    [kind, cursor],
   );
   const { error, refresh } = usePolling(read);
   if (isUnavailable(error)) return <p role="alert">Переписки недоступны для этого аккаунта.</p>;
@@ -91,10 +115,14 @@ function ConversationList({
           </ul>
         ) : (
           <p className="text-muted">
-            {cursor ? 'На этой странице переписок нет.' : 'У вас пока нет переписок.'}
+            {cursor
+              ? 'На этой странице переписок нет.'
+              : kind === 'map'
+                ? 'У вас пока нет чатов с карты.'
+                : 'У вас пока нет переписок по объявлениям.'}
           </p>
         ))}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {cursor && (
           <Button size="sm" variant="secondary" onClick={() => changePage('')}>
             К последним перепискам

@@ -46,14 +46,18 @@ export const chatSchema = {
   },
 } as const;
 export const chatRef = { $ref: 'ListingConversation#' } as const;
-export const listQuery = {
+const pagingQuery = {
   type: 'object',
   properties: { cursor, limit: { type: 'integer', minimum: 1, maximum: 100 } },
   additionalProperties: false,
 } as const;
+export const listQuery = {
+  ...pagingQuery,
+  properties: { ...pagingQuery.properties, kind: { type: 'string', enum: ['listing', 'map'] } },
+} as const;
 export const messagesQuery = {
-  ...listQuery,
-  properties: { ...listQuery.properties, after: uuid, cursor: uuid },
+  ...pagingQuery,
+  properties: { ...pagingQuery.properties, after: uuid, cursor: uuid },
 } as const;
 const nextCursor = { type: 'string', nullable: true };
 export const chatListSchema = {

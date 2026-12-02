@@ -257,7 +257,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       openChat(db, request.body.listingId, (await requireSession(db, request)).userId),
   );
 
-  app.get<{ Querystring: Paging }>(
+  app.get<{ Querystring: Paging & { kind?: 'listing' | 'map' } }>(
     prefix,
     {
       schema: {
@@ -268,12 +268,13 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     },
     async (request) => {
       const { userId } = await requireSession(db, request);
-      const { cursor, limit = 30 } = request.query;
+      const { cursor, kind, limit = 30 } = request.query;
       const cutoff = cursor ? readCursor(cursor) : null;
       if (cursor && !cutoff) throw invalidCursor();
       const chats = await db.listingChat.findMany({
         where: {
           ...membership(userId),
+          ...(kind && { listingId: kind === 'map' ? null : { not: null } }),
           ...(cutoff && {
             AND: [
               {

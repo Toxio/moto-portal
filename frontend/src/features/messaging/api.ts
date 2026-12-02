@@ -19,8 +19,12 @@ export function openConversation(
   });
 }
 
-export function inboxPage(cursor: string, signal: AbortSignal) {
-  return getJson(inboxPath, signal, new URLSearchParams(cursor ? { cursor } : {}).toString());
+export type InboxKind = 'listing' | 'map';
+
+export function inboxPage(kind: InboxKind, cursor: string, signal: AbortSignal) {
+  const query = new URLSearchParams({ kind });
+  if (cursor) query.set('cursor', cursor);
+  return getJson(inboxPath, signal, query.toString());
 }
 
 export function historyPage(

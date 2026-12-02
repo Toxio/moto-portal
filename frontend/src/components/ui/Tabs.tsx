@@ -12,6 +12,8 @@ export function Tabs({ tabs, active, onChange }: TabsProps) {
       {tabs.map((tab) => (
         <button
           key={tab.id}
+          type="button"
+          aria-pressed={active === tab.id}
           onClick={() => onChange(tab.id)}
           className={cn(
             'rounded-lg px-4 py-2 text-sm font-medium transition',

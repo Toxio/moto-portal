@@ -3333,6 +3333,12 @@
             "in": "query",
             "name": "limit",
             "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["listing", "map"] },
+            "in": "query",
+            "name": "kind",
+            "required": false
           }
         ],
         "responses": {

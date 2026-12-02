@@ -124,7 +124,10 @@ function Chat({ id, userId }: { id: string; userId: string }) {
           {personal ? 'Чат с ' + conversation.otherUser.nickname : 'Переписка'} — La Moto
         </title>
       </Helmet>
-      <Link className="text-accent text-sm hover:underline" to="/profile/messages">
+      <Link
+        className="text-accent text-sm hover:underline"
+        to={personal ? '/profile/messages?tab=map' : '/profile/messages'}
+      >
         ← Мои переписки
       </Link>
       {isUnavailable(error) ? (

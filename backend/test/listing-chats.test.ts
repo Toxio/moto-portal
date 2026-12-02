@@ -203,6 +203,28 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(await visible('mode=all')).toBeUndefined();
       expect((await history(rider, id)).json().items[0].text).toBe('Привет!');
     });
+    it('pages listing and map inboxes independently for the same participants', async () => {
+      const { buyer, seller, chat } = await setup();
+      const secondListing = (await open(buyer, await listing(seller))).json();
+      const direct = await db.prisma.listingChat.create({
+        data: { buyerId: buyer.id, sellerId: seller.id },
+      });
+      expect((await inbox(seller, '?kind=map')).json().items).toEqual([]);
+      await send(buyer, direct.id, 'Привет с карты');
+      expect((await inbox(seller, '?kind=map')).json().items).toMatchObject([{ id: direct.id }]);
+      const map = (await inbox(buyer, '?kind=map&limit=1')).json();
+      expect(map).toMatchObject({ items: [{ id: direct.id }], nextCursor: null });
+      const first = (await inbox(buyer, '?kind=listing&limit=1')).json();
+      expect(first.nextCursor).toBeTruthy();
+      const second = (
+        await inbox(buyer, '?kind=listing&limit=1&cursor=' + first.nextCursor)
+      ).json();
+      expect([first.items[0].id, second.items[0].id].sort()).toEqual(
+        [chat.id, secondListing.id].sort(),
+      );
+      expect(second.nextCursor).toBeNull();
+      expect((await inbox(buyer)).json().items).toHaveLength(3);
+    });
     it('takes the recipient from the listing, deduplicates opening and waits for the first message', async () => {
       const { buyer, seller, listingId, chat } = await setup();
       expect(chat).toMatchObject({
