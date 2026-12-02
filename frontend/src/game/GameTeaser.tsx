@@ -6,8 +6,8 @@ import { GAME_PATH } from './constants';
 
 export function GameTeaser() {
   return (
-    <section className="home-promo-section mx-auto max-w-7xl px-4 py-12">
-      <h2 className="mb-6 text-2xl font-bold">Мини-игра</h2>
+    <section className="home-promo-section min-w-0">
+      <h2 className="mb-4 text-2xl font-bold">Мини-игра</h2>
       <div className="home-promo-cover relative isolate overflow-hidden rounded-xl border border-white/10 bg-[#041820] sm:aspect-[2.6/1] lg:aspect-auto">
         <picture className="relative block h-44 sm:absolute sm:inset-0 sm:h-auto">
           <source media="(min-width: 64rem)" srcSet={widePoster} />

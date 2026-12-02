@@ -1,13 +1,16 @@
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Skeleton } from '@/components/ui/Skeleton';
+import {
+  HOME_VIEWER_HEIGHT,
+  HomePreviewPanel,
+  PreviewSkeleton,
+} from '@/features/home/HomePreviewPanel';
 
 const BikersMap = lazy(() =>
   import('@/features/map/BikersMap').then((m) => ({ default: m.BikersMap })),
 );
 
 export function HomeMapSection() {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!ref.current) return;
@@ -18,24 +21,25 @@ export function HomeMapSection() {
     return () => observer.disconnect();
   }, []);
   return (
-    <section ref={ref} className="mx-auto max-w-7xl px-4 py-12">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">Байкеры онлайн</h2>
-          <p className="text-muted mt-1 text-sm">Киев и область · приблизительные позиции</p>
-        </div>
-        <Link to="/map" className="text-accent text-sm hover:underline">
-          Открыть полную карту →
-        </Link>
+    <HomePreviewPanel
+      title="Байкеры онлайн"
+      description="Киев и область · приблизительные позиции"
+      to="/map"
+    >
+      <div ref={ref}>
+        {visible ? (
+          <Suspense fallback={<PreviewSkeleton />}>
+            <BikersMap
+              height={HOME_VIEWER_HEIGHT}
+              showControls={false}
+              onlineOnly
+              defaultRegion="Киев и область"
+            />
+          </Suspense>
+        ) : (
+          <PreviewSkeleton />
+        )}
       </div>
-
-      {visible ? (
-        <Suspense fallback={<Skeleton className="h-[360px] w-full rounded-xl" />}>
-          <BikersMap height={360} showControls={false} onlineOnly defaultRegion="Киев и область" />
-        </Suspense>
-      ) : (
-        <Skeleton className="h-[360px] w-full rounded-xl" />
-      )}
-    </section>
+    </HomePreviewPanel>
   );
 }

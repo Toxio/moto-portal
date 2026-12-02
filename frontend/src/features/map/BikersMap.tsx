@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
@@ -120,18 +121,15 @@ export function BikersMap({
     <div className="space-y-4">
       {showControls && (
         <>
-          <details className="glass-panel rounded-xl p-4">
-            <summary className="cursor-pointer font-semibold">Моя видимость на карте</summary>
-            <div className="mt-4">
-              {user ? (
-                <MapSharing key={user.id} onShare={share} onHide={refresh} />
-              ) : (
-                <Button disabled={loading} onClick={openAuthModal}>
-                  Войти, чтобы показать себя
-                </Button>
-              )}
-            </div>
-          </details>
+          <Disclosure title="Моя видимость на карте">
+            {user ? (
+              <MapSharing key={user.id} onShare={share} onHide={refresh} />
+            ) : (
+              <Button disabled={loading} onClick={openAuthModal}>
+                Войти, чтобы показать себя
+              </Button>
+            )}
+          </Disclosure>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52">
               <p className="mb-1 text-sm text-zinc-300">Регион карты</p>

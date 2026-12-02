@@ -26,7 +26,7 @@ export function HomePage() {
   ];
   const { data, loading, error, retry, more } = useListingPages(
     '/api/v1/listings',
-    'isPremium=true&limit=3',
+    'isPremium=true&limit=4',
   );
 
   return (
@@ -100,51 +100,59 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-12">
-        <h2 className="mb-6 text-2xl font-bold">Категории</h2>
-        {types.error && (
-          <RequestError message="Не удалось загрузить типы мотоциклов" retry={types.retry} />
-        )}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              to={
-                cat.id === 'gear' || cat.id === 'parts'
-                  ? `/listings?tab=${cat.id === 'gear' ? 'gear' : 'parts'}`
-                  : `/listings?category=${cat.id}`
-              }
-              className="gradient-border hover-glow group flex flex-col items-stretch gap-2.5 rounded-xl p-3 text-center transition sm:p-3.5"
-            >
-              <CategoryThumb imageUrl={cat.imageUrl} />
-              <span className="text-xs font-medium">{cat.label}</span>
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-12 md:gap-14 md:pb-16">
+        <section>
+          <h2 className="mb-4 text-2xl font-bold">Категории</h2>
+          {types.error && (
+            <RequestError message="Не удалось загрузить типы мотоциклов" retry={types.retry} />
+          )}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {categories.map((cat) => (
+              <Link
+                key={cat.id}
+                to={
+                  cat.id === 'gear' || cat.id === 'parts'
+                    ? `/listings?tab=${cat.id === 'gear' ? 'gear' : 'parts'}`
+                    : `/listings?category=${cat.id}`
+                }
+                className="group bg-secondary hover:border-accent/65 focus-visible:outline-accent relative isolate overflow-hidden rounded-xl border border-white/15 transition-colors"
+              >
+                <CategoryThumb imageUrl={cat.imageUrl} />
+                <span className="absolute inset-x-0 bottom-0 px-3 py-2.5 text-sm font-semibold text-white sm:px-4 sm:py-3 sm:text-base">
+                  {cat.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-2xl font-bold">Premium объявления</h2>
+            <Link to="/listings" className="text-accent text-sm hover:underline">
+              Все объявления →
             </Link>
-          ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {loading && !data
+              ? Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-28 sm:aspect-video sm:h-auto" />
+                ))
+              : data?.items.map((l) => <ListingCard key={l.id} listing={l} compact />)}
+          </div>
+          {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
+          {error && (
+            <RequestError message="Не удалось загрузить премиум-объявления." retry={retry} />
+          )}
+          {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
+        </section>
+        <HomeEventsSection />
+        <GameTeaser />
+        <div className="grid auto-rows-fr gap-4 lg:grid-cols-2">
+          <HomePartsPreview />
+          <HomeMapSection />
         </div>
-      </section>
-
-      <HomeEventsSection />
-      <GameTeaser />
-
-      <HomePartsPreview />
-      <HomeMapSection />
-
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Premium объявления</h2>
-          <Link to="/listings" className="text-accent text-sm hover:underline">
-            Все объявления →
-          </Link>
-        </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {loading && !data
-            ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
-            : data?.items.map((l) => <ListingCard key={l.id} listing={l} />)}
-        </div>
-        {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
-        {error && <RequestError message="Не удалось загрузить премиум-объявления." retry={retry} />}
-        {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
-      </section>
+      </div>
     </>
   );
 }

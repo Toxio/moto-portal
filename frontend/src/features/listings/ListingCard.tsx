@@ -5,18 +5,30 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 
 interface ListingCardProps {
+  compact?: boolean;
   listing: ResponseBody<'/api/v1/listings'>['items'][number];
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
+export function ListingCard({ listing, compact = false }: ListingCardProps) {
   return (
     <Link to={`/listings/${listing.id}`}>
-      <Card className={cn('overflow-hidden p-0', listing.isPremium && 'premium-listing')}>
-        <div className="relative aspect-[4/3] overflow-hidden">
+      <Card
+        className={cn(
+          'overflow-hidden p-0',
+          compact && 'home-listing-card',
+          listing.isPremium && 'premium-listing',
+        )}
+      >
+        <div
+          className={cn(
+            'relative overflow-hidden',
+            compact ? 'min-w-0 sm:aspect-video' : 'aspect-[4/3]',
+          )}
+        >
           <img
             src={listing.imageUrl}
             alt={listing.title}
-            className="h-full w-full object-scale-down"
+            className={cn('h-full w-full object-scale-down', compact && 'absolute inset-0')}
             loading="lazy"
           />
           {listing.isPremium && (
@@ -25,7 +37,7 @@ export function ListingCard({ listing }: ListingCardProps) {
             </Badge>
           )}
         </div>
-        <div className="p-4">
+        <div className={compact ? 'min-w-0 p-3' : 'p-4'}>
           <h3 className="mb-1 line-clamp-1 font-semibold">{listing.title}</h3>
           <p className="text-accent mb-2 text-lg font-bold">{listingPrice(listing)}</p>
           <div className="text-muted flex flex-wrap items-center gap-2 text-xs">

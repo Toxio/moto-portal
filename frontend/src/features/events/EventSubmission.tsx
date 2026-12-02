@@ -1,3 +1,4 @@
+import { Disclosure } from '@/components/ui/Disclosure';
 import { EventPhotoPicker, type EventPhotoFile } from './EventPhotoPicker';
 import { Select } from '@/components/ui/Select';
 import { eventInstant } from './event-time';
@@ -246,11 +247,11 @@ function SubmissionForm() {
                 setPreparing={setPreparing}
                 linkedCover={Boolean(coverLink.trim())}
               />
-              <details className="rounded-lg border border-white/10 p-3 sm:col-span-2">
-                <summary className="cursor-pointer text-zinc-300">
-                  Добавить ссылки на фото или сайт организатора
-                </summary>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Disclosure
+                title="Добавить ссылки на фото или сайт организатора"
+                className="sm:col-span-2"
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
                   {['sourceUrl', 'imageUrl'].map((name, i) => (
                     <label key={name} className={name === 'title' ? 'sm:col-span-2' : undefined}>
                       {i ? 'Ссылка на обложку' : 'Сайт организатора'}
@@ -272,7 +273,7 @@ function SubmissionForm() {
                     <textarea name="gallery" className="bg-secondary block w-full rounded-lg p-3" />
                   </label>
                 </div>
-              </details>
+              </Disclosure>
               <Button disabled={busy || preparing} className="justify-self-start">
                 {busy ? progress : 'Отправить на рассмотрение'}
               </Button>

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBikeParts } from '@/hooks/useListings';
+import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
 import { DEFAULT_SKETCHFAB_FOV, DEFAULT_SKETCHFAB_ZOOM } from '@/features/parts/sketchfab';
 import { SketchfabMotoViewer } from '@/features/parts/SketchfabMotoViewer';
@@ -8,6 +9,7 @@ import { modelPartForFilter } from './partNodeMap';
 import { cn } from '@/lib/utils';
 
 interface InteractiveBikeModelProps {
+  compact?: boolean;
   className?: string;
   activePart?: string | null;
   onPartSelect?: (partId: string) => void;
@@ -23,6 +25,7 @@ function isCoarsePointer(): boolean {
 
 export function InteractiveBikeModel({
   className,
+  compact = false,
   activePart,
   onPartSelect,
   linkToListings = true,
@@ -120,12 +123,14 @@ export function InteractiveBikeModel({
         </div>
       </div>
 
-      <p className="text-muted mt-3 text-center text-sm">
-        <span className="hidden sm:inline">
-          Наведите на деталь в модели или выберите кнопкой ниже
-        </span>
-        <span className="sm:hidden">Нажмите на деталь в модели или выберите кнопкой ниже</span>
-      </p>
+      {!compact && (
+        <p className="text-muted mt-3 text-center text-sm">
+          <span className="hidden sm:inline">
+            Наведите на деталь в модели или выберите кнопкой ниже
+          </span>
+          <span className="sm:hidden">Нажмите на деталь в модели или выберите кнопкой ниже</span>
+        </p>
+      )}
 
       {loading && (
         <p role="status" className="text-muted text-sm">
@@ -136,30 +141,48 @@ export function InteractiveBikeModel({
       {data?.items.length === 0 && (
         <p className="text-muted text-sm">Справочник деталей пока пуст.</p>
       )}
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        {bikeParts.map((part) => (
-          <button
-            key={part.id}
-            type="button"
-            aria-pressed={activePart === part.id}
-            onClick={() => selectPart(part.id)}
-            onMouseEnter={() => setHoveredPart(part.id)}
-            onMouseLeave={() => setHoveredPart(null)}
-            onFocus={() => setHoveredPart(part.id)}
-            onBlur={() => setHoveredPart(null)}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-medium transition',
-              (activePart === part.id || hoveredPart === part.id) &&
-                'border-accent bg-accent/20 text-white shadow-[0_0_12px_rgba(220,38,38,0.4)]',
-              activePart !== part.id &&
-                hoveredPart !== part.id &&
-                'text-muted hover:border-accent/50 border-white/10 bg-white/5 hover:text-white',
-            )}
-          >
-            {part.name}
-          </button>
-        ))}
-      </div>
+      {compact ? (
+        bikeParts.length > 0 && (
+          <div className="mt-3">
+            <Select
+              aria-label="Найти объявления по детали"
+              value=""
+              options={[
+                { value: '', label: 'Найти объявления по детали' },
+                ...bikeParts.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+              onChange={(id) => {
+                if (id) selectPart(id);
+              }}
+            />
+          </div>
+        )
+      ) : (
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {bikeParts.map((part) => (
+            <button
+              key={part.id}
+              type="button"
+              aria-pressed={activePart === part.id}
+              onClick={() => selectPart(part.id)}
+              onMouseEnter={() => setHoveredPart(part.id)}
+              onMouseLeave={() => setHoveredPart(null)}
+              onFocus={() => setHoveredPart(part.id)}
+              onBlur={() => setHoveredPart(null)}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-xs font-medium transition',
+                (activePart === part.id || hoveredPart === part.id) &&
+                  'border-accent bg-accent/20 text-white shadow-[0_0_12px_rgba(220,38,38,0.4)]',
+                activePart !== part.id &&
+                  hoveredPart !== part.id &&
+                  'text-muted hover:border-accent/50 border-white/10 bg-white/5 hover:text-white',
+              )}
+            >
+              {part.name}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
