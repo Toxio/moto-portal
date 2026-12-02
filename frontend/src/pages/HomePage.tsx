@@ -1,4 +1,5 @@
 import '@/features/home/home-promos.css';
+import { HomeJournalSection } from '@/features/journal/HomeJournalSection';
 import { HomeEventsSection } from '@/features/events/HomeEventsSection';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -147,6 +148,7 @@ export function HomePage() {
           {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
         </section>
         <HomeEventsSection />
+        <HomeJournalSection />
         <GameTeaser />
         <div className="grid auto-rows-fr gap-4 lg:grid-cols-2">
           <HomePartsPreview />
