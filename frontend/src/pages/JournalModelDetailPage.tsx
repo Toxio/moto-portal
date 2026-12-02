@@ -105,7 +105,9 @@ export function JournalModelDetailPage() {
                 {favorites.includes(model.id) ? '❤️ В избранном' : '🤍 В избранное'}
               </Button>
             </div>
-            <p className="text-muted mb-6">{model.description}</p>
+            <p className="mb-6 max-w-prose leading-relaxed whitespace-pre-line text-zinc-300">
+              {model.description}
+            </p>
 
             <h2 className="mb-3 font-semibold">Характеристики</h2>
             <div className="mb-8 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
