@@ -80,6 +80,49 @@ try {
   assert.equal(e.multiplier, 2);
   assert.equal(e.wheelieBank, 0);
   console.log('PASS: wheelie bank paid on release');
+  const { LEVEL_DISTANCE, START_SPEED } = await import(
+    pathToFileURL(join(dir, 'constants.mjs')).href
+  );
+  const ride = new MotoGameEngine({ getContext: () => ({}) });
+  ride.tapStart();
+  const random = Math.random;
+  let previousSpeed = 0;
+  let previousDensity = 0;
+  try {
+    for (const level of [1, 2, 3, 10, 30]) {
+      ride.distPx = (level - 1) * LEVEL_DISTANCE;
+      ride.update(0);
+      assert.equal(ride.level, level);
+      assert(ride.speed > previousSpeed);
+      let count = 0;
+      let distance = 0;
+      for (let wave = 0; wave < 100; wave++) {
+        const rolls = [0.75, 0.8, (wave + 0.5) / 100, 0.3];
+        let index = 0;
+        Math.random = () => rolls[index++] ?? 0.1;
+        ride.distanceToWave = 0;
+        ride.actors = [];
+        ride.spawn(0);
+        const lanes = new Set(ride.actors.map((actor) => actor.lane));
+        assert(lanes.size >= 1 && lanes.size <= 2 && lanes.size === ride.actors.length);
+        count += ride.actors.length;
+        distance += ride.distanceToWave;
+      }
+      assert(count / distance > previousDensity);
+      previousDensity = count / distance;
+      previousSpeed = ride.speed;
+    }
+  } finally {
+    Math.random = random;
+  }
+  ride.status = 'over';
+  ride.tapStart();
+  assert.equal(ride.level, 1);
+  assert.equal(ride.speed, START_SPEED);
+  console.log(
+    'PASS: levels increase road speed and obstacle density, keep a free lane, and reset on restart',
+  );
+
   e = game();
   e.setInput({ wheelie: true });
   run(e, 8);

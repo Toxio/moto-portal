@@ -21,7 +21,7 @@ import {
   MULT_PICKUP_MS,
   PLAYER_W,
   PLAYER_X,
-  SPEED_GAIN,
+  LEVEL_DISTANCE,
   DISTANCE_PER_KM,
   START_SPEED,
 } from './constants';
@@ -94,7 +94,7 @@ export class MotoGameEngine {
   private toast = '';
   private toastUntil = 0;
   private nextId = 1;
-  private spawnAcc = 0;
+  private distanceToWave = 0;
   private actors: Actor[] = [];
   private frame = 0;
 
@@ -189,7 +189,7 @@ export class MotoGameEngine {
     this.multUntil = 0;
     this.toast = '';
     this.actors = [];
-    this.spawnAcc = 0.4;
+    this.distanceToWave = START_SPEED * 0.4;
     this.nextId = 1;
   }
 
@@ -208,14 +208,14 @@ export class MotoGameEngine {
     this.clock += dt * 1000;
     const now = this.clock;
     this.timeSec += dt;
-    this.speed = Math.min(MAX_SPEED, START_SPEED + this.timeSec * SPEED_GAIN);
     this.distPx += this.speed * dt;
     this.frame = ((this.timeSec * 12) | 0) % 12;
     this.score += this.speed * dt * 0.12 * this.multiplier;
 
-    const nextLevel = 1 + ((this.distPx / 2800) | 0);
+    const nextLevel = 1 + Math.floor(this.distPx / LEVEL_DISTANCE);
     if (nextLevel > this.level) {
       this.level = nextLevel;
+      this.speed = START_SPEED + (MAX_SPEED - START_SPEED) * this.difficulty;
       this.levelFlashUntil = now + 1400;
       this.showToast(`УРОВЕНЬ ${this.level}`, 1200);
     }
@@ -294,34 +294,36 @@ export class MotoGameEngine {
     this.multUntil = this.clock + MULT_PICKUP_MS;
   }
 
+  private get difficulty(): number {
+    const completed = this.level - 1;
+    return completed / (completed + 4);
+  }
+
   private spawn(dt: number) {
-    this.spawnAcc -= dt;
-    if (this.spawnAcc > 0) return;
+    this.distanceToWave -= this.speed * dt;
+    if (this.distanceToWave > 0) return;
 
-    const gap = Math.max(1.0, 1.8 - this.timeSec * 0.008);
-    this.spawnAcc = gap;
-
-    const freeLane = (Math.random() * LANE_COUNT) | 0;
+    const firstLane = Math.floor(Math.random() * LANE_COUNT);
     const pattern = Math.random();
+    let spacing = 300 - 85 * this.difficulty;
     if (pattern < 0.18) {
-      const lane = (freeLane + 1 + ((Math.random() * 2) | 0)) % LANE_COUNT;
-      for (let i = 0; i < 3; i++) this.spawnPickup('coin', GAME_W + 24 + i * 22, lane);
+      for (let i = 0; i < 3; i++) this.spawnPickup('coin', GAME_W + 24 + i * 22, firstLane);
     } else if (pattern < 0.24) {
-      this.spawnPickup('star', GAME_W + 24, (freeLane + 1) % LANE_COUNT);
+      this.spawnPickup('star', GAME_W + 24, firstLane);
     } else if (pattern < 0.3) {
-      this.spawnPickup('mult', GAME_W + 24, (freeLane + 1) % LANE_COUNT);
+      this.spawnPickup('mult', GAME_W + 24, firstLane);
     } else {
-      const used = new Set<number>();
-      const count = Math.random() < 0.38 ? 2 : 1;
+      const count = Math.random() < 0.38 + 0.48 * this.difficulty ? 2 : 1;
+      const laneStep = Math.random() < 0.5 ? 1 : -1;
       for (let i = 0; i < count; i++) {
-        let lane = (Math.random() * LANE_COUNT) | 0;
-        if (lane === freeLane || used.has(lane)) lane = (lane + 1) % LANE_COUNT;
-        if (lane === freeLane || used.has(lane)) continue;
-        used.add(lane);
+        const lane = (firstLane + i * laneStep + LANE_COUNT) % LANE_COUNT;
         const spec = this.pickObstacle();
         this.actors.push(this.make(spec.kind, GAME_W + 16, lane, spec.w, spec.h, spec.variant));
+        // Leave room to clear the longest vehicle and change lanes before the next wave.
+        spacing = Math.max(spacing, spec.w + PLAYER_W + MAX_SPEED * 0.45);
       }
     }
+    this.distanceToWave += spacing;
   }
 
   private pickObstacle(): { kind: ObstacleKind; variant: number; w: number; h: number } {

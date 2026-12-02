@@ -14,7 +14,7 @@ export const PLAYER_W = 78;
 export const DISTANCE_PER_KM = 900;
 export const START_SPEED = 118;
 export const MAX_SPEED = 268;
-export const SPEED_GAIN = 3.6;
+export const LEVEL_DISTANCE = 2800;
 
 export const JUMP_V = -210;
 export const GRAVITY = 620;
