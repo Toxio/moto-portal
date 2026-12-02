@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
 import { useAuth } from '@/features/auth/AuthContext';
-import { conversationUrl, type Conversation } from '@/features/messaging/api';
 import { useMapBikers } from '@/hooks/useMapBikers';
 import { REGIONS } from '@/lib/types';
-import { ApiError, requestJson } from '@/lib/api';
 import { bikerMapIcon, getRegionCenter } from './mapUtils';
 import { profileMapRegion } from './mapDefaults';
 import { MapSharing, type Location } from './MapSharing';
@@ -43,44 +41,6 @@ function Viewport({ view, onBounds }: { view: View; onBounds: (bounds: string) =
     };
   }, [map, view, onBounds]);
   return null;
-}
-function ContactBiker({ id }: { id: string }) {
-  const { user, openAuthModal } = useAuth();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  async function open() {
-    if (!user) {
-      openAuthModal();
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      const chat = await requestJson<Conversation>('/api/v1/me/conversations/biker', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bikerId: id }),
-      });
-      void navigate(conversationUrl(chat.id));
-    } catch (e) {
-      setError(
-        e instanceof ApiError && e.status === 404
-          ? 'Отметка уже недоступна.'
-          : 'Не удалось открыть переписку. Повторите попытку.',
-      );
-      setBusy(false);
-    }
-  }
-  if (user?.id === id) return <strong>Это вы</strong>;
-  return (
-    <>
-      <Button size="sm" disabled={busy} onClick={() => void open()}>
-        Написать
-      </Button>
-      {error && <p role="alert">{error}</p>}
-    </>
-  );
 }
 export function BikersMap({
   height = 500,
@@ -217,7 +177,17 @@ export function BikersMap({
                       {b.bikeType && <span>{b.bikeType}</span>}
                       {b.city && <span>{b.city}</span>}
                       <span>{b.kmToday} км сегодня</span>
-                      <ContactBiker id={b.id} />
+                      {b.id === user?.id ? (
+                        <strong>Это вы</strong>
+                      ) : (
+                        <Link
+                          to={'/map?' + new URLSearchParams({ contact: b.id })}
+                          aria-label={'Написать байкеру ' + b.nickname}
+                          className="bg-accent hover:bg-accent-hover mt-1 inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-white! focus-visible:outline-2"
+                        >
+                          Написать байкеру
+                        </Link>
+                      )}
                     </div>
                   ))}
                 </Popup>

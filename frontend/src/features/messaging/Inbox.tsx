@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RiderAvatar } from './RiderAvatar';
 import { ListingThumbnail } from './ListingThumbnail';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
@@ -54,7 +55,11 @@ function ConversationList({
                   to={conversationUrl(id)}
                   className="focus-visible:outline-accent flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/5"
                 >
-                  <ListingThumbnail listing={listing} />
+                  {listing ? (
+                    <ListingThumbnail listing={listing} />
+                  ) : (
+                    <RiderAvatar name={otherUser.nickname} />
+                  )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="font-semibold wrap-anywhere">
@@ -64,8 +69,12 @@ function ConversationList({
                         {messageDate.format(new Date(updatedAt))}
                       </time>
                     </div>
-                    <p className="truncate text-sm text-zinc-300">
-                      {listing ? otherUser.nickname : 'Личная переписка · Карта'}
+                    <p
+                      className={
+                        listing ? 'truncate text-sm text-zinc-300' : 'truncate text-sm text-sky-200'
+                      }
+                    >
+                      {listing ? otherUser.nickname : 'Личный чат · Карта'}
                       {listing &&
                         listing.status !== 'published' &&
                         (listing.status === 'sold' ? ' · Продано' : ' · Снято с публикации')}

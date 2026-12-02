@@ -7,11 +7,14 @@ export type Conversation = ResponseBody<typeof inboxPath>['items'][number];
 export type Message = ResponseBody<typeof historyPath>['items'][number];
 type MessageInput = paths[typeof historyPath]['post']['requestBody']['content']['application/json'];
 
-export function openConversation(listingId: string, signal: AbortSignal) {
-  return requestJson<Conversation>(inboxPath, {
+export function openConversation(
+  target: { listingId: string } | { bikerId: string },
+  signal: AbortSignal,
+) {
+  return requestJson<Conversation>('bikerId' in target ? inboxPath + '/biker' : inboxPath, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ listingId }),
+    body: JSON.stringify(target),
     signal,
   });
 }

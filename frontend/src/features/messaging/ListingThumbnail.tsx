@@ -2,16 +2,7 @@ import type { Conversation } from './api';
 
 const fallback = '/listing-placeholder.svg';
 
-export function ListingThumbnail({ listing }: { listing: Conversation['listing'] }) {
-  if (!listing)
-    return (
-      <span
-        aria-hidden="true"
-        className="grid size-14 shrink-0 place-items-center rounded-lg bg-zinc-800 text-2xl"
-      >
-        🏍️
-      </span>
-    );
+export function ListingThumbnail({ listing }: { listing: NonNullable<Conversation['listing']> }) {
   const url = listing.imageUrl || fallback;
   const thumbnail = /^\/api\/v1\/media\/[\w-]+$/.test(url) ? url + '/thumbnail' : url;
   return (

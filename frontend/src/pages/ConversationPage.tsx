@@ -6,6 +6,7 @@ import { RequestError } from '@/components/ui/RequestError';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth } from '@/features/auth/AuthContext';
 import { conversationUrl, openConversation } from '@/features/messaging/api';
+import { RiderAvatar } from '@/features/messaging/RiderAvatar';
 import { ListingThumbnail } from '@/features/messaging/ListingThumbnail';
 import { MessageComposer } from '@/features/messaging/MessageComposer';
 import { useConversation } from '@/features/messaging/useConversation';
@@ -21,18 +22,31 @@ export function ContactSellerPage() {
   const { user } = useAuth();
   return (
     <AccountRequired message="Войдите, чтобы написать продавцу.">
-      {user && id && <OpenConversation key={user.id + ':' + id} listingId={id} />}
+      {user && id && <OpenConversation key={user.id + ':' + id} targetId={id} kind="listing" />}
     </AccountRequired>
   );
 }
 
-function OpenConversation({ listingId }: { listingId: string }) {
+export function ContactRiderPage({ bikerId }: { bikerId: string }) {
+  const { user } = useAuth();
+  return (
+    <AccountRequired message="Войдите, чтобы написать байкеру с карты.">
+      {user && <OpenConversation key={user.id + ':' + bikerId} targetId={bikerId} kind="map" />}
+    </AccountRequired>
+  );
+}
+
+function OpenConversation({ targetId, kind }: { targetId: string; kind: 'listing' | 'map' }) {
+  const fromMap = kind === 'map';
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     const controller = new AbortController();
-    openConversation(listingId, controller.signal).then(
+    openConversation(
+      fromMap ? { bikerId: targetId } : { listingId: targetId },
+      controller.signal,
+    ).then(
       (chat) => {
         if (!controller.signal.aborted) void navigate(conversationUrl(chat.id), { replace: true });
       },
@@ -41,14 +55,24 @@ function OpenConversation({ listingId }: { listingId: string }) {
       },
     );
     return () => controller.abort();
-  }, [listingId, attempt, navigate]);
+  }, [targetId, fromMap, attempt, navigate]);
   const unavailable = error instanceof ApiError && error.status === 404;
-  const own = error instanceof ApiError && error.code === 'OWN_LISTING';
+  const own = error instanceof ApiError && error.code === (fromMap ? 'OWN_PROFILE' : 'OWN_LISTING');
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
-      <h1 className="text-2xl font-bold">Переписка с продавцом</h1>
+      <h1 className="text-2xl font-bold">
+        {fromMap ? 'Личный чат с байкером' : 'Переписка с продавцом'}
+      </h1>
       {own || unavailable ? (
-        <p role="status">{own ? 'Это ваше объявление.' : 'Объявление уже недоступно.'}</p>
+        <p role="status">
+          {fromMap
+            ? own
+              ? 'Это ваша отметка.'
+              : 'Байкер уже скрыл отметку.'
+            : own
+              ? 'Это ваше объявление.'
+              : 'Объявление уже недоступно.'}
+        </p>
       ) : error ? (
         <RequestError
           message="Не удалось открыть переписку."
@@ -60,8 +84,11 @@ function OpenConversation({ listingId }: { listingId: string }) {
       ) : (
         <p role="status">Открываем переписку…</p>
       )}
-      <Link className="text-accent text-sm hover:underline" to="/profile/messages">
-        Мои переписки
+      <Link
+        className="text-accent text-sm hover:underline"
+        to={fromMap ? '/map' : '/profile/messages'}
+      >
+        {fromMap ? 'Вернуться на карту' : 'Мои переписки'}
       </Link>
     </div>
   );
@@ -89,10 +116,13 @@ function Chat({ id, userId }: { id: string; userId: string }) {
     refresh,
     merge,
   } = useConversation(id);
+  const personal = conversation?.listing === null;
   return (
     <div className="space-y-4">
       <Helmet>
-        <title>Переписка — La Moto</title>
+        <title>
+          {personal ? 'Чат с ' + conversation.otherUser.nickname : 'Переписка'} — La Moto
+        </title>
       </Helmet>
       <Link className="text-accent text-sm hover:underline" to="/profile/messages">
         ← Мои переписки
@@ -108,37 +138,59 @@ function Chat({ id, userId }: { id: string; userId: string }) {
             </p>
           )}
           {conversation && (
-            <section className="glass-panel space-y-4 rounded-xl p-4 sm:p-6">
-              <header className="flex items-center gap-3 border-b border-white/10 pb-4">
-                <ListingThumbnail listing={conversation.listing} />
-                <div className="min-w-0">
-                  <h2 className="text-lg leading-tight font-semibold wrap-anywhere">
-                    {conversation.listing?.status === 'published' ? (
-                      <Link
-                        className="hover:underline"
-                        to={'/listings/' + encodeURIComponent(conversation.listing.id)}
-                      >
-                        {conversation.listing.title}{' '}
-                        <span aria-hidden="true" className="text-accent">
-                          ↗
-                        </span>
-                      </Link>
-                    ) : (
-                      (conversation.listing?.title ?? conversation.otherUser.nickname)
-                    )}
-                  </h2>
-                  <p className="mt-1 text-sm text-zinc-300">
-                    {conversation.listing
-                      ? 'Переписка с ' + conversation.otherUser.nickname
-                      : 'Личная переписка · Карта'}
-                  </p>
-                  {conversation.listing && conversation.listing.status !== 'published' && (
-                    <p className="mt-1 text-xs text-zinc-400">
-                      {conversation.listing?.status === 'sold' ? 'Продано' : 'Снято с публикации'}
+            <section
+              className={cn(
+                'glass-panel space-y-4 rounded-xl p-4 sm:p-6',
+                personal &&
+                  'border-sky-300/20 bg-linear-to-br from-slate-900 via-zinc-900 to-zinc-900',
+              )}
+            >
+              {!conversation.listing ? (
+                <header className="flex flex-wrap items-center gap-3 border-b border-sky-200/15 pb-4">
+                  <RiderAvatar name={conversation.otherUser.nickname} />
+                  <div className="min-w-0 flex-1">
+                    <p className="mb-1 text-xs font-medium text-sky-200">Личный чат · Карта</p>
+                    <h2 className="text-xl font-semibold wrap-anywhere">
+                      {conversation.otherUser.nickname}
+                    </h2>
+                  </div>
+                  <Link
+                    to="/map"
+                    className="rounded-full border border-sky-200/25 px-3 py-2 text-sm text-sky-100 hover:bg-sky-200/10"
+                  >
+                    К карте
+                  </Link>
+                </header>
+              ) : (
+                <header className="flex items-center gap-3 border-b border-white/10 pb-4">
+                  <ListingThumbnail listing={conversation.listing} />
+                  <div className="min-w-0">
+                    <h2 className="text-lg leading-tight font-semibold wrap-anywhere">
+                      {conversation.listing.status === 'published' ? (
+                        <Link
+                          className="hover:underline"
+                          to={'/listings/' + encodeURIComponent(conversation.listing.id)}
+                        >
+                          {conversation.listing.title}{' '}
+                          <span aria-hidden="true" className="text-accent">
+                            ↗
+                          </span>
+                        </Link>
+                      ) : (
+                        conversation.listing.title
+                      )}
+                    </h2>
+                    <p className="mt-1 text-sm text-zinc-300">
+                      Переписка с {conversation.otherUser.nickname}
                     </p>
-                  )}
-                </div>
-              </header>
+                    {conversation.listing.status !== 'published' && (
+                      <p className="mt-1 text-xs text-zinc-400">
+                        {conversation.listing.status === 'sold' ? 'Продано' : 'Снято с публикации'}
+                      </p>
+                    )}
+                  </div>
+                </header>
+              )}
               {olderCursor && (
                 <Button
                   size="sm"
@@ -180,7 +232,12 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                             className={cn(
                               'max-w-[85%] space-y-1 rounded-xl border px-3 py-2',
                               mine
-                                ? 'border-accent/25 bg-accent/15 self-end rounded-br-sm'
+                                ? cn(
+                                    'self-end rounded-br-sm',
+                                    personal
+                                      ? 'border-sky-300/25 bg-sky-300/10'
+                                      : 'border-accent/25 bg-accent/15',
+                                  )
                                 : 'bg-secondary self-start rounded-bl-sm border-white/10',
                             )}
                           >
