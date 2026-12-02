@@ -22,10 +22,11 @@ import {
   PLAYER_W,
   PLAYER_X,
   SPEED_GAIN,
+  DISTANCE_PER_KM,
   START_SPEED,
 } from './constants';
 import { drawBike } from './bikeSprite';
-import { drawActor, drawBackground, drawRoad, laneY } from './draw';
+import { drawActor, drawScenery, laneY } from './draw';
 import {
   isObstacle,
   isPickup,
@@ -132,7 +133,7 @@ export class MotoGameEngine {
       bank: Math.floor(this.wheelieBank),
       status: this.status,
       score: Math.floor(this.score),
-      distance: this.status === 'title' ? '0.0' : (this.distPx / 900).toFixed(1),
+      distance: this.status === 'title' ? '0.0' : (this.distPx / DISTANCE_PER_KM).toFixed(1),
       time: Math.floor(this.timeSec),
       lives: this.lives,
       multiplier: this.multiplier,
@@ -459,8 +460,7 @@ export class MotoGameEngine {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, -HUD_H);
     ctx.imageSmoothingEnabled = false;
-    drawBackground(ctx, this.distPx);
-    drawRoad(ctx, this.distPx);
+    drawScenery(ctx, this.distPx);
 
     const sorted = [...this.actors].sort((a, b) => a.lane - b.lane);
     let playerDrawn = false;

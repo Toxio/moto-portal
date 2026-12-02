@@ -1,6 +1,4 @@
-import kyivRiver from './assets/sprites/kyiv-river.webp';
-import kyivPodil from './assets/sprites/kyiv-podil.webp';
-import kyivMaidan from './assets/sprites/kyiv-maidan.webp';
+import kyivRoute from './assets/sprites/kyiv-route.webp';
 import poplar from './assets/sprites/poplar.png';
 import chestnut from './assets/sprites/chestnut.png';
 import truckSheetUrl from './assets/sprites/truck-sheet.png';
@@ -18,9 +16,7 @@ const rrModules = import.meta.glob<string>('./assets/sprites/rr/*.png', {
 });
 
 const URLS: Record<string, string> = {
-  kyivRiver,
-  kyivPodil,
-  kyivMaidan,
+  kyivRoute,
   poplar,
   chestnut,
   truckSheet: truckSheetUrl,

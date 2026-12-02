@@ -19,9 +19,36 @@ try {
   }
   await writeFile(
     join(dir, 'sprites.mjs'),
-    'export const spr = () => undefined; export const blitGround = () => {}; export const blitImg = () => {};',
+    "export const spr = name => name === 'kyivRoute' ? {width: 1896, height: 204} : undefined; export const blitGround = () => {}; export const blitImg = () => {};",
   );
   const { MotoGameEngine } = await import(pathToFileURL(join(dir, 'engine.mjs')).href);
+  const { drawScenery } = await import(pathToFileURL(join(dir, 'draw.mjs')).href);
+  const { GAME_W, DISTANCE_PER_KM } = await import(pathToFileURL(join(dir, 'constants.mjs')).href);
+  const routeDraws = (distance) => {
+    const draws = [];
+    drawScenery(
+      {
+        fillRect() {},
+        drawImage(_image, x, _y, width) {
+          draws.push({ x, width });
+        },
+      },
+      distance,
+    );
+    return draws;
+  };
+  const loop = 36 * DISTANCE_PER_KM;
+  const [{ width }] = routeDraws(0);
+  assert.equal(routeDraws(loop / 3)[0].x, -Math.floor(width / 3));
+  assert.deepEqual(routeDraws(loop), routeDraws(0));
+  for (const distance of [0, loop / 3, (2 * loop) / 3, loop - 1]) {
+    const draws = routeDraws(distance);
+    assert(draws[0].x <= 0 && draws.at(-1).x + width >= GAME_W);
+    if (draws.length === 2) assert.equal(draws[0].x + width, draws[1].x);
+    const step = (draws[0].x - routeDraws(distance + 1)[0].x + width) % width;
+    assert(step <= 1);
+  }
+  console.log('PASS: Kyiv scenery scrolls continuously through three districts and the loop seam');
   const game = () => {
     const e = new MotoGameEngine({ getContext: () => ({}) });
     e.tapStart();

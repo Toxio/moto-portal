@@ -10,7 +10,16 @@ import {
   RAIL_FRAME,
   type SpriteRect,
 } from './assetFrames';
-import { GAME_H, GAME_W, HUD_H, LANE_COUNT, LANE_H, PALETTE, ROAD_TOP } from './constants';
+import {
+  DISTANCE_PER_KM,
+  GAME_H,
+  GAME_W,
+  HUD_H,
+  LANE_COUNT,
+  LANE_H,
+  PALETTE,
+  ROAD_TOP,
+} from './constants';
 import { spr } from './sprites';
 import type { Actor } from './types';
 
@@ -30,40 +39,19 @@ export function laneY(lane: number): number {
   return ROAD_TOP + 8 + lane * LANE_H;
 }
 
-export function skyCycle(dist: number): 0 | 1 | 2 {
-  return (((dist / 2400) | 0) % 3) as 0 | 1 | 2;
-}
+// The three districts occupy equal spans of one cyclic, edge-blended panorama.
+const KYIV_LOOP_DISTANCE = 3 * 12 * DISTANCE_PER_KM;
 
-const KYIV_VIEWS = ['kyivRiver', 'kyivPodil', 'kyivMaidan'] as const;
-const VIEW_DISTANCE = 1200;
-const TRANSITION_DISTANCE = 160;
-
-function drawPanorama(ctx: CanvasRenderingContext2D, image: HTMLImageElement, progress: number) {
-  // Pan inside one oversize image. Its outer edges never meet on screen.
-  const height = ROAD_TOP - HUD_H;
-  const width = Math.max(GAME_W, Math.round((image.width * height) / image.height));
-  const x = -Math.round((width - GAME_W) * progress);
-  ctx.drawImage(image, x, HUD_H, width, height);
-}
-
-export function drawBackground(ctx: CanvasRenderingContext2D, dist: number) {
-  const cycle = skyCycle(dist);
+export function drawScenery(ctx: CanvasRenderingContext2D, dist: number) {
   const skyH = ROAD_TOP - HUD_H;
-  const fill = cycle === 0 ? '#3b9ee8' : cycle === 1 ? '#c45a2a' : '#16122a';
-  px(ctx, 0, HUD_H, GAME_W, skyH, fill);
-
-  const section = Math.floor(dist / VIEW_DISTANCE);
-  const local = dist % VIEW_DISTANCE;
-  const current = spr(KYIV_VIEWS[section % KYIV_VIEWS.length]);
-  const next = spr(KYIV_VIEWS[(section + 1) % KYIV_VIEWS.length]);
-  const viewDuration = VIEW_DISTANCE + TRANSITION_DISTANCE;
-  if (current) drawPanorama(ctx, current, (local + TRANSITION_DISTANCE) / viewDuration);
-  const overlap = local - (VIEW_DISTANCE - TRANSITION_DISTANCE);
-  if (next && (overlap > 0 || !current)) {
-    ctx.save();
-    ctx.globalAlpha = current ? overlap / TRANSITION_DISTANCE : 1;
-    drawPanorama(ctx, next, Math.max(0, overlap) / viewDuration);
-    ctx.restore();
+  px(ctx, 0, HUD_H, GAME_W, skyH, '#3b9ee8');
+  const route = spr('kyivRoute');
+  if (route) {
+    const width = Math.round((route.width * skyH) / route.height);
+    const offset = Math.floor(((dist % KYIV_LOOP_DISTANCE) / KYIV_LOOP_DISTANCE) * width);
+    for (let x = -offset; x < GAME_W; x += width) {
+      ctx.drawImage(route, x, HUD_H, width, skyH);
+    }
   }
 
   // Each boulevard has four trees of one species, a street light, and an open view.
@@ -81,17 +69,25 @@ export function drawBackground(ctx: CanvasRenderingContext2D, dist: number) {
       drawSheetFrame(ctx, 'decorSheet', SIGN_FRAMES[0], x, ROAD_TOP - 40, 25, 40);
     }
   }
-  if (cycle !== 0) {
-    px(ctx, 0, HUD_H, GAME_W, skyH, cycle === 1 ? 'rgba(177,75,35,0.27)' : 'rgba(8,15,62,0.66)');
-  }
   px(ctx, 0, ROAD_TOP - 6, GAME_W, 6, '#6a6a72');
   px(ctx, 0, ROAD_TOP - 5, GAME_W, 2, '#9a9aa4');
+  drawRoad(ctx, dist);
+
+  // Blend daylight, sunset and night continuously, including the return to daylight.
+  const phase = (dist / (8 * DISTANCE_PER_KM)) % 3;
+  const dusk = lightWeight(Math.max(0, 1 - Math.abs(phase - 1)));
+  const night = lightWeight(Math.max(0, 1 - Math.abs(phase - 2)));
+  if (dusk > 0) px(ctx, 0, HUD_H, GAME_W, GAME_H - HUD_H, `rgba(177,75,35,${0.27 * dusk})`);
+  if (night > 0) px(ctx, 0, HUD_H, GAME_W, GAME_H - HUD_H, `rgba(8,15,62,${0.66 * night})`);
 }
 
-export function drawRoad(ctx: CanvasRenderingContext2D, dist: number) {
+function lightWeight(t: number) {
+  return t * t * (3 - 2 * t);
+}
+
+function drawRoad(ctx: CanvasRenderingContext2D, dist: number) {
   const roadH = GAME_H - ROAD_TOP;
-  const night = skyCycle(dist) === 2;
-  px(ctx, 0, ROAD_TOP, GAME_W, roadH, night ? '#2a2a32' : PALETTE.road);
+  px(ctx, 0, ROAD_TOP, GAME_W, roadH, PALETTE.road);
   px(ctx, 0, ROAD_TOP, GAME_W, 3, PALETTE.curb);
   px(ctx, 0, GAME_H - 3, GAME_W, 3, PALETTE.curb);
 
