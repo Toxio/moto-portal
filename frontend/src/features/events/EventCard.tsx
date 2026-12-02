@@ -3,14 +3,64 @@ import type { ResponseBody } from '@/lib/api';
 import { Card } from '@/components/ui/Card';
 
 type Event = ResponseBody<'/api/v1/events'>['items'][number];
-export function EventCard({ event, expanded = false }: { event: Event; expanded?: boolean }) {
-  const start = new Date(event.date),
-    end = new Date(event.endDate);
-  const dateFormat = new Intl.DateTimeFormat('ru', {
+function eventSchedule(event: Event) {
+  return new Intl.DateTimeFormat('ru', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: event.timezone,
-  });
+  }).formatRange(new Date(event.date), new Date(event.endDate));
+}
+export function EventAgendaItem({ event }: { event: Event }) {
+  const start = new Date(event.date);
+  const local = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('ru', { ...options, timeZone: event.timezone }).format(start);
+
+  return (
+    <Link
+      to={'/events/' + encodeURIComponent(event.id)}
+      className="group flex items-center gap-3 p-3 transition-colors hover:bg-white/5 focus-visible:outline-offset-[-3px] sm:gap-6 sm:p-5"
+    >
+      <time
+        dateTime={event.date}
+        aria-label={local({ dateStyle: 'full' })}
+        className="flex w-12 shrink-0 flex-col items-center border-r border-white/15 pr-3 sm:w-20 sm:pr-5"
+      >
+        <span className="text-[11px] font-semibold tracking-wider text-red-400 uppercase">
+          {local({ month: 'short' })}
+        </span>
+        <b className="text-2xl leading-tight tabular-nums sm:text-4xl">
+          {local({ day: '2-digit' })}
+        </b>
+      </time>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg leading-tight font-bold wrap-anywhere sm:text-2xl">{event.title}</h2>
+        <p className="mt-1 text-sm wrap-anywhere text-zinc-300">
+          {event.city} · {event.location}
+        </p>
+        <p className="mt-1 text-xs text-zinc-400">
+          {eventSchedule(event)} ({event.timezone})
+        </p>
+      </div>
+      {event.imageUrl && (
+        <img
+          src={event.imageUrl}
+          alt=""
+          loading="lazy"
+          className="aspect-video w-20 shrink-0 rounded-md bg-black/40 object-contain sm:w-40"
+        />
+      )}
+      <span
+        aria-hidden="true"
+        className="hidden text-xl text-zinc-400 group-hover:text-white sm:block"
+      >
+        →
+      </span>
+    </Link>
+  );
+}
+
+export function EventCard({ event, expanded = false }: { event: Event; expanded?: boolean }) {
+  const start = new Date(event.date);
   const dayFormat = new Intl.DateTimeFormat('ru', { day: '2-digit', timeZone: event.timezone });
   const monthFormat = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: event.timezone });
   const url = '/events/' + encodeURIComponent(event.id);
@@ -67,8 +117,7 @@ export function EventCard({ event, expanded = false }: { event: Event; expanded?
           </div>
         </div>
         <p className="mt-4 text-sm text-zinc-300">
-          {dateFormat.formatRange(start, end)}{' '}
-          <span className="text-zinc-400">({event.timezone})</span>
+          {eventSchedule(event)} <span className="text-zinc-400">({event.timezone})</span>
         </p>
         {expanded ? (
           <div className="mt-4 space-y-4 border-t border-white/10 pt-4">

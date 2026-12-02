@@ -4,7 +4,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useState } from 'react';
 import { RequestError } from '@/components/ui/RequestError';
-import { EventCard } from '@/features/events/EventCard';
+import mountainRide from '@/assets/events/mountain-ride.webp';
+import { EventAgendaItem, EventCard } from '@/features/events/EventCard';
 import { EventSubmission } from '@/features/events/EventSubmission';
 import { useEvents } from '@/hooks/useEvents';
 export function EventsPage() {
@@ -20,16 +21,17 @@ export function EventsPage() {
       </Helmet>
       <header className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
         <img
-          src="/categories/sport.jpg"
+          src={mountainRide}
+          fetchPriority="high"
           alt=""
-          className="absolute inset-y-0 right-0 -z-20 h-full w-2/3 object-cover object-[50%_53%] sm:w-3/5"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-[65%_center]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-r from-zinc-950 from-20% via-zinc-950/85 via-50% to-zinc-950/15"
+          className="absolute inset-0 -z-10 bg-linear-to-r from-black/80 via-black/35 to-transparent"
         />
-        <div className="px-5 py-7 sm:px-9 sm:py-10">
-          <h1 className="text-4xl font-bold text-white sm:text-5xl">Мотособытия</h1>
+        <div className="flex min-h-52 flex-col items-start justify-end px-5 py-6 sm:min-h-64 sm:px-9 sm:py-8">
+          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-6xl">Мотособытия</h1>
           <button
             type="button"
             aria-expanded={formOpen}
@@ -94,11 +96,13 @@ export function EventsPage() {
           </h2>
         </div>
       ) : (
-        <div className="my-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="my-5 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-zinc-900/65">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <li key={event.id}>
+              <EventAgendaItem event={event} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );

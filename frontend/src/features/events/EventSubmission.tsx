@@ -151,12 +151,20 @@ function SubmissionForm() {
     }
   }
   return (
-    <section aria-label="Заявка на событие" className="glass-panel my-5 rounded-xl p-4 sm:p-6">
-      <h2 className="mb-3 text-xl font-semibold">Заявка на событие</h2>
+    <section
+      aria-label="Заявка на событие"
+      className="mx-auto my-6 max-w-3xl rounded-xl border border-white/10 bg-zinc-900 p-4 sm:p-7"
+    >
+      <h2 className="mb-4 border-b border-white/10 pb-4 text-2xl font-semibold">
+        Заявка на событие
+      </h2>
       {user ? (
         <>
           <form onSubmit={submit}>
-            <fieldset disabled={busy} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+            <fieldset
+              disabled={busy}
+              className="mt-4 grid min-w-0 gap-x-4 gap-y-5 text-sm sm:grid-cols-2 [&_label>input]:mt-1.5 [&_label>textarea]:mt-1.5"
+            >
               {(
                 [
                   ['title', 'Название', 160],
@@ -164,7 +172,7 @@ function SubmissionForm() {
                   ['location', 'Место встречи', 200],
                 ] as const
               ).map(([name, label, max]) => (
-                <label key={name}>
+                <label key={name} className={name === 'title' ? 'sm:col-span-2' : undefined}>
                   {label}
                   <Input
                     name={name}
@@ -179,6 +187,7 @@ function SubmissionForm() {
                 <textarea
                   required
                   maxLength={4000}
+                  rows={3}
                   name="description"
                   className="bg-secondary block w-full rounded-lg p-3"
                 />
@@ -243,7 +252,7 @@ function SubmissionForm() {
                 </summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {['sourceUrl', 'imageUrl'].map((name, i) => (
-                    <label key={name}>
+                    <label key={name} className={name === 'title' ? 'sm:col-span-2' : undefined}>
                       {i ? 'Ссылка на обложку' : 'Сайт организатора'}
                       <Input
                         name={name}
