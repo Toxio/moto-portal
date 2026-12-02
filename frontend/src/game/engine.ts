@@ -64,8 +64,7 @@ export class MotoGameEngine {
 
   private status: GameStatus = 'title';
   private input: InputState = { left: false, right: false, wheelie: false, jump: false };
-  private prevLeft = false;
-  private prevRight = false;
+  private jumpQueued = false;
   private jumpLock = false;
 
   private score = 0;
@@ -143,6 +142,11 @@ export class MotoGameEngine {
   }
 
   setInput(partial: Partial<InputState>) {
+    if (this.status !== 'playing') return;
+    if (partial.left && !this.input.left) this.lane = Math.max(0, this.lane - 1);
+    if (partial.right && !this.input.right) this.lane = Math.min(LANE_COUNT - 1, this.lane + 1);
+    if (partial.jump && !this.input.jump) this.jumpQueued = true;
+    if (partial.jump === false) this.jumpLock = false;
     this.input = { ...this.input, ...partial };
   }
 
@@ -158,7 +162,7 @@ export class MotoGameEngine {
 
   pause() {
     this.input = { left: false, right: false, wheelie: false, jump: false };
-    this.prevLeft = this.prevRight = this.jumpLock = false;
+    this.jumpQueued = this.jumpLock = false;
     if (this.status === 'playing') this.status = 'paused';
   }
 
@@ -173,7 +177,7 @@ export class MotoGameEngine {
     this.wheelieBank = 0;
     this.wheelieBlocked = false;
     this.input = { left: false, right: false, wheelie: false, jump: false };
-    this.prevLeft = this.prevRight = this.jumpLock = false;
+    this.jumpQueued = this.jumpLock = false;
     this.multiplier = 1;
     this.speed = START_SPEED;
     this.level = 1;
@@ -234,22 +238,18 @@ export class MotoGameEngine {
   }
 
   private steer(dt: number) {
-    if (this.input.left && !this.prevLeft) this.lane = Math.max(0, this.lane - 1);
-    if (this.input.right && !this.prevRight) this.lane = Math.min(LANE_COUNT - 1, this.lane + 1);
-    this.prevLeft = this.input.left;
-    this.prevRight = this.input.right;
     this.laneF += (this.lane - this.laneF) * Math.min(1, 14 * dt);
   }
 
   private airAndWheelie(dt: number) {
     const grounded = this.yOff >= 0 && this.vy >= 0;
-    if (this.input.jump && !this.jumpLock && grounded) {
+    if ((this.jumpQueued || this.input.jump) && !this.jumpLock && grounded) {
       this.vy = JUMP_V;
       this.yOff = -1;
       this.wheelie = false;
-      this.jumpLock = true;
+      this.jumpLock = this.input.jump;
     }
-    if (!this.input.jump) this.jumpLock = false;
+    this.jumpQueued = false;
 
     if (!grounded || this.yOff < 0) {
       this.vy += GRAVITY * dt;

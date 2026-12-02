@@ -223,3 +223,65 @@
     padding: 6px 8px;
   }
 }
+
+.game-arena,
+.game-arena * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.game-controls {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-controls-title {
+  color: #f6cf57;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.game-control {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding: 6px;
+  border: 1px solid #485262;
+  border-radius: 8px;
+  background: #1a202b;
+  color: #f4f6ff;
+  font-size: 16px;
+  line-height: 1.2;
+  touch-action: none;
+}
+
+.game-control-arrow {
+  color: #f6cf57;
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.game-control small {
+  color: #b6c2d4;
+  font-size: 13px;
+}
+
+.game-control:active {
+  border-color: #f6cf57;
+  background: #393120;
+}
+
+.game-control:focus-visible {
+  outline: 2px solid #f6cf57;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .game-key-hint {
+    display: none;
+  }
+}

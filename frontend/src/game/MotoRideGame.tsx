@@ -129,7 +129,7 @@ export function MotoRideGame() {
     <div ref={shellRef} className="flex w-full flex-col items-center">
       <div
         ref={arenaRef}
-        className="w-full overflow-hidden rounded-xl border border-white/15 bg-[#0d1018] shadow-[0_24px_100px_#0009]"
+        className="game-arena w-full overflow-hidden rounded-xl border border-white/15 bg-[#0d1018] shadow-[0_24px_100px_#0009]"
       >
         <div className="game-hud" aria-label="Статистика заезда">
           <div>
@@ -250,7 +250,7 @@ export function MotoRideGame() {
                   <p
                     className={`text-xs font-semibold ${panel.balance > 75 ? 'text-red-400' : 'text-amber-300'}`}
                   >
-                    {panel.balance > 75 ? 'Отпусти W!' : 'Баланс вилли'}
+                    {panel.balance > 75 ? 'Опусти колесо!' : 'Баланс вилли'}
                   </p>
                 </div>
               </div>
@@ -285,24 +285,47 @@ export function MotoRideGame() {
                   : 'Опусти колесо до заполнения шкалы.'}
               </p>
             </div>
-            <div>
-              <h2 className="mb-3 [font-family:inherit] text-xs font-semibold tracking-wide text-amber-300">
-                УПРАВЛЕНИЕ
-              </h2>
-              <div className="grid grid-cols-[1fr_1fr_1fr_1.8fr] gap-2">
-                <TouchBtn label="←" hint="A" onHold={(v) => hold('left', v)} />
-                <TouchBtn label="→" hint="D" onHold={(v) => hold('right', v)} />
-                <TouchBtn label="↑" hint="W" onHold={(v) => hold('wheelie', v)} />
-                <TouchBtn
-                  label="Пробел"
-                  hint="прыжок"
-                  onHold={(v) => {
-                    if (v) engineRef.current?.tapStart();
-                    hold('jump', v);
-                  }}
-                />
+            <div
+              className="game-controls order-first lg:order-none"
+              onContextMenu={(event) => event.preventDefault()}
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div role="group" aria-label="Смена полосы" className="grid gap-2">
+                  <h2 className="game-controls-title">Полоса</h2>
+                  <TouchBtn
+                    label="На полосу выше"
+                    text="Выше"
+                    arrow="↑"
+                    onHold={(v) => hold('left', v)}
+                  />
+                  <TouchBtn
+                    label="На полосу ниже"
+                    text="Ниже"
+                    arrow="↓"
+                    onHold={(v) => hold('right', v)}
+                  />
+                </div>
+                <div role="group" aria-label="Трюки" className="grid gap-2">
+                  <h2 className="game-controls-title">Трюки</h2>
+                  <TouchBtn
+                    label="Прыжок"
+                    text="Прыжок"
+                    onHold={(v) => {
+                      if (v) engineRef.current?.tapStart();
+                      hold('jump', v);
+                    }}
+                  />
+                  <TouchBtn
+                    label="Вилли (удерживать)"
+                    text="Вилли"
+                    hint="держать"
+                    onHold={(v) => hold('wheelie', v)}
+                  />
+                </div>
               </div>
-              <p className="mt-2 text-xs text-slate-400">A / D — полосы · W — вилли.</p>
+              <p className="game-key-hint mt-2 text-xs text-slate-400">
+                A / D — полосы · W — вилли · Пробел — прыжок
+              </p>
             </div>
             <div>
               <h2 className="mb-3 [font-family:inherit] text-xs font-semibold tracking-wide text-amber-300">
@@ -346,55 +369,68 @@ export function MotoRideGame() {
 
 function TouchBtn({
   label,
+  text,
+  arrow,
   hint,
   onHold,
 }: {
   label: string;
-  hint: string;
+  text: string;
+  arrow?: string;
+  hint?: string;
   onHold: (pressed: boolean) => void;
 }) {
+  const pointer = useRef<number | null>(null);
+  const release = (id: number) => {
+    if (pointer.current !== id) return;
+    pointer.current = null;
+    onHold(false);
+  };
   return (
     <button
       type="button"
-      className="touch-none rounded-lg border border-white/15 bg-white/5 py-2 text-base font-semibold select-none active:border-amber-300 active:bg-amber-300/20"
-      aria-label={`${label} · ${hint}`}
+      className="game-control"
+      aria-label={label}
       onPointerDown={(e) => {
+        if (e.button !== 0 || pointer.current !== null) return;
         e.preventDefault();
-        (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);
+        pointer.current = e.pointerId;
+        e.currentTarget.setPointerCapture(e.pointerId);
         onHold(true);
       }}
-      onPointerUp={() => onHold(false)}
-      onPointerCancel={() => onHold(false)}
-      onLostPointerCapture={() => onHold(false)}
-      onContextMenu={(e) => e.preventDefault()}
+      onPointerUp={(e) => release(e.pointerId)}
+      onPointerCancel={(e) => release(e.pointerId)}
+      onLostPointerCapture={(e) => release(e.pointerId)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) onHold(true);
+      }}
+      onKeyUp={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        onHold(false);
+      }}
+      onBlur={() => {
+        if (pointer.current === null) onHold(false);
+      }}
+      onClick={(e) => {
+        // Assistive technology may activate a button without pointer or key events.
+        if (e.detail === 0) {
+          onHold(true);
+          onHold(false);
+        }
+      }}
     >
-      <span className="flex h-6 items-center justify-center">
-        {['←', '→', '↑'].includes(label) ? (
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            shapeRendering="crispEdges"
-          >
-            <path
-              d={
-                label === '←'
-                  ? 'M17 10H3M3 10L9 4M3 10L9 16'
-                  : label === '→'
-                    ? 'M3 10H17M17 10L11 4M17 10L11 16'
-                    : 'M10 17V3M10 3L4 9M10 3L16 9'
-              }
-            />
-          </svg>
-        ) : (
-          label
-        )}
-      </span>
-      <span className="block text-[11px] font-normal text-slate-400">{hint}</span>
+      {arrow && (
+        <span aria-hidden="true" className="game-control-arrow">
+          {arrow}
+        </span>
+      )}
+      {text}
+      {hint && <small>{hint}</small>}
     </button>
   );
 }

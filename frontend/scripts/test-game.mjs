@@ -69,6 +69,29 @@ try {
     passed: false,
     collected: false,
   });
+  const taps = game();
+  const tap = (key) => {
+    taps.setInput({ [key]: true });
+    taps.setInput({ [key]: false });
+  };
+  tap('left');
+  run(taps, 0.1);
+  assert.equal(taps.lane, 0);
+  tap('right');
+  tap('right');
+  run(taps, 0.1);
+  assert.equal(taps.lane, 2);
+  taps.setInput({ left: true });
+  run(taps, 0.5);
+  assert.equal(taps.lane, 1);
+  tap('jump');
+  run(taps, 1 / 60);
+  assert(taps.yOff < 0);
+  run(taps, 1);
+  taps.setInput({ jump: true });
+  run(taps, 1 / 60);
+  assert(taps.yOff < 0);
+  console.log('PASS: short taps survive frame boundaries and each lane press moves once');
   let e = game();
   e.setInput({ wheelie: true });
   run(e, 2);
