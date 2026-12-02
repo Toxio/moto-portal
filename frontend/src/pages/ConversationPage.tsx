@@ -181,7 +181,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                         conversation.listing.title
                       )}
                     </h2>
-                    <p className="mt-1 text-sm text-zinc-300">
+                    <p className="mt-1 text-sm wrap-anywhere text-zinc-300">
                       Переписка с {conversation.otherUser.nickname}
                     </p>
                     {conversation.listing.status !== 'published' && (

@@ -37,15 +37,13 @@ export function ProfileSettings() {
   }
   return (
     <section className="glass-panel rounded-xl p-5 sm:p-6">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Настройки профиля</h2>
-          <p className="mt-3 font-medium">{user.nickname}</p>
-          {user.email && <p className="text-muted text-sm">{user.email}</p>}
-          <p className="text-muted text-sm">
-            ID профиля <code className="select-all">{user.id}</code>
-          </p>
-        </div>
+      <div className="mb-5 wrap-anywhere">
+        <h2 className="text-xl font-semibold">Настройки профиля</h2>
+        <p className="mt-3 font-medium">{user.nickname}</p>
+        {user.email && <p className="text-muted text-sm">{user.email}</p>}
+        <p className="text-muted text-sm">
+          ID профиля <code className="select-all">{user.id}</code>
+        </p>
       </div>
       <form onSubmit={save} className="space-y-4">
         <fieldset disabled={busy} className="space-y-4">
