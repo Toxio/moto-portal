@@ -6,8 +6,7 @@ import decorSheetUrl from './assets/sprites/decor-sheet.png';
 import bonusSheetUrl from './assets/sprites/bonus-sheet.png';
 import holesSheetUrl from './assets/sprites/holes-sheet.png';
 import carsSheetUrl from './assets/sprites/cars-sheet.png';
-import riderRideUrl from './assets/sprites/rider-ride.png';
-import riderWheelieUrl from './assets/sprites/rider-wheelie.png';
+import riderPoses from './assets/sprites/rider-poses.webp';
 
 const rrModules = import.meta.glob<string>('./assets/sprites/rr/*.png', {
   eager: true,
@@ -23,8 +22,7 @@ const URLS: Record<string, string> = {
   bonusSheet: bonusSheetUrl,
   holesSheet: holesSheetUrl,
   carsSheet: carsSheetUrl,
-  riderRide: riderRideUrl,
-  riderWheelie: riderWheelieUrl,
+  riderPoses,
 };
 for (const [path, url] of Object.entries(rrModules)) {
   const file = path.split('/').pop() ?? path;
