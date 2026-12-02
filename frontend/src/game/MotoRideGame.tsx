@@ -7,11 +7,12 @@ import riderRideUrl from './assets/sprites/rider-ride.png';
 import { BonusIcon } from './BonusIcon';
 
 const KEY_MAP: Record<string, keyof InputState> = {
+  ArrowUp: 'left',
   ArrowLeft: 'left',
   KeyA: 'left',
+  ArrowDown: 'right',
   ArrowRight: 'right',
   KeyD: 'right',
-  ArrowUp: 'wheelie',
   KeyW: 'wheelie',
   Space: 'jump',
 };
@@ -83,8 +84,8 @@ export function MotoRideGame() {
           return;
         }
         const key = KEY_MAP[e.code];
-        if (!key) return;
-        if (e.code === 'Space' && !e.repeat) engine.tapStart();
+        if (!key || e.repeat) return;
+        if (e.code === 'Space') engine.tapStart();
         engine.setInput({ [key]: true });
       };
       const onUp = (e: KeyboardEvent) => {
@@ -183,7 +184,7 @@ export function MotoRideGame() {
               canvasRef.current?.focus();
               engineRef.current?.tapStart();
             }}
-            aria-label="La Moto Ride. Пробел — старт и прыжок. Стрелки влево и вправо — полосы. Вверх — вилли. P — пауза."
+            aria-label="La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W для вилли. P — пауза."
           />
           {ready && panel.status !== 'playing' && (
             <div className="game-overlay">
@@ -230,7 +231,46 @@ export function MotoRideGame() {
           aria-label="Игровая панель"
           className="border-t border-white/15 text-sm leading-relaxed text-slate-200"
         >
-          <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_1.3fr_1fr]">
+          <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1.3fr_1fr_1fr]">
+            <div className="game-controls" onContextMenu={(event) => event.preventDefault()}>
+              <div className="grid grid-cols-2 gap-3">
+                <div role="group" aria-label="Смена полосы" className="grid gap-2">
+                  <h2 className="game-controls-title">Полоса</h2>
+                  <TouchBtn
+                    label="На полосу выше"
+                    text="Выше"
+                    arrow="↑"
+                    onHold={(v) => hold('left', v)}
+                  />
+                  <TouchBtn
+                    label="На полосу ниже"
+                    text="Ниже"
+                    arrow="↓"
+                    onHold={(v) => hold('right', v)}
+                  />
+                </div>
+                <div role="group" aria-label="Трюки" className="grid gap-2">
+                  <h2 className="game-controls-title">Трюки</h2>
+                  <TouchBtn
+                    label="Прыжок"
+                    text="Прыжок"
+                    onHold={(v) => {
+                      if (v) engineRef.current?.tapStart();
+                      hold('jump', v);
+                    }}
+                  />
+                  <TouchBtn
+                    label="Вилли (удерживать)"
+                    text="Вилли"
+                    hint="держать"
+                    onHold={(v) => hold('wheelie', v)}
+                  />
+                </div>
+              </div>
+              <p className="game-key-hint mt-2 text-xs text-slate-400">
+                ↑ / ↓ — полосы · W — вилли · Пробел — прыжок
+              </p>
+            </div>
             <div>
               <div className="flex items-center gap-4">
                 <div
@@ -283,48 +323,6 @@ export function MotoRideGame() {
                 {panel.bank > 0
                   ? `Опусти колесо: +${panel.bank} очков`
                   : 'Опусти колесо до заполнения шкалы.'}
-              </p>
-            </div>
-            <div
-              className="game-controls order-first lg:order-none"
-              onContextMenu={(event) => event.preventDefault()}
-            >
-              <div className="grid grid-cols-2 gap-3">
-                <div role="group" aria-label="Смена полосы" className="grid gap-2">
-                  <h2 className="game-controls-title">Полоса</h2>
-                  <TouchBtn
-                    label="На полосу выше"
-                    text="Выше"
-                    arrow="↑"
-                    onHold={(v) => hold('left', v)}
-                  />
-                  <TouchBtn
-                    label="На полосу ниже"
-                    text="Ниже"
-                    arrow="↓"
-                    onHold={(v) => hold('right', v)}
-                  />
-                </div>
-                <div role="group" aria-label="Трюки" className="grid gap-2">
-                  <h2 className="game-controls-title">Трюки</h2>
-                  <TouchBtn
-                    label="Прыжок"
-                    text="Прыжок"
-                    onHold={(v) => {
-                      if (v) engineRef.current?.tapStart();
-                      hold('jump', v);
-                    }}
-                  />
-                  <TouchBtn
-                    label="Вилли (удерживать)"
-                    text="Вилли"
-                    hint="держать"
-                    onHold={(v) => hold('wheelie', v)}
-                  />
-                </div>
-              </div>
-              <p className="game-key-hint mt-2 text-xs text-slate-400">
-                A / D — полосы · W — вилли · Пробел — прыжок
               </p>
             </div>
             <div>
