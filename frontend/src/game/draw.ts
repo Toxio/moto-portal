@@ -162,26 +162,7 @@ function drawCone(ctx: CanvasRenderingContext2D, actor: Actor, ground: number) {
 }
 
 function drawPolice(ctx: CanvasRenderingContext2D, actor: Actor, ground: number, now: number) {
-  const sheet = spr('policeSheet');
-  if (sheet) {
-    // Both frames share the same tyre baseline and scale; the lit siren is taller.
-    // Select regions directly from the original transparent sheet without altering the asset.
-    const sourceX = now % 360 < 180 ? 31 : 981;
-    const height = (370 / 910) * actor.w;
-    ctx.drawImage(
-      sheet,
-      sourceX,
-      247,
-      910,
-      370,
-      Math.round(actor.x),
-      Math.round(ground - height),
-      actor.w,
-      height,
-    );
-    return;
-  }
-  const img = spr(now % 360 < 180 ? 'police1' : 'police2') ?? spr('police1');
+  const img = spr(now % 360 < 180 ? 'police1' : 'police2') ?? spr('police1') ?? spr('police2');
   if (img) drawSizedActor(ctx, img, actor, ground);
 }
 

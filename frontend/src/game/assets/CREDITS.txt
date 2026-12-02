@@ -3,6 +3,8 @@ Ride / wheelie / jump frames, traffic, city backgrounds, pickups, HUD art.
 
 Kyiv waterfront, Podil and Maidan panoramas, poplar and chestnut: generated for La Moto.
 
+Ukrainian patrol liftback: generated for La Moto, with a second blue-light frame.
+
 Fallback / unused leftover credits from earlier prototype sprites:
 Motorcycle (unused): "Motocross Trial Motorcycle Dirtbike" by Reactorcore — CC0
 Rider (unused): "Simple 2D Human Paperdoll Ragdoll Rider Character" by Reactorcore — CC0

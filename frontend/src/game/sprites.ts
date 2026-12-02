@@ -6,7 +6,6 @@ import decorSheetUrl from './assets/sprites/decor-sheet.png';
 import bonusSheetUrl from './assets/sprites/bonus-sheet.png';
 import holesSheetUrl from './assets/sprites/holes-sheet.png';
 import carsSheetUrl from './assets/sprites/cars-sheet.png';
-import policeSheetUrl from './assets/sprites/police-patrol.png';
 import riderRideUrl from './assets/sprites/rider-ride.png';
 import riderWheelieUrl from './assets/sprites/rider-wheelie.png';
 
@@ -24,7 +23,6 @@ const URLS: Record<string, string> = {
   bonusSheet: bonusSheetUrl,
   holesSheet: holesSheetUrl,
   carsSheet: carsSheetUrl,
-  policeSheet: policeSheetUrl,
   riderRide: riderRideUrl,
   riderWheelie: riderWheelieUrl,
 };

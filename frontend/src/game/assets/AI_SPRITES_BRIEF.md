@@ -49,10 +49,10 @@ landing — bike tilted forward at peak`
 
 ### 4. Police car (2 frames — lights on / off)
 
-- Size: `112 × 48` px each
-- Prompt: `pixel art American police cruiser (Ford Crown Victoria style),
-side view facing right, black and white paint, POLICE text on door,
-red-and-blue roof lightbar, 2 frames: lights off / lights flashing`
+- Frames: `rr/police1.png` (dim) and `rr/police2.png` (lit), each 172 × 64 px.
+- White Ukrainian patrol liftback facing right, blue and yellow side stripes, trident
+  shield on the door, blue roof lightbar. Both frames share a tyre baseline and body
+  silhouette. Keep the body panels free of lettering.
 
 ### 5. Civilian cars (5 variants)
 
