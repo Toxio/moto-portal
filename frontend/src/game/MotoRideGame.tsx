@@ -4,6 +4,7 @@ import { MotoGameEngine } from './engine';
 import { loadSprites } from './sprites';
 import type { InputState } from './types';
 import riderRideUrl from './assets/sprites/rider-ride.png';
+import { RideCover } from './RideCover';
 import { BonusIcon } from './BonusIcon';
 
 const KEY_MAP: Record<string, keyof InputState> = {
@@ -165,18 +166,10 @@ export function MotoRideGame() {
           </div>
         </div>
         <div className="relative">
-          {!ready && (
-            <p
-              className="absolute inset-0 flex items-center justify-center text-amber-300"
-              role="status"
-            >
-              Загрузка трассы…
-            </p>
-          )}
           <canvas
             ref={canvasRef}
             className="block bg-black"
-            style={{ imageRendering: 'pixelated', maxWidth: '100%' }}
+            style={{ imageRendering: 'pixelated', width: '100%', maxWidth: '100%' }}
             width={GAME_W}
             height={GAME_H - HUD_H}
             tabIndex={0}
@@ -186,38 +179,48 @@ export function MotoRideGame() {
             }}
             aria-label="La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W для вилли. P — пауза."
           />
-          {ready && panel.status !== 'playing' && (
-            <div className="game-overlay">
-              <div className="game-dialog">
+          {panel.status !== 'playing' && (
+            <div className={panel.status === 'title' ? 'game-title-screen' : 'game-overlay'}>
+              {panel.status === 'title' && <RideCover />}
+              <div className={panel.status === 'title' ? 'game-title-menu' : 'game-dialog'}>
                 <h2>
-                  {panel.status === 'title'
-                    ? 'LA MOTO RIDE'
-                    : panel.status === 'paused'
-                      ? 'ПАУЗА'
-                      : panel.score > 0 && panel.score >= panel.highScore
-                        ? 'НОВЫЙ РЕКОРД!'
-                        : 'ЗАЕЗД ОКОНЧЕН'}
+                  {panel.status === 'title' ? (
+                    <>
+                      LA MOTO <span>RIDE</span>
+                    </>
+                  ) : panel.status === 'paused' ? (
+                    'ПАУЗА'
+                  ) : panel.score > 0 && panel.score >= panel.highScore ? (
+                    'НОВЫЙ РЕКОРД!'
+                  ) : (
+                    'ЗАЕЗД ОКОНЧЕН'
+                  )}
                 </h2>
-                <p>
-                  {panel.status === 'over'
-                    ? `Счёт ${panel.score} · Рекорд ${panel.highScore}`
-                    : `Рекорд ${panel.highScore}`}
-                </p>
+                {(panel.status !== 'title' || panel.highScore > 0) && (
+                  <p>
+                    {panel.status === 'over'
+                      ? `Счёт ${panel.score} · Рекорд ${panel.highScore}`
+                      : `Рекорд ${panel.highScore}`}
+                  </p>
+                )}
                 <button
                   type="button"
+                  disabled={!ready}
                   onClick={() => {
                     engineRef.current?.tapStart();
                     if (engineRef.current) setPanel(engineRef.current.getPanelState());
                     canvasRef.current?.focus();
                   }}
                 >
-                  {panel.status === 'title'
-                    ? 'Начать заезд'
-                    : panel.status === 'paused'
-                      ? 'Продолжить'
-                      : 'Ещё раз'}
+                  {!ready
+                    ? 'Загрузка трассы…'
+                    : panel.status === 'title'
+                      ? 'Начать заезд'
+                      : panel.status === 'paused'
+                        ? 'Продолжить'
+                        : 'Ещё раз'}
                 </button>
-                <p className="game-start-hint">Пробел или касание</p>
+                {panel.status !== 'title' && <p className="game-start-hint">Пробел или касание</p>}
               </div>
             </div>
           )}

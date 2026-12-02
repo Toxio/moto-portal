@@ -285,3 +285,49 @@
     display: none;
   }
 }
+
+.game-title-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: clamp(12px, 4%, 44px);
+}
+.game-title-menu {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: clamp(4px, 1vw, 14px);
+}
+.moto-game .game-title-menu h2 {
+  color: #fff8df;
+  font-size: clamp(24px, 6vw, 80px);
+  line-height: 0.96;
+  text-shadow: 0 3px #142136;
+}
+.game-title-menu h2 span {
+  display: block;
+  color: #f6cf57;
+}
+.game-title-menu p {
+  color: #e0e6f0;
+  line-height: 1;
+}
+.game-title-menu button {
+  min-height: 44px;
+  padding: 6px clamp(10px, 2vw, 24px);
+  background: #f6cf57;
+  color: #161923;
+  font-weight: 700;
+  box-shadow: 0 3px #a97722;
+}
+.game-title-menu button:hover {
+  background: #ffe897;
+}
+.game-title-menu button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.game-title-menu button:disabled {
+  background: #d3c59a;
+}
