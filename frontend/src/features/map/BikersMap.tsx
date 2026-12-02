@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useMap } from 'react-leaflet';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -8,10 +7,10 @@ import { RequestError } from '@/components/ui/RequestError';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useMapBikers } from '@/hooks/useMapBikers';
 import { REGIONS } from '@/lib/types';
-import { bikerMapIcon, getRegionCenter } from './mapUtils';
+import { getRegionCenter } from './mapUtils';
 import { profileMapRegion } from './mapDefaults';
 import { MapSharing, type Location } from './MapSharing';
-import 'leaflet/dist/leaflet.css';
+import { MapFrame, RiderMarker } from './MapFrame';
 
 type View = { region: string; point?: Location };
 function Viewport({ view, onBounds }: { view: View; onBounds: (bounds: string) => void }) {
@@ -132,70 +131,15 @@ export function BikersMap({
           </div>
         </>
       )}
-      <div className="relative isolate overflow-hidden rounded-xl border border-white/10">
-        <MapContainer
-          center={getRegionCenter(region)}
-          zoom={10}
-          minZoom={3}
-          maxBounds={[
-            [-85, -180],
-            [85, 180],
-          ]}
-          maxBoundsViscosity={1}
-          scrollWheelZoom={false}
-          style={{
-            height: showControls ? 'min(58svh, ' + height + 'px)' : height,
-            minHeight: 250,
-            width: '100%',
-          }}
-        >
-          <Viewport view={view} onBounds={setBounds} />
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            noWrap
-          />
-          {groups.map(([key, riders]) => {
-            const first = riders[0];
-            const title = riders.length === 1 ? first.nickname : 'Байкеров рядом: ' + riders.length;
-            return (
-              <Marker
-                key={key}
-                position={[first.lat, first.lng]}
-                icon={bikerMapIcon(riders.length === 1 ? first.bikeIcon : String(riders.length))}
-                title={title}
-                alt={title}
-              >
-                <Popup maxHeight={230}>
-                  {riders.map((b) => (
-                    <div
-                      key={b.id}
-                      className="grid min-w-36 gap-1.5 border-b border-zinc-200 py-2 last:border-0"
-                    >
-                      <strong className="text-base">{b.nickname}</strong>
-                      <span>{b.isOnline ? 'Онлайн' : 'Был на карте за сутки'}</span>
-                      {b.bikeType && <span>{b.bikeType}</span>}
-                      {b.city && <span>{b.city}</span>}
-                      <span>{b.kmToday} км сегодня</span>
-                      {b.id === user?.id ? (
-                        <strong>Это вы</strong>
-                      ) : (
-                        <Link
-                          to={'/map?' + new URLSearchParams({ contact: b.id })}
-                          aria-label={'Написать байкеру ' + b.nickname}
-                          className="bg-accent hover:bg-accent-hover mt-1 inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-white! focus-visible:outline-2"
-                        >
-                          Написать байкеру
-                        </Link>
-                      )}
-                    </div>
-                  ))}
-                </Popup>
-              </Marker>
-            );
-          })}
-        </MapContainer>
-      </div>
+      <MapFrame
+        center={getRegionCenter(region)}
+        height={showControls ? 'min(58svh, ' + height + 'px)' : height}
+      >
+        <Viewport view={view} onBounds={setBounds} />
+        {groups.map(([key, riders]) => (
+          <RiderMarker key={key} riders={riders} />
+        ))}
+      </MapFrame>
       {error ? (
         <RequestError message="Не удалось обновить отметки." retry={refresh} />
       ) : (

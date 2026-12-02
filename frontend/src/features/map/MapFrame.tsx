@@ -1,0 +1,109 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import type { Marker as LeafletMarker } from 'leaflet';
+import { useAuth } from '@/features/auth/AuthContext';
+import type { ResponseBody } from '@/lib/api';
+import { bikerMapIcon } from './mapUtils';
+import 'leaflet/dist/leaflet.css';
+
+export type Rider = ResponseBody<'/api/v1/map/bikers'>['items'][number];
+
+export function MapFrame({
+  center,
+  zoom = 10,
+  height,
+  children,
+}: {
+  center: [number, number];
+  zoom?: number;
+  height: number | string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative isolate overflow-hidden rounded-xl border border-white/10">
+      <MapContainer
+        center={center}
+        zoom={zoom}
+        minZoom={3}
+        maxBounds={[
+          [-85, -180],
+          [85, 180],
+        ]}
+        maxBoundsViscosity={1}
+        scrollWheelZoom={false}
+        style={{
+          height,
+          minHeight: 250,
+          width: '100%',
+        }}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          noWrap
+        />
+        {children}
+      </MapContainer>
+    </div>
+  );
+}
+
+export function RiderMarker({
+  riders,
+  focused = false,
+  chatUrl,
+}: {
+  riders: Rider[];
+  focused?: boolean;
+  chatUrl?: string;
+}) {
+  const { user } = useAuth();
+  const map = useMap();
+  const markerRef = useRef<LeafletMarker>(null);
+  const { lat, lng } = riders[0];
+  useEffect(() => {
+    if (focused) {
+      map.setView([lat, lng], 13, { animate: false });
+      markerRef.current?.openPopup();
+    }
+  }, [focused, map, lat, lng]);
+  const first = riders[0];
+  const title = riders.length === 1 ? first.nickname : 'Байкеров рядом: ' + riders.length;
+  return (
+    <Marker
+      ref={markerRef}
+      position={[first.lat, first.lng]}
+      icon={bikerMapIcon(riders.length === 1 ? first.bikeIcon : String(riders.length))}
+      zIndexOffset={focused ? 1000 : 0}
+      title={title}
+      alt={title}
+    >
+      <Popup maxHeight={230}>
+        {riders.map((b) => (
+          <div
+            key={b.id}
+            className="grid min-w-36 gap-1.5 border-b border-zinc-200 py-2 last:border-0"
+          >
+            <strong className="text-base">{b.nickname}</strong>
+            <span>{b.isOnline ? 'Онлайн' : 'Был на карте за сутки'}</span>
+            {b.bikeType && <span>{b.bikeType}</span>}
+            {b.city && <span>{b.city}</span>}
+            <span>{b.kmToday} км сегодня</span>
+            {b.id === user?.id ? (
+              <strong>Это вы</strong>
+            ) : (
+              <Link
+                to={chatUrl ?? '/map?' + new URLSearchParams({ contact: b.id })}
+                aria-label={(chatUrl ? 'Открыть чат с ' : 'Написать байкеру ') + b.nickname}
+                className="bg-accent hover:bg-accent-hover mt-1 inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-white! focus-visible:outline-2"
+              >
+                {chatUrl ? 'Открыть чат' : 'Написать байкеру'}
+              </Link>
+            )}
+          </div>
+        ))}
+      </Popup>
+    </Marker>
+  );
+}

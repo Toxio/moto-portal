@@ -45,6 +45,7 @@ export const visibleSince = (online: boolean) =>
 type Position = { lat: number; lng: number };
 type Details = { region: string; bikeType: string; kmToday: number };
 type Query = {
+  riderId?: string;
   region?: string;
   mode?: 'online' | 'all';
   west?: number;
@@ -67,6 +68,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
           additionalProperties: false,
           properties: {
             region,
+            riderId: { type: 'string', minLength: 1, maxLength: 200 },
             mode: { type: 'string', enum: ['online', 'all'] },
             west: longitude,
             east: longitude,
@@ -99,6 +101,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       const rows = await db.mapPresence.findMany({
         where: {
           region,
+          userId: req.query.riderId,
           seenAt: { gt: visibleSince(mode === 'online') },
           lat: { gte: south, lte: north },
           lng: { gte: west, lte: east },

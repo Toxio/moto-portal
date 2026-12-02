@@ -3809,6 +3809,7 @@ export interface operations {
     parameters: {
       query?: {
         region?: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+        riderId?: string;
         mode?: 'online' | 'all';
         west?: number;
         east?: number;

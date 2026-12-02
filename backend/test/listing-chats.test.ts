@@ -166,6 +166,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(await visible()).toBeUndefined();
       expect(await visible('mode=all')).toMatchObject({ kmToday: 0, isOnline: false });
       await share(other);
+      const targetQuery = new URLSearchParams({ mode: 'all', riderId: rider.id }).toString();
+      expect(await markers(targetQuery)).toEqual([
+        expect.objectContaining({ id: rider.id, isOnline: false, lat: 50.45, lng: 30.52 }),
+      ]);
       const [a, b] = await Promise.all([direct(other, rider.id), direct(rider, other.id)]);
       expect(a.statusCode, a.body).toBe(200);
       expect(b.json().id).toBe(a.json().id);
@@ -178,6 +182,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         data: { seenAt: new Date(Date.now() - 25 * 3600000) },
       });
       expect(await visible('mode=all')).toBeUndefined();
+      expect(await markers(targetQuery)).toEqual([]);
       expect((await patch()).statusCode).toBe(409);
       const fresh = await share(rider);
       expect(
@@ -193,6 +198,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           })
         ).statusCode,
       ).toBe(409);
+      expect(await markers(targetQuery)).toEqual([]);
       expect((await direct(third, rider.id)).statusCode).toBe(404);
       expect(await visible('mode=all')).toBeUndefined();
       expect((await history(rider, id)).json().items[0].text).toBe('Привет!');

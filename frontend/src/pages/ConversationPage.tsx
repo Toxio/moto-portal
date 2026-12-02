@@ -155,10 +155,11 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                     </h2>
                   </div>
                   <Link
-                    to="/map"
+                    to={'/map?' + new URLSearchParams({ rider: conversation.otherUser.id })}
+                    state={{ conversationId: conversation.id }}
                     className="rounded-full border border-sky-200/25 px-3 py-2 text-sm text-sky-100 hover:bg-sky-200/10"
                   >
-                    К карте
+                    Показать на карте
                   </Link>
                 </header>
               ) : (
