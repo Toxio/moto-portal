@@ -177,6 +177,7 @@ export function adminResources(
   db: PrismaClient,
   dictionaryValues: string,
   eventPhotos: string,
+  rejectionReason: string,
 ): ResourceWithOptions[] {
   function configure(
     id: ResourceId,
@@ -345,7 +346,7 @@ export function adminResources(
     };
   }
   return [
-    ...portalResources(db, eventPhotos),
+    ...portalResources(db, eventPhotos, rejectionReason),
     configure('Listing', {
       titleProperty: 'title',
       listProperties: ['title', 'ownerId', 'price', 'currency', 'status', 'publishedAt'],
