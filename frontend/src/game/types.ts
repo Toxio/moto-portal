@@ -2,7 +2,6 @@ export type GameStatus = 'title' | 'playing' | 'paused' | 'over';
 
 export type ObstacleKind = 'pothole' | 'cone' | 'police' | 'car' | 'truck' | 'barrier';
 export type PickupKind = 'coin' | 'mult' | 'star';
-export type DecorKind = 'tree' | 'lamp' | 'sign';
 
 export interface InputState {
   left: boolean;
@@ -17,14 +16,10 @@ export interface Actor {
   lane: number;
   w: number;
   h: number;
-  kind: ObstacleKind | PickupKind | DecorKind;
+  kind: ObstacleKind | PickupKind;
   variant: number;
   passed: boolean;
   collected: boolean;
-}
-
-export function isDecor(kind: Actor['kind']): kind is DecorKind {
-  return kind === 'tree' || kind === 'lamp' || kind === 'sign';
 }
 
 export function isPickup(kind: Actor['kind']): kind is PickupKind {

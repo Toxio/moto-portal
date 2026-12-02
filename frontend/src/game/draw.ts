@@ -2,11 +2,9 @@ import {
   BONUS_FRAMES,
   HOLE_FRAMES,
   CAR_FRAMES,
-  BACKGROUND_FRAMES,
   scaledHeight,
   TRUCK_FRAMES,
   TRUCK_TRAILER_OVERLAP,
-  TREE_FRAMES,
   SIGN_FRAMES,
   LAMP_FRAME,
   RAIL_FRAME,
@@ -14,7 +12,7 @@ import {
 } from './assetFrames';
 import { GAME_H, GAME_W, HUD_H, LANE_COUNT, LANE_H, PALETTE, ROAD_TOP } from './constants';
 import { spr } from './sprites';
-import { isDecor, type Actor } from './types';
+import type { Actor } from './types';
 
 export function px(
   ctx: CanvasRenderingContext2D,
@@ -42,30 +40,32 @@ export function drawBackground(ctx: CanvasRenderingContext2D, dist: number) {
   const fill = cycle === 0 ? '#3b9ee8' : cycle === 1 ? '#c45a2a' : '#16122a';
   px(ctx, 0, HUD_H, GAME_W, skyH, fill);
 
-  const frame = BACKGROUND_FRAMES[cycle];
-  const destW = Math.round((frame[2] * skyH) / frame[3]);
-  const shift = Math.floor(dist * 0.22) % destW;
-  for (let x = -shift; x < GAME_W; x += destW) {
-    drawSheetFrame(ctx, 'backgroundsSheet', frame, x, HUD_H, destW, skyH);
+  const panorama = spr('kyivRiver');
+  if (panorama) {
+    const width = Math.round((panorama.width * skyH) / panorama.height);
+    for (let x = -(Math.floor(dist * 0.12) % width); x < GAME_W; x += width) {
+      ctx.drawImage(panorama, x, HUD_H, width, skyH);
+    }
   }
 
-  // Code-drawn scenery stays independent of replaceable sprite assets.
-  const signX = 480 - ((dist * 0.35) % 940);
-  px(ctx, signX + 18, 177, 6, 48, '#273346');
-  px(ctx, signX + 112, 177, 6, 48, '#273346');
-  px(ctx, signX, 115, 140, 68, '#a2b6c7');
-  px(ctx, signX + 3, 118, 134, 62, '#172236');
-  px(ctx, signX + 7, 122, 126, 54, '#0b1220');
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 16px "Pixel Ultima", monospace';
-  ctx.fillStyle = '#f4f1e8';
-  ctx.fillText('RIDE FAST', signX + 70, 143);
-  ctx.font = '400 16px "Pixel Ultima", monospace';
-  ctx.fillStyle = PALETTE.gold;
-  ctx.fillText('LA MOTO', signX + 70, 166);
-  ctx.textAlign = 'left';
-
+  // Each boulevard has four trees of one species, a street light, and an open view.
+  const spacing = 126;
+  const offset = Math.floor(dist * 0.85);
+  for (let slot = Math.floor(offset / spacing); slot * spacing - offset < GAME_W; slot++) {
+    const x = slot * spacing - offset;
+    const position = slot % 6;
+    if (position === 4) {
+      drawSheetFrame(ctx, 'decorSheet', LAMP_FRAME, x, ROAD_TOP - 82, 33, 82);
+    } else if (position < 4) {
+      const tree = spr(Math.floor(slot / 6) % 2 === 0 ? 'poplar' : 'chestnut');
+      if (tree) ctx.drawImage(tree, x, ROAD_TOP - tree.height, tree.width, tree.height);
+    } else if (slot % 12 === 5) {
+      drawSheetFrame(ctx, 'decorSheet', SIGN_FRAMES[0], x, ROAD_TOP - 40, 25, 40);
+    }
+  }
+  if (cycle !== 0) {
+    px(ctx, 0, HUD_H, GAME_W, skyH, cycle === 1 ? 'rgba(177,75,35,0.27)' : 'rgba(8,15,62,0.66)');
+  }
   px(ctx, 0, ROAD_TOP - 6, GAME_W, 6, '#6a6a72');
   px(ctx, 0, ROAD_TOP - 5, GAME_W, 2, '#9a9aa4');
 }
@@ -94,11 +94,6 @@ export function drawRoad(ctx: CanvasRenderingContext2D, dist: number) {
 }
 
 export function drawActor(ctx: CanvasRenderingContext2D, actor: Actor, now: number) {
-  if (isDecor(actor.kind)) {
-    drawDecor(ctx, actor);
-    return;
-  }
-
   const ground = laneY(actor.lane) + 18;
   if (actor.kind === 'pothole') drawPothole(ctx, actor, ground);
   else if (actor.kind === 'cone') drawCone(ctx, actor, ground);
@@ -219,14 +214,4 @@ function drawPickup(
   kind: 'coin' | 'mult' | 'star',
 ) {
   drawSheetFrame(ctx, 'bonusSheet', BONUS_FRAMES[kind], actor.x, y, actor.w, actor.h);
-}
-
-function drawDecor(ctx: CanvasRenderingContext2D, actor: Actor) {
-  const rect =
-    actor.kind === 'tree'
-      ? TREE_FRAMES[actor.variant % TREE_FRAMES.length]
-      : actor.kind === 'lamp'
-        ? LAMP_FRAME
-        : SIGN_FRAMES[actor.variant % SIGN_FRAMES.length];
-  drawSheetFrame(ctx, 'decorSheet', rect, actor.x, ROAD_TOP - actor.h, actor.w, actor.h);
 }

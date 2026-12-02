@@ -1,6 +1,8 @@
 Motorcycle: ROAD RIDER 16-bit sprite sheet (user-provided)
 Ride / wheelie / jump frames, traffic, city backgrounds, pickups, HUD art.
 
+Kyiv waterfront panorama, poplar and chestnut: generated for La Moto.
+
 Fallback / unused leftover credits from earlier prototype sprites:
 Motorcycle (unused): "Motocross Trial Motorcycle Dirtbike" by Reactorcore — CC0
 Rider (unused): "Simple 2D Human Paperdoll Ragdoll Rider Character" by Reactorcore — CC0

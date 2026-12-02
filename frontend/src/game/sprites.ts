@@ -1,4 +1,6 @@
-import backgroundsSheetUrl from './assets/sprites/backgrounds-sheet.png';
+import kyivRiver from './assets/sprites/kyiv-river.webp';
+import poplar from './assets/sprites/poplar.png';
+import chestnut from './assets/sprites/chestnut.png';
 import truckSheetUrl from './assets/sprites/truck-sheet.png';
 import decorSheetUrl from './assets/sprites/decor-sheet.png';
 import bonusSheetUrl from './assets/sprites/bonus-sheet.png';
@@ -14,7 +16,9 @@ const rrModules = import.meta.glob<string>('./assets/sprites/rr/*.png', {
 });
 
 const URLS: Record<string, string> = {
-  backgroundsSheet: backgroundsSheetUrl,
+  kyivRiver,
+  poplar,
+  chestnut,
   truckSheet: truckSheetUrl,
   decorSheet: decorSheetUrl,
   bonusSheet: bonusSheetUrl,

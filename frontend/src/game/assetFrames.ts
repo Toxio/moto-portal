@@ -25,21 +25,10 @@ export const CAR_FRAMES = [
   { rect: [1072, 377, 768, 284], width: 82 },
 ] as const satisfies readonly { rect: SpriteRect; width: number }[];
 
-export const BACKGROUND_FRAMES = [
-  [0, 0, 2048, 252],
-  [0, 256, 2048, 253],
-  [0, 514, 2048, 254],
-] as const satisfies readonly SpriteRect[];
 export const TRUCK_FRAMES = [
   { rect: [17, 114, 851, 478], width: 88 },
   { rect: [914, 166, 1192, 421], width: 126 },
 ] as const satisfies readonly { rect: SpriteRect; width: number }[];
-export const TREE_FRAMES = [
-  [61, 45, 323, 480],
-  [471, 39, 205, 486],
-  [762, 69, 310, 456],
-  [1143, 52, 293, 473],
-] as const satisfies readonly SpriteRect[];
 export const SIGN_FRAMES = [
   [1104, 556, 173, 272],
   [1350, 556, 173, 272],

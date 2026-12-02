@@ -5,9 +5,6 @@ import {
   scaledHeight,
   TRUCK_FRAMES,
   TRUCK_TRAILER_OVERLAP,
-  TREE_FRAMES,
-  SIGN_FRAMES,
-  LAMP_FRAME,
 } from './assetFrames';
 import {
   GAME_H,
@@ -30,7 +27,6 @@ import {
 import { drawBike } from './bikeSprite';
 import { drawActor, drawBackground, drawRoad, laneY } from './draw';
 import {
-  isDecor,
   isObstacle,
   isPickup,
   type Actor,
@@ -58,8 +54,6 @@ function saveHighScore(value: number) {
 function hit(a: { x: number; y: number; w: number; h: number }, b: Actor, by: number): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < by + b.h && a.y + a.h > by;
 }
-
-const DECOR_KINDS = ['tree', 'lamp', 'sign'] as const;
 
 export class MotoGameEngine {
   private ctx: CanvasRenderingContext2D;
@@ -100,7 +94,6 @@ export class MotoGameEngine {
   private toastUntil = 0;
   private nextId = 1;
   private spawnAcc = 0;
-  private decorAcc = 0;
   private actors: Actor[] = [];
   private frame = 0;
 
@@ -196,7 +189,6 @@ export class MotoGameEngine {
     this.toast = '';
     this.actors = [];
     this.spawnAcc = 0.4;
-    this.decorAcc = 1.2;
     this.nextId = 1;
   }
 
@@ -303,17 +295,6 @@ export class MotoGameEngine {
 
   private spawn(dt: number) {
     this.spawnAcc -= dt;
-    this.decorAcc -= dt;
-    if (this.decorAcc <= 0) {
-      const kind = DECOR_KINDS[(Math.random() * DECOR_KINDS.length) | 0];
-      const frames = kind === 'tree' ? TREE_FRAMES : kind === 'sign' ? SIGN_FRAMES : [LAMP_FRAME];
-      const variant = Math.floor(Math.random() * frames.length);
-      const rect = frames[variant];
-      const h = kind === 'tree' ? 76 : kind === 'lamp' ? 86 : 42;
-      const w = Math.round((h * rect[2]) / rect[3]);
-      this.actors.push(this.make(kind, GAME_W + 20, 0, w, h, variant));
-      this.decorAcc = 1.6 + Math.random() * 2.4;
-    }
     if (this.spawnAcc > 0) return;
 
     const gap = Math.max(1.0, 1.8 - this.timeSec * 0.008);
@@ -397,7 +378,6 @@ export class MotoGameEngine {
     for (const actor of this.actors) {
       actor.x -= this.speed * dt;
       if (actor.collected) continue;
-      if (isDecor(actor.kind)) continue;
 
       if (isPickup(actor.kind)) {
         const by = laneY(actor.lane) - 12;
@@ -482,10 +462,7 @@ export class MotoGameEngine {
     drawBackground(ctx, this.distPx);
     drawRoad(ctx, this.distPx);
 
-    const decor = this.actors.filter((a) => isDecor(a.kind));
-    for (const actor of decor) drawActor(ctx, actor, now);
-
-    const sorted = this.actors.filter((a) => !isDecor(a.kind)).sort((a, b) => a.lane - b.lane);
+    const sorted = [...this.actors].sort((a, b) => a.lane - b.lane);
     let playerDrawn = false;
     for (const actor of sorted) {
       if (!playerDrawn && actor.lane > this.laneF) {

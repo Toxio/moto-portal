@@ -30,7 +30,7 @@ export function GamePage() {
             La Moto Arcade / 01
           </p>
           <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
-            Город. Скорость. <span className="text-amber-300">Вилли.</span>
+            Киев. Скорость. <span className="text-amber-300">Вилли.</span>
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
             Обходи патрули, перепрыгивай ямы и держи баланс. Этот город запомнит твой лучший заезд.
