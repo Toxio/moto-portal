@@ -88,6 +88,115 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(reply.statusCode, reply.body).toBe(200);
       return { buyer, seller, listingId, chat: reply.json() };
     }
+    it('publishes approximate positions, filters activity and bounds, revokes updates and keeps the direct chat private', async () => {
+      const rider = await actor('Байкер'),
+        other = await actor('Собеседник'),
+        third = await actor('Посторонний');
+      const own = '/api/v1/me/map-presence';
+      const fields = {
+        consent: true,
+        region: 'Киев и область',
+        lat: 50.45078,
+        lng: 30.52208,
+        bikeType: 'Эндуро',
+        kmToday: 82,
+      };
+      const share = (who: Actor) =>
+        app.inject({ method: 'POST', url: own, headers: who.headers, payload: fields });
+      const markers = async (q = '') =>
+        (await app.inject({ url: '/api/v1/map/bikers?' + q })).json().items as {
+          id: string;
+          isOnline: boolean;
+        }[];
+      const visible = async (q = '') => (await markers(q)).find((b) => b.id === rider.id);
+      const direct = (who: Actor, bikerId: string) =>
+        app.inject({
+          method: 'POST',
+          url: path + '/biker',
+          headers: who.headers,
+          payload: { bikerId },
+        });
+      expect(await visible()).toBeUndefined();
+      expect((await app.inject({ method: 'POST', url: own, payload: fields })).statusCode).toBe(
+        401,
+      );
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: own,
+            headers: rider.headers,
+            payload: { ...fields, consent: false },
+          })
+        ).statusCode,
+      ).toBe(400);
+      const shared = await share(rider);
+      expect(shared.statusCode, shared.body).toBe(200);
+      const patch = () =>
+        app.inject({
+          method: 'PATCH',
+          url: own,
+          headers: rider.headers,
+          payload: { lat: 50.45, lng: 30.52, version: shared.json().version },
+        });
+      expect((await patch()).statusCode).toBe(204);
+      const inKyiv = new URLSearchParams({
+        region: fields.region,
+        west: '30',
+        east: '31',
+        south: '50',
+        north: '51',
+      }).toString();
+      expect(await visible(inKyiv)).toMatchObject({
+        lat: 50.45,
+        lng: 30.52,
+        kmToday: 82,
+        bikeType: 'Эндуро',
+        isOnline: true,
+      });
+      expect(await visible()).not.toHaveProperty('version');
+      expect(await visible('west=20&east=21&south=40&north=41')).toBeUndefined();
+      expect(
+        await visible(new URLSearchParams({ region: 'Львов и область' }).toString()),
+      ).toBeUndefined();
+      await db.prisma.mapPresence.update({
+        where: { userId: rider.id },
+        data: { seenAt: new Date(Date.now() - 3 * 60000), kmDay: '2000-01-01' },
+      });
+      expect(await visible()).toBeUndefined();
+      expect(await visible('mode=all')).toMatchObject({ kmToday: 0, isOnline: false });
+      await share(other);
+      const [a, b] = await Promise.all([direct(other, rider.id), direct(rider, other.id)]);
+      expect(a.statusCode, a.body).toBe(200);
+      expect(b.json().id).toBe(a.json().id);
+      expect(a.json().listing).toBeNull();
+      const id = a.json().id;
+      expect((await send(other, id, 'Привет!')).statusCode).toBe(200);
+      expect((await history(third, id)).statusCode).toBe(404);
+      await db.prisma.mapPresence.update({
+        where: { userId: rider.id },
+        data: { seenAt: new Date(Date.now() - 25 * 3600000) },
+      });
+      expect(await visible('mode=all')).toBeUndefined();
+      expect((await patch()).statusCode).toBe(409);
+      const fresh = await share(rider);
+      expect(
+        (await app.inject({ method: 'DELETE', url: own, headers: rider.headers })).statusCode,
+      ).toBe(204);
+      expect(
+        (
+          await app.inject({
+            method: 'PATCH',
+            url: own,
+            headers: rider.headers,
+            payload: { lat: 50, lng: 30, version: fresh.json().version },
+          })
+        ).statusCode,
+      ).toBe(409);
+      expect((await direct(third, rider.id)).statusCode).toBe(404);
+      expect(await visible('mode=all')).toBeUndefined();
+      expect((await history(rider, id)).json().items[0].text).toBe('Привет!');
+    });
     it('takes the recipient from the listing, deduplicates opening and waits for the first message', async () => {
       const { buyer, seller, listingId, chat } = await setup();
       expect(chat).toMatchObject({

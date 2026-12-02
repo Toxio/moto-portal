@@ -27,6 +27,7 @@ export const chatSchema = {
     id: uuid,
     listing: {
       type: 'object',
+      nullable: true,
       required: ['id', 'title', 'imageUrl', 'status'],
       properties: {
         id: text,

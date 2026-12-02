@@ -13,6 +13,7 @@ import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
 import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
 
+const MapPage = lazy(() => import('@/pages/MapPage').then((m) => ({ default: m.MapPage })));
 const EventsPage = lazy(() =>
   import('@/pages/EventsPage').then((m) => ({ default: m.EventsPage })),
 );
@@ -61,6 +62,14 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
+      {
+        path: 'map',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <MapPage />
+          </Suspense>
+        ),
+      },
       { path: 'listings', element: <ListingsPage /> },
       {
         path: 'listings/new',

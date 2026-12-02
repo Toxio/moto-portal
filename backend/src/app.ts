@@ -5,6 +5,7 @@ import { DraftError } from './drafts/access.js';
 import { registerSessionRoutes } from './auth/session-routes.js';
 import type { DevDraftOwner } from './config.js';
 import { registerOAuth, readOAuthConfig, type OAuthConfig } from './auth/oauth.js';
+import { registerMap } from './map.js';
 import { registerListingChats } from './listing-chats.js';
 import { registerOwnerListings } from './owner-listings.js';
 import { registerMedia } from './media.js';
@@ -119,6 +120,7 @@ export async function buildApp({
   registerDrafts(app, db);
   registerOwnerListings(app, db);
   registerListingChats(app, db);
+  registerMap(app, db);
   await registerMedia(app, db, { storage });
 
   app.get(

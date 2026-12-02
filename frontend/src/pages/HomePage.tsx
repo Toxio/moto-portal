@@ -5,6 +5,7 @@ import { BIKE_CATEGORIES } from '@/lib/types';
 import { CategoryThumb } from '@/features/home/CategoryThumb';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
+import { HomeMapSection } from '@/features/map/HomeMapSection';
 import { GameTeaser } from '@/game';
 import { RequestError } from '@/components/ui/RequestError';
 import { useListingPages } from '@/hooks/useListingPages';
@@ -125,6 +126,7 @@ export function HomePage() {
       <GameTeaser />
 
       <HomePartsPreview />
+      <HomeMapSection />
 
       <section className="mx-auto max-w-7xl px-4 py-12">
         <div className="mb-6 flex items-center justify-between">

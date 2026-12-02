@@ -57,14 +57,17 @@ function ConversationList({
                   <ListingThumbnail listing={listing} />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-baseline justify-between gap-4">
-                      <span className="font-semibold wrap-anywhere">{listing.title}</span>
+                      <span className="font-semibold wrap-anywhere">
+                        {listing?.title ?? otherUser.nickname}
+                      </span>
                       <time className="text-muted shrink-0 text-xs" dateTime={updatedAt}>
                         {messageDate.format(new Date(updatedAt))}
                       </time>
                     </div>
                     <p className="truncate text-sm text-zinc-300">
-                      {otherUser.nickname}
-                      {listing.status !== 'published' &&
+                      {listing ? otherUser.nickname : 'Личная переписка · Карта'}
+                      {listing &&
+                        listing.status !== 'published' &&
                         (listing.status === 'sold' ? ' · Продано' : ' · Снято с публикации')}
                     </p>
                     <p className="text-muted truncate text-sm">

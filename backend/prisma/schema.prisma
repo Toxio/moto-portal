@@ -30,6 +30,7 @@ model User {
   eventPhotos EventPhoto[]
   submissions PortalEvent[]
   modelFavorites ModelFavorite[]
+  mapPresence MapPresence?
   chatMessages ChatMessage[]
 
   @@map("users")
@@ -305,8 +306,8 @@ model SearchDialog {
 
 model ListingChat {
   id           String        @id @default(uuid())
-  listingId    String
-  listing      Listing       @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  listingId    String?
+  listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: Restrict)
   buyerId      String
   buyer        User          @relation("ChatBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
   sellerId     String
@@ -422,4 +423,21 @@ model ModelFavorite {
   user User @relation(fields: [userId],references:[id],onDelete:Cascade)
   model JournalModel @relation(fields: [modelId],references:[id],onDelete:Cascade)
   @@id([userId,modelId])
+}
+
+model MapPresence {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version String @db.Uuid
+  region String
+  lat Float
+  lng Float
+  bikeType String
+  km Int
+  kmDay String
+  seenAt DateTime @db.Timestamptz(3)
+
+  @@index([seenAt])
+  @@index([region, seenAt])
+  @@map("map_presence")
 }

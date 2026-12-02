@@ -7,14 +7,7 @@ import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
 import { Inbox } from '@/features/messaging/Inbox';
 
-const bikeIcons = [
-  ['🏍️', 'Мотоцикл'],
-  ['🏁', 'Финишный флаг'],
-  ['🌍', 'Глобус'],
-  ['⚙️', 'Шестерня'],
-  ['🏔️', 'Горы'],
-  ['🕰️', 'Часы'],
-] as const;
+import { BikeIconPicker } from '@/features/auth/BikeIconPicker';
 
 export function ProfileSettings() {
   const user = useOutletContext<Account>();
@@ -63,30 +56,13 @@ export function ProfileSettings() {
               }}
             />
           </label>
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-2 text-sm">Иконка мото</legend>
-            {bikeIcons.map(([icon, name]) => (
-              <label key={icon} title={name} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="bikeIcon"
-                  className="peer sr-only"
-                  checked={bikeIcon === icon}
-                  aria-label={name}
-                  onChange={() => {
-                    setBikeIcon(icon);
-                    setFeedback('');
-                  }}
-                />
-                <span
-                  aria-hidden="true"
-                  className="peer-checked:bg-accent/30 peer-checked:ring-accent inline-block rounded-lg bg-white/5 p-2 text-xl peer-checked:ring-2 peer-focus-visible:outline"
-                >
-                  {icon}
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          <BikeIconPicker
+            bikeIcon={bikeIcon}
+            onChange={(icon) => {
+              setBikeIcon(icon);
+              setFeedback('');
+            }}
+          />
           <Button type="submit" disabled={user.city === city.trim() && user.bikeIcon === bikeIcon}>
             Сохранить профиль
           </Button>

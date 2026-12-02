@@ -4,6 +4,7 @@ import { DraftError } from '../drafts/access.js';
 
 export interface PasswordAccountInput {
   nickname: string;
+  bikeIcon?: string;
   email: string;
   password: string;
 }
@@ -50,7 +51,13 @@ export async function createPasswordUser(
   const passwordHash = [hashVersion, salt.toString('hex'), hash.toString('hex')].join('$');
   try {
     return await db.user.create({
-      data: { nickname, email, role, passwordCredential: { create: { email, passwordHash } } },
+      data: {
+        nickname,
+        email,
+        role,
+        bikeIcon: input.bikeIcon,
+        passwordCredential: { create: { email, passwordHash } },
+      },
     });
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002')

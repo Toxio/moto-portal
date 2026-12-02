@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ApiError } from '@/lib/api';
-import { useAuth } from './AuthContext';
+import { BikeIconPicker } from './BikeIconPicker';
+import { useAuth, type RegistrationFields } from './AuthContext';
 
 function failureMessage(error: unknown, registering: boolean) {
   if (error instanceof ApiError) {
@@ -26,6 +27,7 @@ export function PasswordAuthForm({
   onSignedIn: () => void;
 }) {
   const { login, register } = useAuth();
+  const [bikeIcon, setBikeIcon] = useState<NonNullable<RegistrationFields['bikeIcon']>>('🏍️');
   const passwordId = useId();
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,12 @@ export function PasswordAuthForm({
     setError('');
     try {
       if (registering) {
-        await register({ email, password, nickname: String(data.get('nickname')).trim() });
+        await register({
+          email,
+          password,
+          bikeIcon,
+          nickname: String(data.get('nickname')).trim(),
+        });
       } else {
         await login({ email, password });
       }
@@ -67,6 +74,7 @@ export function PasswordAuthForm({
             />
           </label>
         )}
+        {registering && <BikeIconPicker bikeIcon={bikeIcon} onChange={setBikeIcon} />}
         <label className="grid gap-1 text-sm">
           Электронная почта
           <Input name="email" type="email" autoComplete="username" maxLength={254} required />

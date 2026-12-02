@@ -771,6 +771,7 @@
           "id": { "type": "string", "format": "uuid" },
           "listing": {
             "type": "object",
+            "nullable": true,
             "required": ["id", "title", "imageUrl", "status"],
             "properties": {
               "id": { "type": "string" },
@@ -807,11 +808,12 @@
               "schema": {
                 "type": "object",
                 "required": ["email", "password", "nickname"],
-                "propertyNames": { "enum": ["email", "password", "nickname"] },
+                "propertyNames": { "enum": ["email", "password", "nickname", "bikeIcon"] },
                 "additionalProperties": false,
                 "properties": {
                   "email": { "type": "string", "minLength": 1, "maxLength": 254 },
                   "password": { "type": "string", "minLength": 12, "maxLength": 128 },
+                  "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
                   "nickname": { "type": "string", "minLength": 1, "maxLength": 80 }
                 }
               }
@@ -3181,6 +3183,62 @@
         }
       }
     },
+    "/api/v1/me/conversations/biker": {
+      "post": {
+        "operationId": "openBikerConversation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["bikerId"],
+                "additionalProperties": false,
+                "properties": { "bikerId": { "type": "string", "minLength": 1, "maxLength": 200 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-8" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/conversations": {
       "post": {
         "operationId": "openListingConversation",
@@ -3433,6 +3491,302 @@
             }
           },
           "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/map/bikers": {
+      "get": {
+        "operationId": "listMapBikers",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["Киев и область", "Львов и область", "Одесса и область", "Другой регион"]
+            },
+            "in": "query",
+            "name": "region",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["online", "all"] },
+            "in": "query",
+            "name": "mode",
+            "required": false
+          },
+          {
+            "schema": { "type": "number", "minimum": -180, "maximum": 180 },
+            "in": "query",
+            "name": "west",
+            "required": false
+          },
+          {
+            "schema": { "type": "number", "minimum": -180, "maximum": 180 },
+            "in": "query",
+            "name": "east",
+            "required": false
+          },
+          {
+            "schema": { "type": "number", "minimum": -90, "maximum": 90 },
+            "in": "query",
+            "name": "south",
+            "required": false
+          },
+          {
+            "schema": { "type": "number", "minimum": -90, "maximum": 90 },
+            "in": "query",
+            "name": "north",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "hasMore"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "nickname",
+                          "bikeIcon",
+                          "city",
+                          "region",
+                          "bikeType",
+                          "kmToday",
+                          "lat",
+                          "lng",
+                          "isOnline"
+                        ],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "nickname": { "type": "string" },
+                          "bikeIcon": { "type": "string" },
+                          "city": { "type": "string" },
+                          "region": {
+                            "type": "string",
+                            "enum": [
+                              "Киев и область",
+                              "Львов и область",
+                              "Одесса и область",
+                              "Другой регион"
+                            ]
+                          },
+                          "bikeType": { "type": "string", "maxLength": 80 },
+                          "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 },
+                          "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                          "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                          "isOnline": { "type": "boolean" }
+                        }
+                      }
+                    },
+                    "hasMore": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/map-presence": {
+      "get": {
+        "operationId": "getMapPresence",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["presence"],
+                  "properties": {
+                    "presence": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": ["region", "bikeType", "kmToday"],
+                      "properties": {
+                        "region": {
+                          "type": "string",
+                          "enum": [
+                            "Киев и область",
+                            "Львов и область",
+                            "Одесса и область",
+                            "Другой регион"
+                          ]
+                        },
+                        "bikeType": { "type": "string", "maxLength": 80 },
+                        "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "shareMapPresence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["consent", "lat", "lng", "region", "bikeType", "kmToday"],
+                "properties": {
+                  "consent": { "type": "boolean", "enum": [true] },
+                  "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                  "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "region": {
+                    "type": "string",
+                    "enum": [
+                      "Киев и область",
+                      "Львов и область",
+                      "Одесса и область",
+                      "Другой регион"
+                    ]
+                  },
+                  "bikeType": { "type": "string", "maxLength": 80 },
+                  "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["version"],
+                  "properties": { "version": { "type": "string", "format": "uuid" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "refreshMapPresence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["lat", "lng", "version"],
+                "additionalProperties": false,
+                "properties": {
+                  "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                  "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "version": { "type": "string", "format": "uuid" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Default Response" },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "hideMapPresence",
+        "responses": {
+          "204": { "description": "Default Response" },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }

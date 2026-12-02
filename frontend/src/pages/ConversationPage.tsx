@@ -113,7 +113,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 <ListingThumbnail listing={conversation.listing} />
                 <div className="min-w-0">
                   <h2 className="text-lg leading-tight font-semibold wrap-anywhere">
-                    {conversation.listing.status === 'published' ? (
+                    {conversation.listing?.status === 'published' ? (
                       <Link
                         className="hover:underline"
                         to={'/listings/' + encodeURIComponent(conversation.listing.id)}
@@ -124,15 +124,17 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                         </span>
                       </Link>
                     ) : (
-                      conversation.listing.title
+                      (conversation.listing?.title ?? conversation.otherUser.nickname)
                     )}
                   </h2>
                   <p className="mt-1 text-sm text-zinc-300">
-                    Переписка с {conversation.otherUser.nickname}
+                    {conversation.listing
+                      ? 'Переписка с ' + conversation.otherUser.nickname
+                      : 'Личная переписка · Карта'}
                   </p>
-                  {conversation.listing.status !== 'published' && (
+                  {conversation.listing && conversation.listing.status !== 'published' && (
                     <p className="mt-1 text-xs text-zinc-400">
-                      {conversation.listing.status === 'sold' ? 'Продано' : 'Снято с публикации'}
+                      {conversation.listing?.status === 'sold' ? 'Продано' : 'Снято с публикации'}
                     </p>
                   )}
                 </div>
@@ -197,7 +199,9 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 </div>
               ) : (
                 <p className="rounded-lg bg-black/20 px-4 py-4 text-center text-sm text-zinc-400">
-                  Начните переписку об этом объявлении.
+                  {conversation.listing
+                    ? 'Начните переписку об этом объявлении.'
+                    : 'Отправьте первое сообщение байкеру.'}
                 </p>
               )}
               <MessageComposer

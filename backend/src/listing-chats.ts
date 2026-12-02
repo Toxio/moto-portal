@@ -1,5 +1,6 @@
 import { Prisma, type ListingStatus, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import { visibleSince } from './map.js';
 import { requireSession } from './auth/session.js';
 import { cursorFor, readCursor } from './catalog.js';
 import { DraftError } from './drafts/access.js';
@@ -93,7 +94,7 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
     const [chat] = await tx.$queryRaw<{ messageCount: number }[]>`
       SELECT "messageCount" FROM listing_chats WHERE id = ${id}
-      AND ("buyerId" = ${senderId} OR ("sellerId" = ${senderId} AND "messageCount" > 0))
+      AND ("buyerId" = ${senderId} OR ("sellerId" = ${senderId} AND ("messageCount" > 0 OR "listingId" IS NULL)))
       FOR UPDATE
     `;
     if (!chat) throw missingChat();
@@ -202,6 +203,47 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     },
   );
 
+  app.post<{ Body: { bikerId: string } }>(
+    prefix + '/biker',
+    {
+      schema: {
+        operationId: 'openBikerConversation',
+        body: {
+          type: 'object',
+          required: ['bikerId'],
+          additionalProperties: false,
+          properties: { bikerId: { type: 'string', minLength: 1, maxLength: 200 } },
+        },
+        response: { 200: chatRef, ...errors, 409: error },
+      },
+    },
+    async (request) => {
+      const { userId } = await requireSession(db, request);
+      const { bikerId } = request.body;
+      if (userId === bikerId) throw new DraftError(409, 'OWN_PROFILE', 'Это ваш профиль.');
+      return db.$transaction(async (tx) => {
+        const [visible] = await tx.$queryRaw<{ userId: string }[]>`
+          SELECT "userId" FROM map_presence WHERE "userId" = ${bikerId} AND "seenAt" > ${visibleSince(false)} FOR SHARE`;
+        if (!visible) throw new DraftError(404, 'NOT_FOUND', 'Байкер уже скрыл отметку.');
+        await tx.listingChat.createMany({
+          data: [{ buyerId: userId, sellerId: bikerId }],
+          skipDuplicates: true,
+        });
+        const chat = await tx.listingChat.findFirstOrThrow({
+          where: {
+            listingId: null,
+            OR: [
+              { buyerId: userId, sellerId: bikerId },
+              { buyerId: bikerId, sellerId: userId },
+            ],
+          },
+          select: chatFields,
+        });
+        return summary(chat, userId);
+      });
+    },
+  );
+
   app.post<{ Body: { listingId: string } }>(
     prefix,
     {
@@ -274,7 +316,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       return db.$transaction(
         async (tx) => {
           const chat = await tx.listingChat.findFirst({
-            where: { id, ...membership(userId) },
+            where: { id, OR: [membership(userId), { listingId: null, sellerId: userId }] },
             select: chatFields,
           });
           if (!chat) throw missingChat();

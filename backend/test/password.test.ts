@@ -42,6 +42,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
     const body = { email, password, nickname };
     for (const invalid of [
       { ...body, role: 'admin' },
+      { ...body, bikeIcon: 'unknown' },
       { ...body, nickname: '   ' },
       { ...body, email: 'bad address' },
       { ...body, password: 'tiny' },
@@ -56,8 +57,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
 
   it('creates one account during racing signups, verifies passwords and rotates the session', async () => {
     const results = await Promise.all([
-      post(register, { email, nickname, password }),
-      post(register, { email: email.toUpperCase(), nickname, password }),
+      post(register, { email, nickname, password, bikeIcon: '🏁' }),
+      post(register, { email: email.toUpperCase(), nickname, password, bikeIcon: '🏁' }),
     ]);
     expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409]);
     expect(results.find((r) => r.statusCode === 409)?.json().code).toBe('EMAIL_TAKEN');
@@ -67,6 +68,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
       email,
       role: 'user',
       provider: 'password',
+      bikeIcon: '🏁',
     });
     const stored = await db.prisma.passwordCredential.findUniqueOrThrow({ where: { email } });
     expect(stored.passwordHash).toMatch(/^scrypt-v1\$/);

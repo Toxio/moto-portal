@@ -10,6 +10,7 @@ import {
   verifyPassword,
   type PasswordAccountInput,
 } from './password.js';
+import { bikeIcons } from './profile.js';
 import { issueSession } from './session.js';
 
 function clientAddress(request: FastifyRequest) {
@@ -52,11 +53,12 @@ export function registerPasswordRoutes(app: FastifyInstance, db: PrismaClient) {
         body: {
           type: 'object',
           required: ['email', 'password', 'nickname'],
-          propertyNames: { enum: ['email', 'password', 'nickname'] },
+          propertyNames: { enum: ['email', 'password', 'nickname', 'bikeIcon'] },
           additionalProperties: false,
           properties: {
             ...credentials,
             password: { type: 'string', ...passwordLimits },
+            bikeIcon: { type: 'string', enum: bikeIcons },
             nickname: { type: 'string', minLength: 1, maxLength: 80 },
           },
         },
