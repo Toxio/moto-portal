@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient, MapPresence } from '@prisma/client';
+import { mapRegions } from './auth/profile.js';
 import { requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
 
 const own = '/api/v1/me/map-presence';
-const regions = ['Киев и область', 'Львов и область', 'Одесса и область', 'Другой регион'];
-const region = { type: 'string', enum: regions };
+const region = { type: 'string', enum: mapRegions };
 const latitude = { type: 'number', minimum: -90, maximum: 90 };
 const longitude = { type: 'number', minimum: -180, maximum: 180 };
 const text = { type: 'string' };

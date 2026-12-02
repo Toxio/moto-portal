@@ -48,8 +48,11 @@ function csrfToken(token: string) {
 }
 
 function meResponse(user: User, provider: string, csrf: string) {
-  const { id, nickname, email, city, bikeIcon, role } = user;
-  return { user: { id, nickname, email, city, bikeIcon, role, provider }, csrfToken: csrf };
+  const { id, nickname, email, city, bikeIcon, mapRegion, bikeType, role } = user;
+  return {
+    user: { id, nickname, email, city, bikeIcon, mapRegion, bikeType, role, provider },
+    csrfToken: csrf,
+  };
 }
 
 export async function getSession(db: PrismaClient, request: FastifyRequest) {
@@ -149,12 +152,17 @@ export async function currentUser(db: PrismaClient, request: FastifyRequest, rep
 export async function updateProfile(
   db: PrismaClient,
   request: FastifyRequest,
-  fields: { city?: string; bikeIcon?: string },
+  fields: Partial<Pick<User, 'city' | 'bikeIcon' | 'mapRegion' | 'bikeType'>>,
 ) {
   const session = await requireSession(db, request);
   const user = await db.user.update({
     where: { id: session.userId },
-    data: { city: fields.city?.trim(), bikeIcon: fields.bikeIcon },
+    data: {
+      city: fields.city?.trim(),
+      bikeIcon: fields.bikeIcon,
+      mapRegion: fields.mapRegion,
+      bikeType: fields.bikeType?.trim(),
+    },
   });
   return meResponse(user, session.provider, session.csrfToken);
 }

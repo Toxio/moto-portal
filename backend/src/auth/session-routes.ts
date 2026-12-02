@@ -1,7 +1,7 @@
 import { UserRole, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { providers } from './oauth-providers.js';
-import { bikeIcons } from './profile.js';
+import { bikeIcons, mapRegions } from './profile.js';
 import { registerPasswordRoutes } from './password-routes.js';
 import { DraftError } from '../drafts/access.js';
 import { currentUser, devLoginAvailable, issueSession, logout, updateProfile } from './session.js';
@@ -22,12 +22,24 @@ const profileSchema = {
     user: {
       type: 'object',
       nullable: true,
-      required: ['id', 'nickname', 'email', 'city', 'bikeIcon', 'role', 'provider'],
+      required: [
+        'id',
+        'nickname',
+        'email',
+        'city',
+        'bikeIcon',
+        'mapRegion',
+        'bikeType',
+        'role',
+        'provider',
+      ],
       properties: {
         id: text,
         nickname: text,
         email: { type: 'string', nullable: true },
         city: text,
+        bikeType: text,
+        mapRegion: text,
         bikeIcon: icon,
         role: { type: 'string', enum: Object.values(UserRole) },
         provider: { type: 'string', enum: [...providers, 'dev', 'password'] },
@@ -73,7 +85,7 @@ export function registerSessionRoutes(
     { schema: { operationId: 'getMe', response: { 200: profile } } },
     (req, reply) => currentUser(db, req, reply),
   );
-  app.patch<{ Body: { city?: string; bikeIcon?: string } }>(
+  app.patch<{ Body: { city?: string; bikeIcon?: string; mapRegion?: string; bikeType?: string } }>(
     '/api/v1/me',
     {
       schema: {
@@ -82,8 +94,13 @@ export function registerSessionRoutes(
           type: 'object',
           additionalProperties: false,
           minProperties: 1,
-          propertyNames: { enum: ['city', 'bikeIcon'] },
-          properties: { city: { type: 'string', maxLength: 120 }, bikeIcon: icon },
+          propertyNames: { enum: ['city', 'bikeIcon', 'mapRegion', 'bikeType'] },
+          properties: {
+            city: { type: 'string', maxLength: 120 },
+            bikeIcon: icon,
+            mapRegion: { type: 'string', enum: ['', ...mapRegions] },
+            bikeType: { type: 'string', maxLength: 80 },
+          },
         },
         response: { 200: profile, 400: error, 401: error, 403: error },
       },

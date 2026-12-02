@@ -3,7 +3,7 @@ import type { operations } from '@/generated/api';
 import type { ResponseBody } from '@/lib/api';
 
 export type Account = NonNullable<ResponseBody<'/api/v1/me'>['user']>;
-export type ProfileUpdate = Pick<Account, 'city' | 'bikeIcon'>;
+export type ProfileUpdate = Pick<Account, 'city' | 'bikeIcon' | 'mapRegion' | 'bikeType'>;
 export type DevPersona =
   operations['devLogin']['requestBody']['content']['application/json']['persona'];
 export type LoginFields =

@@ -17,6 +17,8 @@ model User {
   nickname     String
   email        String?
   city         String             @default("")
+  mapRegion    String             @default("")
+  bikeType     String             @default("")
   bikeIcon     String             @default("🏍️")
   role         UserRole           @default(user)
   createdAt    DateTime           @default(now()) @db.Timestamptz(3)

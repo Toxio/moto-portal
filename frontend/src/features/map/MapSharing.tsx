@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api';
-import { REGIONS } from '@/lib/types';
+import { Link } from 'react-router-dom';
+import { sharingRegions } from './mapDefaults';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -10,11 +11,12 @@ import { RequestError } from '@/components/ui/RequestError';
 const path = '/api/v1/me/map-presence';
 type Initial = ResponseBody<typeof path>['presence'];
 export type Location = { lat: number; lng: number };
-type Props = { onShare: (region: string, point: Location) => void; onHide: () => void };
-const options = REGIONS.filter((r) => r !== 'Все регионы').map((value) => ({
-  value,
-  label: value,
-}));
+type Props = {
+  defaultRegion: string;
+  defaultBike: string;
+  onShare: (region: string, point: Location) => void;
+  onHide: () => void;
+};
 function locate(): Promise<Location> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
@@ -45,9 +47,17 @@ export function MapSharing(props: Props) {
   if (!data) return <p role="status">Проверяем видимость…</p>;
   return <SharingForm {...props} initial={data.presence} />;
 }
-function SharingForm({ initial, onShare, onHide }: Props & { initial: Initial }) {
-  const [region, setRegion] = useState(initial?.region ?? REGIONS[0]);
-  const [bike, setBike] = useState(initial?.bikeType ?? '');
+function SharingForm({
+  initial,
+  defaultRegion,
+  defaultBike,
+  onShare,
+  onHide,
+}: Props & { initial: Initial }) {
+  const [regionOverride, setRegion] = useState<string>();
+  const region = regionOverride ?? defaultRegion;
+  const [bikeOverride, setBike] = useState<string>();
+  const bike = bikeOverride ?? defaultBike;
   const [km, setKm] = useState(String(initial?.kmToday ?? 0));
   const [published, setPublished] = useState(!!initial);
   const [version, setVersion] = useState('');
@@ -161,10 +171,22 @@ function SharingForm({ initial, onShare, onHide }: Props & { initial: Initial })
         открыта, позиция обновляется. Через 2 минуты без обновлений отметка уйдёт из «Онлайн», через
         24 часа исчезнет совсем.
       </p>
+      <p className="text-sm text-zinc-400">
+        Регион и тип мотоцикла взяты из{' '}
+        <Link className="text-accent underline" to="/profile/settings">
+          настроек профиля
+        </Link>
+        . Здесь их можно изменить для этой поездки.
+      </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <p className="mb-1 text-sm">Мой регион</p>
-          <Select aria-label="Мой регион" options={options} value={region} onChange={setRegion} />
+          <Select
+            aria-label="Мой регион"
+            options={sharingRegions}
+            value={region}
+            onChange={setRegion}
+          />
         </div>
         <label className="text-sm">
           Тип мотоцикла

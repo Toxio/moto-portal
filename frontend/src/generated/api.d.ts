@@ -1170,6 +1170,8 @@ export interface components {
         nickname: string;
         email: string | null;
         city: string;
+        bikeType: string;
+        mapRegion: string;
         /** @enum {string} */
         bikeIcon: '🏍️' | '🏁' | '🌍' | '⚙️' | '🏔️' | '🕰️';
         /** @enum {string} */
@@ -1933,6 +1935,10 @@ export interface operations {
           city?: string;
           /** @enum {string} */
           bikeIcon?: '🏍️' | '🏁' | '🌍' | '⚙️' | '🏔️' | '🕰️';
+          /** @enum {string} */
+          mapRegion?:
+            '' | 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+          bikeType?: string;
         };
       };
     };

@@ -1,3 +1,6 @@
+import { useAuth } from '@/features/auth/AuthContext';
+import { profileMapRegion } from './mapDefaults';
+
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import {
   HOME_VIEWER_HEIGHT,
@@ -10,6 +13,8 @@ const BikersMap = lazy(() =>
 );
 
 export function HomeMapSection() {
+  const { user } = useAuth();
+  const region = profileMapRegion(user);
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -23,7 +28,7 @@ export function HomeMapSection() {
   return (
     <HomePreviewPanel
       title="Байкеры онлайн"
-      description="Киев и область · приблизительные позиции"
+      description={region + ' · приблизительные позиции'}
       to="/map"
     >
       <div ref={ref}>
@@ -33,7 +38,7 @@ export function HomeMapSection() {
               height={HOME_VIEWER_HEIGHT}
               showControls={false}
               onlineOnly
-              defaultRegion="Киев и область"
+              defaultRegion={region}
             />
           </Suspense>
         ) : (

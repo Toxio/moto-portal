@@ -11,6 +11,7 @@ import { useMapBikers } from '@/hooks/useMapBikers';
 import { REGIONS } from '@/lib/types';
 import { ApiError, requestJson } from '@/lib/api';
 import { bikerMapIcon, getRegionCenter } from './mapUtils';
+import { profileMapRegion } from './mapDefaults';
 import { MapSharing, type Location } from './MapSharing';
 import 'leaflet/dist/leaflet.css';
 
@@ -84,7 +85,7 @@ function ContactBiker({ id }: { id: string }) {
 export function BikersMap({
   height = 500,
   showControls = true,
-  defaultRegion = 'Киев и область',
+  defaultRegion,
   onlineOnly = false,
 }: {
   height?: number;
@@ -93,7 +94,9 @@ export function BikersMap({
   onlineOnly?: boolean;
 }) {
   const { user, openAuthModal, loading } = useAuth();
-  const [view, setView] = useState<View>({ region: defaultRegion });
+  const region = defaultRegion ?? profileMapRegion(user);
+  const [selectedView, setView] = useState<View | null>(null);
+  const view = useMemo(() => selectedView ?? { region }, [selectedView, region]);
   const [bounds, setBounds] = useState('');
   const [mode, setMode] = useState('online');
   const query = new URLSearchParams(bounds);
@@ -123,7 +126,13 @@ export function BikersMap({
         <>
           <Disclosure title="Моя видимость на карте">
             {user ? (
-              <MapSharing key={user.id} onShare={share} onHide={refresh} />
+              <MapSharing
+                key={user.id}
+                defaultRegion={profileMapRegion(user)}
+                defaultBike={user.bikeType ?? ''}
+                onShare={share}
+                onHide={refresh}
+              />
             ) : (
               <Button disabled={loading} onClick={openAuthModal}>
                 Войти, чтобы показать себя
@@ -165,7 +174,7 @@ export function BikersMap({
       )}
       <div className="relative isolate overflow-hidden rounded-xl border border-white/10">
         <MapContainer
-          center={getRegionCenter(defaultRegion)}
+          center={getRegionCenter(region)}
           zoom={10}
           minZoom={3}
           maxBounds={[

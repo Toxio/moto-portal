@@ -121,10 +121,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('local account sessions with Pos
     expect((await patch({ city: 'Киев' }, {})).statusCode).toBe(401);
     expect((await patch({ city: 'Киев' }, { cookie })).json().code).toBe('CSRF_INVALID');
     expect((await patch({ role: 'admin' }, auth)).statusCode).toBe(400);
+    expect((await patch({ mapRegion: 'Все регионы' }, auth)).statusCode).toBe(400);
     try {
-      const saved = await patch({ city: ' Львов ', bikeIcon: '🏁' }, auth);
+      const saved = await patch(
+        { city: ' Львов ', bikeIcon: '🏁', mapRegion: 'Одесса и область', bikeType: ' Эндуро ' },
+        auth,
+      );
       expect(saved.statusCode, saved.body).toBe(200);
-      expect(saved.json().user).toMatchObject({ city: 'Львов', bikeIcon: '🏁', role: 'user' });
+      expect(saved.json().user).toMatchObject({
+        city: 'Львов',
+        bikeIcon: '🏁',
+        role: 'user',
+        mapRegion: 'Одесса и область',
+        bikeType: 'Эндуро',
+      });
       expect((await app.inject({ url: me, headers: { cookie } })).json()).toEqual(saved.json());
       await db.prisma.session.update({ where: { id }, data: { expiresAt: new Date(0) } });
       expect((await patch({ city: 'Киев' }, auth)).statusCode).toBe(401);
@@ -132,7 +142,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('local account sessions with Pos
     } finally {
       await db.prisma.user.update({
         where: { id: state.user.id },
-        data: { city: state.user.city, bikeIcon: state.user.bikeIcon },
+        data: {
+          city: state.user.city,
+          bikeIcon: state.user.bikeIcon,
+          mapRegion: state.user.mapRegion,
+          bikeType: state.user.bikeType,
+        },
       });
     }
   });

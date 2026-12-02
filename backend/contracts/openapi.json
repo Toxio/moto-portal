@@ -29,12 +29,24 @@
           "user": {
             "type": "object",
             "nullable": true,
-            "required": ["id", "nickname", "email", "city", "bikeIcon", "role", "provider"],
+            "required": [
+              "id",
+              "nickname",
+              "email",
+              "city",
+              "bikeIcon",
+              "mapRegion",
+              "bikeType",
+              "role",
+              "provider"
+            ],
             "properties": {
               "id": { "type": "string" },
               "nickname": { "type": "string" },
               "email": { "type": "string", "nullable": true },
               "city": { "type": "string" },
+              "bikeType": { "type": "string" },
+              "mapRegion": { "type": "string" },
               "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
               "role": { "type": "string", "enum": ["user", "admin"] },
               "provider": {
@@ -955,10 +967,21 @@
                 "type": "object",
                 "additionalProperties": false,
                 "minProperties": 1,
-                "propertyNames": { "enum": ["city", "bikeIcon"] },
+                "propertyNames": { "enum": ["city", "bikeIcon", "mapRegion", "bikeType"] },
                 "properties": {
                   "city": { "type": "string", "maxLength": 120 },
-                  "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] }
+                  "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
+                  "mapRegion": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "Киев и область",
+                      "Львов и область",
+                      "Одесса и область",
+                      "Другой регион"
+                    ]
+                  },
+                  "bikeType": { "type": "string", "maxLength": 80 }
                 }
               }
             }

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { sharingRegions, profileMapRegion } from '@/features/map/mapDefaults';
 import { Input } from '@/components/ui/Input';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
@@ -14,6 +16,8 @@ export function ProfileSettings() {
   const { updateProfile } = useAuth();
   const [city, setCity] = useState(user.city);
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
+  const [mapRegion, setMapRegion] = useState(user.mapRegion ?? '');
+  const [bikeType, setBikeType] = useState(user.bikeType ?? '');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -21,7 +25,8 @@ export function ProfileSettings() {
     setBusy(true);
     setFeedback('');
     try {
-      await updateProfile({ city: city.trim(), bikeIcon });
+      await updateProfile({ city: city.trim(), bikeIcon, mapRegion, bikeType: bikeType.trim() });
+      setBikeType(bikeType.trim());
       setCity(city.trim());
       setFeedback('Профиль сохранён.');
     } catch {
@@ -56,6 +61,38 @@ export function ProfileSettings() {
               }}
             />
           </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid content-start gap-1">
+              <p className="text-sm">Регион карты по умолчанию</p>
+              <Select
+                aria-label="Регион карты по умолчанию"
+                value={mapRegion}
+                options={[
+                  {
+                    value: '',
+                    label: 'По городу профиля · ' + profileMapRegion({ city, mapRegion: '' }),
+                  },
+                  ...sharingRegions,
+                ]}
+                onChange={(value) => {
+                  setMapRegion(value);
+                  setFeedback('');
+                }}
+              />
+            </div>
+            <label className="grid content-start gap-1 text-sm">
+              Тип мотоцикла на карте
+              <Input
+                value={bikeType}
+                maxLength={80}
+                placeholder="Например, эндуро"
+                onChange={(e) => {
+                  setBikeType(e.target.value);
+                  setFeedback('');
+                }}
+              />
+            </label>
+          </div>
           <BikeIconPicker
             bikeIcon={bikeIcon}
             onChange={(icon) => {
@@ -63,7 +100,15 @@ export function ProfileSettings() {
               setFeedback('');
             }}
           />
-          <Button type="submit" disabled={user.city === city.trim() && user.bikeIcon === bikeIcon}>
+          <Button
+            type="submit"
+            disabled={
+              user.city === city.trim() &&
+              user.bikeIcon === bikeIcon &&
+              (user.mapRegion ?? '') === mapRegion &&
+              (user.bikeType ?? '') === bikeType.trim()
+            }
+          >
             Сохранить профиль
           </Button>
         </fieldset>
