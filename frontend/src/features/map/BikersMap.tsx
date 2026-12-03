@@ -77,6 +77,7 @@ export function BikersMap({
     placeQuery.toString(),
     undefined,
     showControls && !!bounds,
+    JSON.stringify([view.region, category]),
   );
   const groups = useMemo(() => {
     const points = new Map<string, NonNullable<typeof data>['items']>();

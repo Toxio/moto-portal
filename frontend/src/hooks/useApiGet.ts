@@ -18,11 +18,21 @@ const localizedPaths: ReadonlySet<GetPath> = new Set([
   '/api/v1/journal/videos',
 ]);
 
-export function useApiGet<P extends GetPath>(path: P, query = '', id?: string, enabled = true) {
+export function useApiGet<P extends GetPath>(
+  path: P,
+  query = '',
+  id?: string,
+  enabled = true,
+  retainDataKey?: string,
+) {
   const language = useLanguage();
   const requestLanguage = localizedPaths.has(path) ? language : undefined;
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; state: RequestState<ResponseBody<P>> }>();
+  const [result, setResult] = useState<{
+    key: string;
+    retainDataKey?: string;
+    state: RequestState<ResponseBody<P>>;
+  }>();
   const key = JSON.stringify([path, query, id, attempt]);
 
   useEffect(() => {
@@ -30,18 +40,22 @@ export function useApiGet<P extends GetPath>(path: P, query = '', id?: string, e
     const controller = new AbortController();
     getJson(path, controller.signal, query, id).then(
       (data) => {
-        if (!controller.signal.aborted) setResult({ key, state: { data } });
+        if (!controller.signal.aborted) setResult({ key, retainDataKey, state: { data } });
       },
       (error) => {
-        if (!controller.signal.aborted) setResult({ key, state: { error } });
+        if (!controller.signal.aborted) setResult({ key, retainDataKey, state: { error } });
       },
     );
     return () => controller.abort();
-  }, [path, query, id, attempt, key, enabled, requestLanguage]);
+  }, [path, query, id, attempt, key, enabled, requestLanguage, retainDataKey]);
 
   const state = enabled && result?.key === key ? result.state : undefined;
   return {
-    data: state?.data,
+    data:
+      state?.data ??
+      (enabled && !state && retainDataKey !== undefined && retainDataKey === result?.retainDataKey
+        ? result.state.data
+        : undefined),
     error: state?.error,
     loading: enabled && state === undefined,
     retry: () => setAttempt((a) => a + 1),
