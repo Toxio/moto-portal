@@ -203,6 +203,64 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(await visible('mode=all')).toBeUndefined();
       expect((await history(rider, id)).json().items[0].text).toBe('Привет!');
     });
+    it('respects the recipient’s persistent map permission while preserving history and listing messages', async () => {
+      const { buyer, seller, chat } = await setup();
+      const third = await actor('Другой байкер');
+      const setPermission = (allowMapMessages: boolean) =>
+        app.inject({
+          method: 'PATCH',
+          url: '/api/v1/me',
+          headers: seller.headers,
+          payload: { allowMapMessages },
+        });
+      const direct = (who: Actor) =>
+        app.inject({
+          method: 'POST',
+          url: path + '/biker',
+          headers: who.headers,
+          payload: { bikerId: seller.id },
+        });
+      const share = () =>
+        app.inject({
+          method: 'POST',
+          url: '/api/v1/me/map-presence',
+          headers: seller.headers,
+          payload: {
+            consent: true,
+            region: 'Киев и область',
+            bikeType: '',
+            kmToday: 0,
+            lat: 50,
+            lng: 30,
+          },
+        });
+      const marker = async () =>
+        (await app.inject({ url: '/api/v1/map/bikers?riderId=' + seller.id })).json().items[0];
+      expect((await share()).statusCode).toBe(200);
+      expect((await marker()).allowMapMessages).toBe(true);
+      const id = (await direct(buyer)).json().id;
+      expect((await send(buyer, id, 'До отключения')).statusCode).toBe(200);
+      expect((await setPermission(false)).json().user.allowMapMessages).toBe(false);
+      expect((await marker()).allowMapMessages).toBe(false);
+      expect((await direct(third)).statusCode).toBe(403);
+      expect((await direct(buyer)).statusCode).toBe(403);
+      expect((await send(buyer, id, 'После отключения')).statusCode).toBe(403);
+      const saved = (await history(buyer, id)).json();
+      expect(saved.conversation.canSendMessages).toBe(false);
+      expect(saved.items).toMatchObject([{ text: 'До отключения' }]);
+      expect((await send(seller, id, 'Исходящее')).statusCode).toBe(200);
+      expect((await send(buyer, chat.id, 'По объявлению')).statusCode).toBe(200);
+      await app.inject({
+        method: 'DELETE',
+        url: '/api/v1/me/map-presence',
+        headers: seller.headers,
+      });
+      await share();
+      expect((await marker()).allowMapMessages).toBe(false);
+      expect((await setPermission(true)).statusCode).toBe(200);
+      expect((await direct(buyer)).json().id).toBe(id);
+      expect((await send(buyer, id, 'Снова включено')).statusCode).toBe(200);
+    });
     it('pages listing and map inboxes independently for the same participants', async () => {
       const { buyer, seller, chat } = await setup();
       const secondListing = (await open(buyer, await listing(seller))).json();

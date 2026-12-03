@@ -4,11 +4,13 @@ import { ApiError } from '@/lib/api';
 import { sendMessage, type Message } from './api';
 
 export function MessageComposer({
+  blocked,
   conversationId,
   userId,
   messages,
   onSent,
 }: {
+  blocked: boolean;
   conversationId: string;
   userId: string;
   messages: Message[];
@@ -38,7 +40,7 @@ export function MessageComposer({
   async function submit(event: FormEvent) {
     event.preventDefault();
     const clean = text.trim();
-    if (!clean || sending.current) return;
+    if (blocked || !clean || sending.current) return;
     if (pending.current?.text !== clean)
       pending.current = { clientMessageId: crypto.randomUUID(), text: clean };
     sending.current = true;
@@ -52,17 +54,26 @@ export function MessageComposer({
     } catch (reason) {
       if (!pending.current) return;
       setError(
-        reason instanceof ApiError && reason.status === 429
-          ? 'Вы отправляете сообщения слишком часто. Подождите минуту и повторите.'
-          : reason instanceof ApiError && reason.status === 400
-            ? 'Проверьте текст сообщения.'
-            : 'Не удалось подтвердить отправку. Текст сохранён в форме, можно повторить.',
+        reason instanceof ApiError && reason.code === 'MAP_MESSAGES_DISABLED'
+          ? reason.message
+          : reason instanceof ApiError && reason.status === 429
+            ? 'Вы отправляете сообщения слишком часто. Подождите минуту и повторите.'
+            : reason instanceof ApiError && reason.status === 400
+              ? 'Проверьте текст сообщения.'
+              : 'Не удалось подтвердить отправку. Текст сохранён в форме, можно повторить.',
       );
     } finally {
       sending.current = false;
       setBusy(false);
     }
   }
+
+  if (blocked)
+    return (
+      <p role="status" className="border-t border-white/10 pt-3 text-sm text-zinc-400">
+        Байкер отключил сообщения с карты.
+      </p>
+    );
 
   return (
     <form

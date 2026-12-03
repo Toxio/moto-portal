@@ -1215,6 +1215,7 @@ export interface components {
     'def-1': {
       user: {
         avatarUrl: string | null;
+        allowMapMessages: boolean;
         useAvatarOnMap: boolean;
         loginEmail: string | null;
         id: string;
@@ -1796,6 +1797,7 @@ export interface components {
         /** @enum {string} */
         status: 'published' | 'sold' | 'archived';
       } | null;
+      canSendMessages: boolean;
       otherUser: {
         id: string;
         nickname: string;
@@ -2081,6 +2083,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
+          allowMapMessages?: boolean;
           useAvatarOnMap?: boolean;
           city?: string;
           /** @enum {string} */
@@ -4004,6 +4007,7 @@ export interface operations {
               kmToday: number;
               lat: number;
               lng: number;
+              allowMapMessages: boolean;
               isOnline: boolean;
             }[];
             hasMore: boolean;

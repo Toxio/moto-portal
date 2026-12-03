@@ -32,12 +32,14 @@ const profileSchema = {
         'bikeType',
         'avatarUrl',
         'useAvatarOnMap',
+        'allowMapMessages',
         'loginEmail',
         'role',
         'provider',
       ],
       properties: {
         avatarUrl: { type: 'string', nullable: true },
+        allowMapMessages: { type: 'boolean' },
         useAvatarOnMap: { type: 'boolean' },
         loginEmail: { type: 'string', nullable: true },
         id: text,
@@ -98,6 +100,7 @@ export function registerSessionRoutes(
       mapRegion?: string;
       bikeType?: string;
       useAvatarOnMap?: boolean;
+      allowMapMessages?: boolean;
     };
   }>(
     '/api/v1/me',
@@ -108,8 +111,18 @@ export function registerSessionRoutes(
           type: 'object',
           additionalProperties: false,
           minProperties: 1,
-          propertyNames: { enum: ['city', 'bikeIcon', 'mapRegion', 'bikeType', 'useAvatarOnMap'] },
+          propertyNames: {
+            enum: [
+              'city',
+              'bikeIcon',
+              'mapRegion',
+              'bikeType',
+              'useAvatarOnMap',
+              'allowMapMessages',
+            ],
+          },
           properties: {
+            allowMapMessages: { type: 'boolean' },
             useAvatarOnMap: { type: 'boolean' },
             city: { type: 'string', maxLength: 120 },
             bikeIcon: icon,

@@ -104,6 +104,8 @@ export function RiderMarker({
             <span>{b.kmToday} км сегодня</span>
             {b.id === user?.id ? (
               <strong>Это вы</strong>
+            ) : b.allowMapMessages === false ? (
+              <span>Сообщения с карты отключены</span>
             ) : (
               <Link
                 to={chatUrl ?? '/map?' + new URLSearchParams({ contact: b.id })}

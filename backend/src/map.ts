@@ -31,6 +31,7 @@ const marker = {
   ...details,
   lat: latitude,
   lng: longitude,
+  allowMapMessages: { type: 'boolean' },
   isOnline: { type: 'boolean' },
 };
 const day = new Intl.DateTimeFormat('en-CA', {
@@ -113,6 +114,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
               nickname: true,
               bikeIcon: true,
               city: true,
+              allowMapMessages: true,
               useAvatarOnMap: true,
               avatar: { select: { revision: true } },
             },
@@ -135,6 +137,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
           lat: r.lat,
           lng: r.lng,
           kmToday: kmToday(r),
+          allowMapMessages: r.user.allowMapMessages,
           isOnline: r.seenAt > cutoff,
         })),
         hasMore: rows.length > 300,

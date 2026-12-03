@@ -72,6 +72,7 @@ function meResponse(
       bikeType,
       role,
       provider,
+      allowMapMessages: user.allowMapMessages,
       useAvatarOnMap: user.useAvatarOnMap,
       avatarUrl: user.avatar ? avatarUrl(user.avatar.revision) : null,
       loginEmail: user.passwordCredential?.email ?? null,
@@ -182,7 +183,12 @@ export async function currentUser(db: PrismaClient, request: FastifyRequest, rep
 export async function updateProfile(
   db: PrismaClient,
   request: FastifyRequest,
-  fields: Partial<Pick<User, 'city' | 'bikeIcon' | 'mapRegion' | 'bikeType' | 'useAvatarOnMap'>>,
+  fields: Partial<
+    Pick<
+      User,
+      'city' | 'bikeIcon' | 'mapRegion' | 'bikeType' | 'useAvatarOnMap' | 'allowMapMessages'
+    >
+  >,
 ) {
   const session = await requireSession(db, request);
   const user = await db.$transaction(async (tx) => {
@@ -199,6 +205,7 @@ export async function updateProfile(
       include: profileRelations,
       where: { id: session.userId },
       data: {
+        allowMapMessages: fields.allowMapMessages,
         useAvatarOnMap: fields.useAvatarOnMap,
         city: fields.city?.trim(),
         bikeIcon: fields.bikeIcon,

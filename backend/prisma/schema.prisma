@@ -22,6 +22,7 @@ model User {
   bikeIcon     String             @default("🏍️")
   role         UserRole           @default(user)
   createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  allowMapMessages Boolean @default(true)
   useAvatarOnMap Boolean @default(false)
   avatar       ProfileAvatar?
   identities   ExternalIdentity[]

@@ -39,12 +39,14 @@
               "bikeType",
               "avatarUrl",
               "useAvatarOnMap",
+              "allowMapMessages",
               "loginEmail",
               "role",
               "provider"
             ],
             "properties": {
               "avatarUrl": { "type": "string", "nullable": true },
+              "allowMapMessages": { "type": "boolean" },
               "useAvatarOnMap": { "type": "boolean" },
               "loginEmail": { "type": "string", "nullable": true },
               "id": { "type": "string" },
@@ -800,7 +802,7 @@
       },
       "def-8": {
         "type": "object",
-        "required": ["id", "listing", "otherUser", "updatedAt", "lastMessage"],
+        "required": ["id", "listing", "otherUser", "canSendMessages", "updatedAt", "lastMessage"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "listing": {
@@ -814,6 +816,7 @@
               "status": { "type": "string", "enum": ["published", "sold", "archived"] }
             }
           },
+          "canSendMessages": { "type": "boolean" },
           "otherUser": {
             "type": "object",
             "required": ["id", "nickname"],
@@ -1062,9 +1065,17 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "propertyNames": {
-                  "enum": ["city", "bikeIcon", "mapRegion", "bikeType", "useAvatarOnMap"]
+                  "enum": [
+                    "city",
+                    "bikeIcon",
+                    "mapRegion",
+                    "bikeType",
+                    "useAvatarOnMap",
+                    "allowMapMessages"
+                  ]
                 },
                 "properties": {
+                  "allowMapMessages": { "type": "boolean" },
                   "useAvatarOnMap": { "type": "boolean" },
                   "city": { "type": "string", "maxLength": 120 },
                   "bikeIcon": {
@@ -3715,6 +3726,7 @@
                           "kmToday",
                           "lat",
                           "lng",
+                          "allowMapMessages",
                           "isOnline"
                         ],
                         "properties": {
@@ -3736,6 +3748,7 @@
                           "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 },
                           "lat": { "type": "number", "minimum": -90, "maximum": 90 },
                           "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                          "allowMapMessages": { "type": "boolean" },
                           "isOnline": { "type": "boolean" }
                         }
                       }

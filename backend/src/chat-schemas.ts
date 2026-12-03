@@ -22,7 +22,7 @@ export const messageRef = { $ref: 'ChatMessage#' } as const;
 export const chatSchema = {
   $id: 'ListingConversation',
   type: 'object',
-  required: ['id', 'listing', 'otherUser', 'updatedAt', 'lastMessage'],
+  required: ['id', 'listing', 'otherUser', 'canSendMessages', 'updatedAt', 'lastMessage'],
   properties: {
     id: uuid,
     listing: {
@@ -36,6 +36,7 @@ export const chatSchema = {
         status: { type: 'string', enum: ['published', 'sold', 'archived'] },
       },
     },
+    canSendMessages: { type: 'boolean' },
     otherUser: {
       type: 'object',
       required: ['id', 'nickname'],

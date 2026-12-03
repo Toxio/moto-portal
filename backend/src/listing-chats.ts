@@ -21,7 +21,7 @@ import {
 const prefix = '/api/v1/me/conversations';
 const error = { $ref: 'ApiError#' };
 const errors = { 400: error, 401: error, 403: error, 404: error };
-const peer = { id: true, nickname: true } as const;
+const peer = { id: true, nickname: true, allowMapMessages: true } as const;
 const messageFields = {
   id: true,
   clientMessageId: true,
@@ -43,10 +43,12 @@ type Paging = { limit?: number; cursor?: string };
 type NewMessage = { clientMessageId: string; text: string };
 
 function summary(chat: Chat, userId: string) {
+  const other = chat.buyer.id === userId ? chat.seller : chat.buyer;
   return {
     id: chat.id,
     listing: chat.listing,
-    otherUser: chat.buyer.id === userId ? chat.seller : chat.buyer,
+    otherUser: { id: other.id, nickname: other.nickname },
+    canSendMessages: !!chat.listing || other.allowMapMessages,
     updatedAt: chat.updatedAt,
     lastMessage: chat.messages[0] ?? null,
   };
@@ -54,6 +56,9 @@ function summary(chat: Chat, userId: string) {
 function membership(userId: string): Prisma.ListingChatWhereInput {
   // The seller sees an inquiry after its first message, even if the listing has since closed.
   return { OR: [{ buyerId: userId }, { sellerId: userId, messageCount: { gt: 0 } }] };
+}
+function messagesDisabled() {
+  return new DraftError(403, 'MAP_MESSAGES_DISABLED', 'Байкер отключил сообщения с карты.');
 }
 function missingChat() {
   return new DraftError(404, 'NOT_FOUND', 'Переписка не найдена.');
@@ -92,10 +97,13 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
   return db.$transaction(async (tx) => {
     // Serialize this sender across conversations and API processes for one rate window.
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
-    const [chat] = await tx.$queryRaw<{ messageCount: number }[]>`
-      SELECT "messageCount" FROM listing_chats WHERE id = ${id}
-      AND ("buyerId" = ${senderId} OR ("sellerId" = ${senderId} AND ("messageCount" > 0 OR "listingId" IS NULL)))
-      FOR UPDATE
+    const [chat] = await tx.$queryRaw<{ messageCount: number; canSend: boolean }[]>`
+      SELECT c."messageCount", (c."listingId" IS NOT NULL OR recipient."allowMapMessages") AS "canSend"
+      FROM listing_chats c JOIN users recipient
+        ON recipient.id = CASE WHEN c."buyerId" = ${senderId} THEN c."sellerId" ELSE c."buyerId" END
+      WHERE c.id = ${id}
+      AND (c."buyerId" = ${senderId} OR (c."sellerId" = ${senderId} AND (c."messageCount" > 0 OR c."listingId" IS NULL)))
+      FOR UPDATE OF c
     `;
     if (!chat) throw missingChat();
     const existing = await tx.chatMessage.findUnique({
@@ -117,6 +125,7 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
         );
       return existing;
     }
+    if (!chat.canSend) throw messagesDisabled();
     const now = new Date();
     const recent = await tx.chatMessage.count({
       where: { senderId, createdAt: { gt: new Date(now.getTime() - 60_000) } },
@@ -222,9 +231,11 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       const { bikerId } = request.body;
       if (userId === bikerId) throw new DraftError(409, 'OWN_PROFILE', 'Это ваш профиль.');
       return db.$transaction(async (tx) => {
-        const [visible] = await tx.$queryRaw<{ userId: string }[]>`
-          SELECT "userId" FROM map_presence WHERE "userId" = ${bikerId} AND "seenAt" > ${visibleSince(false)} FOR SHARE`;
+        const [visible] = await tx.$queryRaw<{ allowMapMessages: boolean }[]>`
+          SELECT u."allowMapMessages" FROM map_presence p JOIN users u ON u.id = p."userId"
+          WHERE p."userId" = ${bikerId} AND p."seenAt" > ${visibleSince(false)} FOR SHARE OF p`;
         if (!visible) throw new DraftError(404, 'NOT_FOUND', 'Байкер уже скрыл отметку.');
+        if (!visible.allowMapMessages) throw messagesDisabled();
         await tx.listingChat.createMany({
           data: [{ buyerId: userId, sellerId: bikerId }],
           skipDuplicates: true,

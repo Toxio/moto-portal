@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api';
 import { Link } from 'react-router-dom';
@@ -46,6 +47,51 @@ export function MapSharing(props: Props) {
     return <RequestError message="Не удалось проверить видимость вашей позиции." retry={retry} />;
   if (!data) return <p role="status">Проверяем видимость…</p>;
   return <SharingForm {...props} initial={data.presence} />;
+}
+function MapMessagePermission() {
+  const { user, updateProfile } = useAuth();
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [error, setError] = useState('');
+  async function change(allowed: boolean) {
+    setPending(allowed);
+    setError('');
+    try {
+      await updateProfile({ allowMapMessages: allowed });
+    } catch {
+      setError('Не удалось сохранить настройку. Попробуйте ещё раз.');
+    } finally {
+      setPending(null);
+    }
+  }
+  return (
+    <div>
+      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-3">
+        <span className="text-sm font-medium">Разрешить сообщения с карты</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="peer sr-only"
+          checked={pending ?? user?.allowMapMessages ?? true}
+          disabled={pending !== null}
+          aria-describedby="map-message-hint"
+          onChange={(e) => void change(e.target.checked)}
+        />
+        <span
+          aria-hidden="true"
+          className="peer-checked:bg-accent peer-focus-visible:outline-accent relative h-6 w-11 shrink-0 rounded-full bg-white/20 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-5 motion-safe:transition-colors motion-safe:after:transition-transform"
+        />
+      </label>
+      <p id="map-message-hint" className="mt-1 text-sm text-zinc-400">
+        Если выключить, байкеры больше не смогут писать вам с карты, в том числе в начатых личных
+        чатах.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 function SharingForm({
   initial,
@@ -210,6 +256,7 @@ function SharingForm({
           />
         </label>
       </div>
+      <MapMessagePermission />
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy}>
           {published ? 'Обновить мою позицию' : 'Показать меня на карте'}

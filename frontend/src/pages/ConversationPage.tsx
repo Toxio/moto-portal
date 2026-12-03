@@ -63,7 +63,9 @@ function OpenConversation({ targetId, kind }: { targetId: string; kind: 'listing
       <h1 className="text-2xl font-bold">
         {fromMap ? 'Личный чат с байкером' : 'Переписка с продавцом'}
       </h1>
-      {own || unavailable ? (
+      {error instanceof ApiError && error.code === 'MAP_MESSAGES_DISABLED' ? (
+        <p role="status">{error.message}</p>
+      ) : own || unavailable ? (
         <p role="status">
           {fromMap
             ? own
@@ -258,14 +260,15 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                     })}
                   </ol>
                 </div>
-              ) : (
+              ) : conversation.canSendMessages !== false ? (
                 <p className="rounded-lg bg-black/20 px-4 py-4 text-center text-sm text-zinc-400">
                   {conversation.listing
                     ? 'Начните переписку об этом объявлении.'
                     : 'Отправьте первое сообщение байкеру.'}
                 </p>
-              )}
+              ) : null}
               <MessageComposer
+                blocked={conversation.canSendMessages === false}
                 conversationId={id}
                 userId={userId}
                 messages={messages}

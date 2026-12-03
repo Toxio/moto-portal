@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN "allowMapMessages" BOOLEAN NOT NULL DEFAULT true;
