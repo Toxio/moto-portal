@@ -20,7 +20,7 @@ export function Inbox({ userId }: { userId: string }) {
       <Tabs
         tabs={[
           { id: 'listing', label: 'По объявлениям' },
-          { id: 'map', label: 'С карты' },
+          { id: 'map', label: 'Общение' },
         ]}
         active={kind}
         onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
@@ -98,7 +98,7 @@ function ConversationList({
                         listing ? 'truncate text-sm text-zinc-300' : 'truncate text-sm text-sky-200'
                       }
                     >
-                      {listing ? otherUser.nickname : 'Личный чат · Карта'}
+                      {listing ? otherUser.nickname : 'Личный чат'}
                       {listing &&
                         listing.status !== 'published' &&
                         (listing.status === 'sold' ? ' · Продано' : ' · Снято с публикации')}
@@ -118,7 +118,7 @@ function ConversationList({
             {cursor
               ? 'На этой странице переписок нет.'
               : kind === 'map'
-                ? 'У вас пока нет чатов с карты.'
+                ? 'У вас пока нет личных чатов.'
                 : 'У вас пока нет переписок по объявлениям.'}
           </p>
         ))}

@@ -30,7 +30,7 @@ export function ContactSellerPage() {
 export function ContactRiderPage({ bikerId }: { bikerId: string }) {
   const { user } = useAuth();
   return (
-    <AccountRequired message="Войдите, чтобы написать байкеру с карты.">
+    <AccountRequired message="Войдите, чтобы написать байкеру.">
       {user && <OpenConversation key={user.id + ':' + bikerId} targetId={bikerId} kind="map" />}
     </AccountRequired>
   );
@@ -152,7 +152,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 <header className="flex flex-wrap items-center gap-3 border-b border-sky-200/15 pb-4">
                   <RiderAvatar name={conversation.otherUser.nickname} />
                   <div className="min-w-0 flex-1">
-                    <p className="mb-1 text-xs font-medium text-sky-200">Личный чат · Карта</p>
+                    <p className="mb-1 text-xs font-medium text-sky-200">Личный чат</p>
                     <h2 className="text-xl font-semibold wrap-anywhere">
                       {conversation.otherUser.nickname}
                     </h2>
