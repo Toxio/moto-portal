@@ -30,10 +30,16 @@ const profileSchema = {
         'bikeIcon',
         'mapRegion',
         'bikeType',
+        'avatarUrl',
+        'useAvatarOnMap',
+        'loginEmail',
         'role',
         'provider',
       ],
       properties: {
+        avatarUrl: { type: 'string', nullable: true },
+        useAvatarOnMap: { type: 'boolean' },
+        loginEmail: { type: 'string', nullable: true },
         id: text,
         nickname: text,
         email: { type: 'string', nullable: true },
@@ -85,7 +91,15 @@ export function registerSessionRoutes(
     { schema: { operationId: 'getMe', response: { 200: profile } } },
     (req, reply) => currentUser(db, req, reply),
   );
-  app.patch<{ Body: { city?: string; bikeIcon?: string; mapRegion?: string; bikeType?: string } }>(
+  app.patch<{
+    Body: {
+      city?: string;
+      bikeIcon?: string;
+      mapRegion?: string;
+      bikeType?: string;
+      useAvatarOnMap?: boolean;
+    };
+  }>(
     '/api/v1/me',
     {
       schema: {
@@ -94,8 +108,9 @@ export function registerSessionRoutes(
           type: 'object',
           additionalProperties: false,
           minProperties: 1,
-          propertyNames: { enum: ['city', 'bikeIcon', 'mapRegion', 'bikeType'] },
+          propertyNames: { enum: ['city', 'bikeIcon', 'mapRegion', 'bikeType', 'useAvatarOnMap'] },
           properties: {
+            useAvatarOnMap: { type: 'boolean' },
             city: { type: 'string', maxLength: 120 },
             bikeIcon: icon,
             mapRegion: { type: 'string', enum: ['', ...mapRegions] },

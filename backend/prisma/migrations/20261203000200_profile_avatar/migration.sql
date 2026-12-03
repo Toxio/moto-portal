@@ -1,0 +1,6 @@
+ALTER TABLE users ADD COLUMN "useAvatarOnMap" BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE profile_avatars (
+  "userId" TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  revision UUID NOT NULL UNIQUE,
+  image BYTEA NOT NULL
+);

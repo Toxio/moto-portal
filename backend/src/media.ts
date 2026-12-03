@@ -1,3 +1,4 @@
+import { registerProfileAvatars } from './profile-avatars.js';
 import { registerEventPhotos, cleanupEventPhotos } from './event-photos.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
@@ -257,6 +258,7 @@ export async function registerMedia(
     );
   }
 
+  registerProfileAvatars(app, db, budget);
   registerEventPhotos(app, db, storage, budget);
 
   let sweep: Promise<void> | undefined;

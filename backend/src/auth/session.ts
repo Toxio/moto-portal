@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { isLoopback } from '../config.js';
 import { DraftError } from '../drafts/access.js';
 
+import { avatarUrl } from './profile.js';
 import type { Provider } from './oauth-providers.js';
 
 export type LoginProvider = Provider | 'dev' | 'password';
@@ -18,6 +19,9 @@ export function devLoginAvailable(request: FastifyRequest) {
 }
 
 const lifetime = 30 * 24 * 60 * 60;
+
+export const recentlyIssued = (expiresAt: Date) =>
+  expiresAt.getTime() - lifetime * 1000 >= Date.now() - 10 * 60_000;
 
 function digest(value: string) {
   return createHash('sha256').update(value).digest('hex');
@@ -47,10 +51,31 @@ function csrfToken(token: string) {
   return digest('csrf:' + token);
 }
 
-function meResponse(user: User, provider: string, csrf: string) {
+const profileRelations = {
+  avatar: { select: { revision: true } },
+  passwordCredential: { select: { email: true } },
+} as const;
+function meResponse(
+  user: Prisma.UserGetPayload<{ include: typeof profileRelations }>,
+  provider: string,
+  csrf: string,
+) {
   const { id, nickname, email, city, bikeIcon, mapRegion, bikeType, role } = user;
   return {
-    user: { id, nickname, email, city, bikeIcon, mapRegion, bikeType, role, provider },
+    user: {
+      id,
+      nickname,
+      email,
+      city,
+      bikeIcon,
+      mapRegion,
+      bikeType,
+      role,
+      provider,
+      useAvatarOnMap: user.useAvatarOnMap,
+      avatarUrl: user.avatar ? avatarUrl(user.avatar.revision) : null,
+      loginEmail: user.passwordCredential?.email ?? null,
+    },
     csrfToken: csrf,
   };
 }
@@ -114,7 +139,7 @@ export async function issueSession(
         provider,
         expiresAt: new Date(Date.now() + lifetime * 1000),
       },
-      include: { user: true },
+      include: { user: { include: profileRelations } },
     });
     return user;
   });
@@ -144,25 +169,43 @@ export async function currentUser(db: PrismaClient, request: FastifyRequest, rep
       Math.max(0, Math.ceil((session.expiresAt.getTime() - Date.now()) / 1000)),
     );
   }
-  return session
-    ? meResponse(session.user, session.provider, session.csrfToken)
+  if (!session) return { user: null, csrfToken: null };
+  const user = await db.user.findUnique({
+    where: { id: session.userId },
+    include: profileRelations,
+  });
+  return user
+    ? meResponse(user, session.provider, session.csrfToken)
     : { user: null, csrfToken: null };
 }
 
 export async function updateProfile(
   db: PrismaClient,
   request: FastifyRequest,
-  fields: Partial<Pick<User, 'city' | 'bikeIcon' | 'mapRegion' | 'bikeType'>>,
+  fields: Partial<Pick<User, 'city' | 'bikeIcon' | 'mapRegion' | 'bikeType' | 'useAvatarOnMap'>>,
 ) {
   const session = await requireSession(db, request);
-  const user = await db.user.update({
-    where: { id: session.userId },
-    data: {
-      city: fields.city?.trim(),
-      bikeIcon: fields.bikeIcon,
-      mapRegion: fields.mapRegion,
-      bikeType: fields.bikeType?.trim(),
-    },
+  const user = await db.$transaction(async (tx) => {
+    if (fields.useAvatarOnMap) {
+      // Removing an avatar also updates the user first. Serialize both choices on that row.
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${session.userId} FOR NO KEY UPDATE`;
+    }
+    if (
+      fields.useAvatarOnMap &&
+      !(await tx.profileAvatar.count({ where: { userId: session.userId } }))
+    )
+      throw new DraftError(400, 'MISSING_AVATAR', 'Сначала загрузите фото профиля.');
+    return tx.user.update({
+      include: profileRelations,
+      where: { id: session.userId },
+      data: {
+        useAvatarOnMap: fields.useAvatarOnMap,
+        city: fields.city?.trim(),
+        bikeIcon: fields.bikeIcon,
+        mapRegion: fields.mapRegion,
+        bikeType: fields.bikeType?.trim(),
+      },
+    });
   });
   return meResponse(user, session.provider, session.csrfToken);
 }

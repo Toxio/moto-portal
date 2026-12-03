@@ -22,6 +22,8 @@ model User {
   bikeIcon     String             @default("🏍️")
   role         UserRole           @default(user)
   createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  useAvatarOnMap Boolean @default(false)
+  avatar       ProfileAvatar?
   identities   ExternalIdentity[]
   passwordCredential PasswordCredential?
   sessions     Session[]
@@ -36,6 +38,15 @@ model User {
   chatMessages ChatMessage[]
 
   @@map("users")
+}
+
+model ProfileAvatar {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision String @unique @db.Uuid
+  image Bytes
+
+  @@map("profile_avatars")
 }
 
 model StaffAuditLog {

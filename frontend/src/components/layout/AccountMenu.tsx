@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { type Account } from '@/features/auth/AuthContext';
@@ -87,7 +88,7 @@ export function AccountMenu({ user }: { user: Account }) {
           aria-hidden="true"
           className="bg-secondary grid size-8 place-items-center rounded-full"
         >
-          {user.bikeIcon}
+          <ProfileAvatar icon={user.bikeIcon} photo={user.avatarUrl} />
         </span>
         <span className="hidden max-w-28 truncate text-sm xl:block">{user.nickname}</span>
         <svg

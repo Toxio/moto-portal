@@ -37,17 +37,39 @@
               "bikeIcon",
               "mapRegion",
               "bikeType",
+              "avatarUrl",
+              "useAvatarOnMap",
+              "loginEmail",
               "role",
               "provider"
             ],
             "properties": {
+              "avatarUrl": { "type": "string", "nullable": true },
+              "useAvatarOnMap": { "type": "boolean" },
+              "loginEmail": { "type": "string", "nullable": true },
               "id": { "type": "string" },
               "nickname": { "type": "string" },
               "email": { "type": "string", "nullable": true },
               "city": { "type": "string" },
               "bikeType": { "type": "string" },
               "mapRegion": { "type": "string" },
-              "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
+              "bikeIcon": {
+                "type": "string",
+                "enum": [
+                  "🏍️",
+                  "🏁",
+                  "🌍",
+                  "⚙️",
+                  "🏔️",
+                  "🕰️",
+                  "enduro",
+                  "sport",
+                  "motocross",
+                  "street",
+                  "chopper",
+                  "touring"
+                ]
+              },
               "role": { "type": "string", "enum": ["user", "admin"] },
               "provider": {
                 "type": "string",
@@ -825,7 +847,23 @@
                 "properties": {
                   "email": { "type": "string", "minLength": 1, "maxLength": 254 },
                   "password": { "type": "string", "minLength": 12, "maxLength": 128 },
-                  "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
+                  "bikeIcon": {
+                    "type": "string",
+                    "enum": [
+                      "🏍️",
+                      "🏁",
+                      "🌍",
+                      "⚙️",
+                      "🏔️",
+                      "🕰️",
+                      "enduro",
+                      "sport",
+                      "motocross",
+                      "street",
+                      "chopper",
+                      "touring"
+                    ]
+                  },
                   "nickname": { "type": "string", "minLength": 1, "maxLength": 80 }
                 }
               }
@@ -920,6 +958,62 @@
         }
       }
     },
+    "/api/v1/me/credentials": {
+      "patch": {
+        "operationId": "changeMyCredentials",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "propertyNames": { "enum": ["email", "newPassword", "currentPassword"] },
+                "anyOf": [{ "required": ["email"] }, { "required": ["newPassword"] }],
+                "properties": {
+                  "email": { "type": "string", "minLength": 1, "maxLength": 254 },
+                  "currentPassword": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "newPassword": { "type": "string", "minLength": 12, "maxLength": 128 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Default Response" },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/providers": {
       "get": {
         "operationId": "authProviders",
@@ -967,10 +1061,29 @@
                 "type": "object",
                 "additionalProperties": false,
                 "minProperties": 1,
-                "propertyNames": { "enum": ["city", "bikeIcon", "mapRegion", "bikeType"] },
+                "propertyNames": {
+                  "enum": ["city", "bikeIcon", "mapRegion", "bikeType", "useAvatarOnMap"]
+                },
                 "properties": {
+                  "useAvatarOnMap": { "type": "boolean" },
                   "city": { "type": "string", "maxLength": 120 },
-                  "bikeIcon": { "type": "string", "enum": ["🏍️", "🏁", "🌍", "⚙️", "🏔️", "🕰️"] },
+                  "bikeIcon": {
+                    "type": "string",
+                    "enum": [
+                      "🏍️",
+                      "🏁",
+                      "🌍",
+                      "⚙️",
+                      "🏔️",
+                      "🕰️",
+                      "enduro",
+                      "sport",
+                      "motocross",
+                      "street",
+                      "chopper",
+                      "touring"
+                    ]
+                  },
                   "mapRegion": {
                     "type": "string",
                     "enum": [
@@ -3595,6 +3708,7 @@
                           "id",
                           "nickname",
                           "bikeIcon",
+                          "avatarUrl",
                           "city",
                           "region",
                           "bikeType",
@@ -3607,6 +3721,7 @@
                           "id": { "type": "string" },
                           "nickname": { "type": "string" },
                           "bikeIcon": { "type": "string" },
+                          "avatarUrl": { "type": "string", "nullable": true },
                           "city": { "type": "string" },
                           "region": {
                             "type": "string",
@@ -4098,6 +4213,49 @@
             "schema": { "type": "string", "format": "uuid" },
             "in": "path",
             "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/avatar": {
+      "put": {
+        "operationId": "uploadProfileAvatar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+            "image/png": { "schema": { "type": "string", "format": "binary" } },
+            "image/webp": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": { "204": { "description": "Default Response" } }
+      },
+      "delete": {
+        "operationId": "removeProfileAvatar",
+        "responses": { "204": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/avatars/{revision}": {
+      "get": {
+        "operationId": "getProfileAvatar",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "revision",
             "required": true
           }
         ],

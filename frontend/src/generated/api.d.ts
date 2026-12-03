@@ -32,6 +32,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/credentials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['changeMyCredentials'];
+    trace?: never;
+  };
   '/api/v1/auth/providers': {
     parameters: {
       query?: never;
@@ -1101,6 +1117,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/avatar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['uploadProfileAvatar'];
+    post?: never;
+    delete: operations['removeProfileAvatar'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/avatars/{revision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getProfileAvatar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/event-photos/{id}': {
     parameters: {
       query?: never;
@@ -1166,6 +1214,9 @@ export interface components {
     /** SessionProfile */
     'def-1': {
       user: {
+        avatarUrl: string | null;
+        useAvatarOnMap: boolean;
+        loginEmail: string | null;
         id: string;
         nickname: string;
         email: string | null;
@@ -1173,7 +1224,19 @@ export interface components {
         bikeType: string;
         mapRegion: string;
         /** @enum {string} */
-        bikeIcon: '🏍️' | '🏁' | '🌍' | '⚙️' | '🏔️' | '🕰️';
+        bikeIcon:
+          | '🏍️'
+          | '🏁'
+          | '🌍'
+          | '⚙️'
+          | '🏔️'
+          | '🕰️'
+          | 'enduro'
+          | 'sport'
+          | 'motocross'
+          | 'street'
+          | 'chopper'
+          | 'touring';
         /** @enum {string} */
         role: 'user' | 'admin';
         /** @enum {string} */
@@ -1763,7 +1826,19 @@ export interface operations {
           email: string;
           password: string;
           /** @enum {string} */
-          bikeIcon?: '🏍️' | '🏁' | '🌍' | '⚙️' | '🏔️' | '🕰️';
+          bikeIcon?:
+            | '🏍️'
+            | '🏁'
+            | '🌍'
+            | '⚙️'
+            | '🏔️'
+            | '🕰️'
+            | 'enduro'
+            | 'sport'
+            | 'motocross'
+            | 'street'
+            | 'chopper'
+            | 'touring';
           nickname: string;
         };
       };
@@ -1879,6 +1954,80 @@ export interface operations {
       };
     };
   };
+  changeMyCredentials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json':
+          | {
+              email?: string;
+              currentPassword?: string;
+              newPassword?: string;
+            }
+          | unknown
+          | unknown;
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Default Response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
   authProviders: {
     parameters: {
       query?: never;
@@ -1932,9 +2081,22 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
+          useAvatarOnMap?: boolean;
           city?: string;
           /** @enum {string} */
-          bikeIcon?: '🏍️' | '🏁' | '🌍' | '⚙️' | '🏔️' | '🕰️';
+          bikeIcon?:
+            | '🏍️'
+            | '🏁'
+            | '🌍'
+            | '⚙️'
+            | '🏔️'
+            | '🕰️'
+            | 'enduro'
+            | 'sport'
+            | 'motocross'
+            | 'street'
+            | 'chopper'
+            | 'touring';
           /** @enum {string} */
           mapRegion?:
             '' | 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
@@ -3834,6 +3996,7 @@ export interface operations {
               id: string;
               nickname: string;
               bikeIcon: string;
+              avatarUrl: string | null;
               city: string;
               /** @enum {string} */
               region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
@@ -4375,6 +4538,79 @@ export interface operations {
       header?: never;
       path: {
         id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/webp': string;
+        };
+      };
+      /** @description Default Response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  uploadProfileAvatar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'image/jpeg': string;
+        'image/png': string;
+        'image/webp': string;
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  removeProfileAvatar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getProfileAvatar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        revision: string;
       };
       cookie?: never;
     };

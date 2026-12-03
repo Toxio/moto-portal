@@ -1,20 +1,28 @@
 import L from 'leaflet';
+import { bikeIconImage } from '@/features/auth/bikeIcons';
 
 const icons = new Map<string, L.DivIcon>();
-export function bikerMapIcon(symbol: string) {
+export function bikerMapIcon(symbol: string, avatarUrl?: string | null) {
   const cached = icons.get(symbol);
-  if (cached) return cached;
+  if (!avatarUrl && cached) return cached;
   const badge = document.createElement('span');
   badge.className =
     'grid size-9 place-items-center rounded-full border-2 border-white bg-zinc-900 text-white text-xl shadow-lg';
-  badge.textContent = symbol;
+  const src = avatarUrl || bikeIconImage(symbol);
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    img.className = avatarUrl ? 'size-full rounded-full object-cover' : 'size-full object-contain';
+    badge.append(img);
+  } else badge.textContent = symbol;
   const icon = L.divIcon({
     html: badge.outerHTML,
     className: '',
     iconSize: [36, 36],
     iconAnchor: [18, 18],
   });
-  icons.set(symbol, icon);
+  if (!avatarUrl) icons.set(symbol, icon);
   return icon;
 }
 export function getRegionCenter(region: string): [number, number] {

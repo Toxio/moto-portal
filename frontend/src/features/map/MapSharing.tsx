@@ -172,7 +172,7 @@ function SharingForm({
         24 часа исчезнет совсем.
       </p>
       <p className="text-sm text-zinc-400">
-        Регион и тип мотоцикла взяты из{' '}
+        Регион и модель мотоцикла взяты из{' '}
         <Link className="text-accent underline" to="/profile/settings">
           настроек профиля
         </Link>
@@ -189,11 +189,11 @@ function SharingForm({
           />
         </div>
         <label className="text-sm">
-          Тип мотоцикла
+          Модель мотоцикла
           <Input
             value={bike}
             maxLength={80}
-            placeholder="Например, эндуро"
+            placeholder="Например, Honda Africa Twin"
             onChange={(e) => setBike(e.target.value)}
           />
         </label>

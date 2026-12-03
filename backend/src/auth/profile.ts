@@ -1,4 +1,17 @@
-export const bikeIcons = ['🏍️', '🏁', '🌍', '⚙️', '🏔️', '🕰️'] as const;
+export const bikeIcons = [
+  '🏍️',
+  '🏁',
+  '🌍',
+  '⚙️',
+  '🏔️',
+  '🕰️',
+  'enduro',
+  'sport',
+  'motocross',
+  'street',
+  'chopper',
+  'touring',
+] as const;
 
 export const mapRegions = [
   'Киев и область',
@@ -6,3 +19,5 @@ export const mapRegions = [
   'Одесса и область',
   'Другой регион',
 ];
+
+export const avatarUrl = (revision: string) => '/api/v1/avatars/' + revision;

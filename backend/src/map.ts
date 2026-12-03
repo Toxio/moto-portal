@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient, MapPresence } from '@prisma/client';
-import { mapRegions } from './auth/profile.js';
+import { avatarUrl, mapRegions } from './auth/profile.js';
 import { requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
 
@@ -26,6 +26,7 @@ const marker = {
   id: text,
   nickname: text,
   bikeIcon: text,
+  avatarUrl: { type: 'string', nullable: true },
   city: text,
   ...details,
   lat: latitude,
@@ -106,7 +107,17 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
           lat: { gte: south, lte: north },
           lng: { gte: west, lte: east },
         },
-        include: { user: { select: { nickname: true, bikeIcon: true, city: true } } },
+        include: {
+          user: {
+            select: {
+              nickname: true,
+              bikeIcon: true,
+              city: true,
+              useAvatarOnMap: true,
+              avatar: { select: { revision: true } },
+            },
+          },
+        },
         orderBy: [{ seenAt: 'desc' }, { userId: 'asc' }],
         take: 301,
       });
@@ -114,7 +125,11 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       return {
         items: rows.slice(0, 300).map((r) => ({
           id: r.userId,
-          ...r.user,
+          nickname: r.user.nickname,
+          bikeIcon: r.user.bikeIcon,
+          city: r.user.city,
+          avatarUrl:
+            r.user.useAvatarOnMap && r.user.avatar ? avatarUrl(r.user.avatar.revision) : null,
           region: r.region,
           bikeType: r.bikeType,
           lat: r.lat,

@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
@@ -11,11 +12,16 @@ import { Inbox } from '@/features/messaging/Inbox';
 
 import { BikeIconPicker } from '@/features/auth/BikeIconPicker';
 
+import { AvatarSettings } from '@/features/auth/AvatarSettings';
+import { CredentialSettings } from '@/features/auth/CredentialSettings';
+
 export function ProfileSettings() {
   const user = useOutletContext<Account>();
   const { updateProfile } = useAuth();
   const [city, setCity] = useState(user.city);
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
+  const [avatarSelected, setAvatarSelected] = useState(user.useAvatarOnMap);
+  const useAvatarOnMap = !!user.avatarUrl && avatarSelected;
   const [mapRegion, setMapRegion] = useState(user.mapRegion ?? '');
   const [bikeType, setBikeType] = useState(user.bikeType ?? '');
   const [busy, setBusy] = useState(false);
@@ -25,7 +31,13 @@ export function ProfileSettings() {
     setBusy(true);
     setFeedback('');
     try {
-      await updateProfile({ city: city.trim(), bikeIcon, mapRegion, bikeType: bikeType.trim() });
+      await updateProfile({
+        city: city.trim(),
+        bikeIcon,
+        useAvatarOnMap,
+        mapRegion,
+        bikeType: bikeType.trim(),
+      });
       setBikeType(bikeType.trim());
       setCity(city.trim());
       setFeedback('Профиль сохранён.');
@@ -36,87 +48,99 @@ export function ProfileSettings() {
     }
   }
   return (
-    <section className="glass-panel rounded-xl p-5 sm:p-6">
-      <div className="mb-5 wrap-anywhere">
-        <h2 className="text-xl font-semibold">Настройки профиля</h2>
-        <p className="mt-3 font-medium">{user.nickname}</p>
-        {user.email && <p className="text-muted text-sm">{user.email}</p>}
-        <p className="text-muted text-sm">
-          ID профиля <code className="select-all">{user.id}</code>
-        </p>
-      </div>
-      <form onSubmit={save} className="space-y-4">
-        <fieldset disabled={busy} className="space-y-4">
-          <label className="grid gap-1 text-sm">
-            Город
-            <Input
-              maxLength={120}
-              value={city}
-              autoComplete="address-level2"
-              onChange={(e) => {
-                setCity(e.target.value);
-                setFeedback('');
-              }}
-            />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid content-start gap-1">
-              <p className="text-sm">Регион карты по умолчанию</p>
-              <Select
-                aria-label="Регион карты по умолчанию"
-                value={mapRegion}
-                options={[
-                  {
-                    value: '',
-                    label: 'По городу профиля · ' + profileMapRegion({ city, mapRegion: '' }),
-                  },
-                  ...sharingRegions,
-                ]}
-                onChange={(value) => {
-                  setMapRegion(value);
-                  setFeedback('');
-                }}
-              />
-            </div>
-            <label className="grid content-start gap-1 text-sm">
-              Тип мотоцикла на карте
+    <>
+      <section className="glass-panel rounded-xl p-5 sm:p-6">
+        <div className="mb-5 wrap-anywhere">
+          <h2 className="text-xl font-semibold">Настройки профиля</h2>
+          <p className="mt-3 font-medium">{user.nickname}</p>
+          {user.email && <p className="text-muted text-sm">{user.email}</p>}
+          <p className="text-muted text-sm">
+            ID профиля <code className="select-all">{user.id}</code>
+          </p>
+        </div>
+        <AvatarSettings user={user} onRemove={() => setAvatarSelected(false)} />
+        <form onSubmit={save} className="mt-4 space-y-4">
+          <fieldset disabled={busy} className="space-y-4">
+            <label className="grid gap-1 text-sm">
+              Город
               <Input
-                value={bikeType}
-                maxLength={80}
-                placeholder="Например, эндуро"
+                maxLength={120}
+                value={city}
+                autoComplete="address-level2"
                 onChange={(e) => {
-                  setBikeType(e.target.value);
+                  setCity(e.target.value);
                   setFeedback('');
                 }}
               />
             </label>
-          </div>
-          <BikeIconPicker
-            bikeIcon={bikeIcon}
-            onChange={(icon) => {
-              setBikeIcon(icon);
-              setFeedback('');
-            }}
-          />
-          <Button
-            type="submit"
-            disabled={
-              user.city === city.trim() &&
-              user.bikeIcon === bikeIcon &&
-              (user.mapRegion ?? '') === mapRegion &&
-              (user.bikeType ?? '') === bikeType.trim()
-            }
-          >
-            Сохранить профиль
-          </Button>
-        </fieldset>
-        {feedback && (
-          <p role="status" className="text-sm">
-            {feedback}
-          </p>
-        )}
-      </form>
-    </section>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid content-start gap-1">
+                <p className="text-sm">Регион карты по умолчанию</p>
+                <Select
+                  aria-label="Регион карты по умолчанию"
+                  value={mapRegion}
+                  options={[
+                    {
+                      value: '',
+                      label: 'По городу профиля · ' + profileMapRegion({ city, mapRegion: '' }),
+                    },
+                    ...sharingRegions,
+                  ]}
+                  onChange={(value) => {
+                    setMapRegion(value);
+                    setFeedback('');
+                  }}
+                />
+              </div>
+              <label className="grid content-start gap-1 text-sm">
+                Модель мотоцикла
+                <Input
+                  value={bikeType}
+                  maxLength={80}
+                  placeholder="Например, Honda Africa Twin"
+                  onChange={(e) => {
+                    setBikeType(e.target.value);
+                    setFeedback('');
+                  }}
+                />
+              </label>
+            </div>
+            <BikeIconPicker
+              avatarUrl={user.avatarUrl}
+              useAvatar={useAvatarOnMap}
+              onAvatar={() => {
+                setAvatarSelected(true);
+                setFeedback('');
+              }}
+              bikeIcon={bikeIcon}
+              onChange={(icon) => {
+                setAvatarSelected(false);
+                setBikeIcon(icon);
+                setFeedback('');
+              }}
+            />
+            <Button
+              type="submit"
+              disabled={
+                user.city === city.trim() &&
+                user.bikeIcon === bikeIcon &&
+                user.useAvatarOnMap === useAvatarOnMap &&
+                (user.mapRegion ?? '') === mapRegion &&
+                (user.bikeType ?? '') === bikeType.trim()
+              }
+            >
+              Сохранить профиль
+            </Button>
+          </fieldset>
+          {feedback && (
+            <p role="status" className="text-sm">
+              {feedback}
+            </p>
+          )}
+        </form>
+      </section>
+      <CredentialSettings user={user} />
+    </>
   );
 }
 
@@ -182,7 +206,7 @@ export function ProfilePage() {
                     aria-hidden="true"
                     className="grid size-11 shrink-0 place-items-center rounded-full bg-white/5 text-xl"
                   >
-                    {user.bikeIcon}
+                    <ProfileAvatar icon={user.bikeIcon} photo={user.avatarUrl} />
                   </span>
                   <div className="min-w-0">
                     <p className="font-semibold wrap-anywhere">{user.nickname}</p>

@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import type { Marker as LeafletMarker } from 'leaflet';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { ResponseBody } from '@/lib/api';
+import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { bikerMapIcon } from './mapUtils';
 import 'leaflet/dist/leaflet.css';
 
@@ -69,12 +70,15 @@ export function RiderMarker({
     }
   }, [focused, map, lat, lng]);
   const first = riders[0];
+  const symbol = riders.length === 1 ? first.bikeIcon : String(riders.length);
+  const photo = riders.length === 1 ? first.avatarUrl : null;
+  const icon = useMemo(() => bikerMapIcon(symbol, photo), [symbol, photo]);
   const title = riders.length === 1 ? first.nickname : 'Байкеров рядом: ' + riders.length;
   return (
     <Marker
       ref={markerRef}
       position={[first.lat, first.lng]}
-      icon={bikerMapIcon(riders.length === 1 ? first.bikeIcon : String(riders.length))}
+      icon={icon}
       zIndexOffset={focused ? 1000 : 0}
       title={title}
       alt={title}
@@ -85,7 +89,15 @@ export function RiderMarker({
             key={b.id}
             className="grid min-w-36 gap-1.5 border-b border-zinc-200 py-2 last:border-0"
           >
-            <strong className="text-base">{b.nickname}</strong>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-900 text-lg"
+              >
+                <ProfileAvatar icon={b.bikeIcon} photo={b.avatarUrl} />
+              </span>
+              <strong className="text-base wrap-anywhere">{b.nickname}</strong>
+            </div>
             <span>{b.isOnline ? 'Онлайн' : 'Был на карте за сутки'}</span>
             {b.bikeType && <span>{b.bikeType}</span>}
             {b.city && <span>{b.city}</span>}

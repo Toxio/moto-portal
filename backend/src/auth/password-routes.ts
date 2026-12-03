@@ -4,6 +4,8 @@ import type { PrismaClient } from '@prisma/client';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { DraftError } from '../drafts/access.js';
 import {
+  changeCredentials,
+  type CredentialChange,
   createPasswordUser,
   loginEmail,
   passwordLimits,
@@ -11,7 +13,7 @@ import {
   type PasswordAccountInput,
 } from './password.js';
 import { bikeIcons } from './profile.js';
-import { issueSession } from './session.js';
+import { issueSession, requireSession, recentlyIssued } from './session.js';
 
 function clientAddress(request: FastifyRequest) {
   const forwarded = request.headers['x-vercel-forwarded-for'];
@@ -100,8 +102,57 @@ export function registerPasswordRoutes(app: FastifyInstance, db: PrismaClient) {
       await db.passwordRateLimit.deleteMany({ where: { expiresAt: { lte: new Date() } } });
       await countAttempt(db, 'login-ip', clientAddress(request), 60);
       await countAttempt(db, 'login-email', email, 12);
-      const userId = await verifyPassword(db, email, request.body.password);
-      return issueSession(db, request, reply, userId, 'password');
+      return issueSession(
+        db,
+        request,
+        reply,
+        async (tx) => ({ id: await verifyPassword(tx, email, request.body.password) }),
+        'password',
+      );
+    },
+  );
+
+  app.patch<{ Body: CredentialChange }>(
+    '/api/v1/me/credentials',
+    {
+      bodyLimit: 4096,
+      schema: {
+        operationId: 'changeMyCredentials',
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          propertyNames: { enum: ['email', 'newPassword', 'currentPassword'] },
+          anyOf: [{ required: ['email'] }, { required: ['newPassword'] }],
+          properties: {
+            email: credentials.email,
+            currentPassword: credentials.password,
+            newPassword: { type: 'string', ...passwordLimits },
+          },
+        },
+        response: {
+          204: { type: 'null' },
+          400: error,
+          401: error,
+          403: error,
+          409: error,
+          429: error,
+        },
+      },
+    },
+    async (req, reply) => {
+      const session = await requireSession(db, req);
+      await db.passwordRateLimit.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+      await countAttempt(db, 'change-credentials', session.userId, 12);
+      await db.$transaction((tx) =>
+        changeCredentials(
+          tx,
+          session.userId,
+          session.id,
+          req.body,
+          session.provider !== 'password' && recentlyIssued(session.expiresAt),
+        ),
+      );
+      return reply.code(204).send();
     },
   );
 }
