@@ -72,7 +72,7 @@ function MapMessagePermission() {
   }
   return (
     <div>
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-3">
+      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-3 sm:w-fit">
         <span className="text-sm font-medium">{t('Разрешить сообщения с карты')}</span>
         <input
           type="checkbox"
