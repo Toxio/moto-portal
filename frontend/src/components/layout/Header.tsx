@@ -17,7 +17,7 @@ function DisabledNavItems() {
       role="link"
       aria-disabled="true"
       title={t('Раздел в разработке')}
-      className="cursor-not-allowed rounded-lg px-3 py-2 text-sm text-white/40"
+      className="cursor-not-allowed rounded-lg px-3 py-2 text-sm text-white/40 md:px-1 md:max-lg:text-[13px] lg:px-2 xl:px-3"
     >
       {label}
     </span>
@@ -41,16 +41,14 @@ export function Header() {
 
   return (
     <header className="bg-primary/90 sticky top-0 z-40 border-b border-white/10 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center gap-1 px-2 py-3 sm:gap-3 sm:px-4">
+      <div className="mx-auto flex max-w-7xl items-center gap-1 px-2 py-3 sm:gap-2 sm:px-4 md:gap-1 md:px-2 lg:gap-3 lg:px-4">
         <Link to="/" className="shrink-0 text-xl font-bold text-white">
           La <span className="text-accent">Moto</span>
         </Link>
 
-        <form
-          onSubmit={handleSearch}
-          className="hidden min-w-0 flex-1 md:block md:max-w-sm lg:max-w-md"
-        >
+        <form onSubmit={handleSearch} className="hidden max-w-md min-w-0 flex-1 md:block">
           <Input
+            className="md:max-lg:px-2"
             placeholder={t('Поиск...')}
             type="search"
             aria-label={t('Поиск по порталу')}
@@ -60,7 +58,7 @@ export function Header() {
           />
         </form>
 
-        <nav className="hidden items-center gap-1 xl:flex">
+        <nav className="hidden shrink-0 items-center whitespace-nowrap md:flex lg:gap-1">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -68,7 +66,7 @@ export function Header() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'rounded-lg px-3 py-2 text-sm transition',
+                  'rounded-lg px-1 py-2 text-sm transition md:max-lg:text-[13px] lg:px-2 xl:px-3',
                   isActive ? 'bg-accent/20 text-accent' : 'text-muted hover:text-white',
                 )
               }
@@ -97,7 +95,7 @@ export function Header() {
           <button
             aria-label={mobileOpen ? t('Закрыть меню') : t('Открыть меню')}
             aria-expanded={mobileOpen}
-            className="text-muted rounded-lg p-2 hover:bg-white/5 xl:hidden"
+            className="text-muted rounded-lg p-2 hover:bg-white/5 md:hidden"
             onClick={() => setMobileOpen(!mobileOpen)}
           >
             {mobileOpen ? '✕' : '☰'}
@@ -106,7 +104,7 @@ export function Header() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-white/10 px-4 py-4 xl:hidden">
+        <div className="border-t border-white/10 px-4 py-4 md:hidden">
           <form onSubmit={handleSearch} className="mb-4">
             <Input
               placeholder={t('Поиск...')}
