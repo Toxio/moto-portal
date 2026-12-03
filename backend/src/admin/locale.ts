@@ -6,6 +6,28 @@ export const adminLocale: Locale = {
   translations: {
     ru: {
       resources: {
+        MapPlace: {
+          actions: {
+            list: 'Места на карте',
+            new: 'Добавить место',
+            edit: 'Редактировать место',
+            show: 'Карточка места',
+            delete: 'Удалить место',
+          },
+          properties: {
+            kind: 'Тип места',
+            title: 'Название',
+            region: 'Регион',
+            address: 'Адрес',
+            lat: 'Широта',
+            lng: 'Долгота',
+            paymentConfirmed: 'Оплата подтверждена',
+            contactEmail: 'Email для согласования (приватный)',
+            state: 'Статус размещения',
+            reason: 'Причина отклонения',
+            authorId: 'ID заявителя',
+          },
+        },
         PortalEvent: {
           actions: {
             list: 'Заявки на события',
@@ -97,6 +119,7 @@ export const adminLocale: Locale = {
         },
       },
       labels: {
+        MapPlace: 'Места на карте',
         PortalEvent: 'События',
         Journal: 'Журнал',
         JournalModel: 'Модели журнала',

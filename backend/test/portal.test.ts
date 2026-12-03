@@ -11,6 +11,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
   () => {
     let db: ReturnType<typeof connectDatabase>, app: Awaited<ReturnType<typeof buildApp>>;
     const users: string[] = [],
+      places: string[] = [],
       models: string[] = [],
       videos: string[] = [];
     const title = 'Пробег ' + randomUUID();
@@ -57,6 +58,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
     afterAll(async () => {
       if (db)
         await db.prisma.$transaction([
+          db.prisma.mapPlace.deleteMany({
+            where: { OR: [{ id: { in: places } }, { authorId: { in: users } }] },
+          }),
           db.prisma.eventPhoto.deleteMany({ where: { ownerId: { in: users } } }),
           db.prisma.portalEvent.deleteMany({ where: { authorId: { in: users } } }),
           db.prisma.journalModel.deleteMany({ where: { id: { in: models } } }),
@@ -75,6 +79,101 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         payload,
       });
     }
+    it('moderates map applications, keeps contacts private and supports direct admin placement', async () => {
+      const own = '/api/v1/me/map-places';
+      const nearby = '/api/v1/map/places?west=30&east=31&south=50&north=51';
+      const fields = {
+        title: 'Map ' + randomUUID(),
+        address: 'Kyiv, 10',
+        region: 'Киев и область',
+        kind: 'shop',
+        lat: 50.45,
+        lng: 30.52,
+        description: 'Moto parts',
+        contactEmail: 'staff@example.test',
+      };
+      const payload = { ...fields, requestKey: randomUUID() };
+      expect((await app.inject({ method: 'POST', url: own, payload })).statusCode).toBe(401);
+      const send = () => app.inject({ method: 'POST', url: own, payload, headers: author.headers });
+      const result = await send();
+      expect(result.statusCode, result.body).toBe(201);
+      const { id } = result.json();
+      expect((await send()).json().id).toBe(id);
+      const visible = async (url = nearby) =>
+        (await app.inject(url)).json().items as { id: string }[];
+      expect(await visible()).not.toContainEqual(expect.objectContaining({ id }));
+      const mine = async () =>
+        (await app.inject({ url: own, headers: author.headers })).json().items;
+      expect(await mine()).toContainEqual({
+        id,
+        title: fields.title,
+        state: 'pending',
+        reason: '',
+      });
+      const route = 'MapPlace/records/' + id + '/edit';
+      expect(
+        (
+          await app.inject({
+            url: '/admin/api/resources/' + route,
+            method: 'POST',
+            headers: author.headers,
+            payload: { ...fields, state: 'approved', paymentConfirmed: true },
+          })
+        ).statusCode,
+      ).toBe(403);
+      const unpaid = await manage(route, { ...fields, state: 'approved' });
+      expect(
+        unpaid.json().record?.errors?.paymentConfirmed ?? unpaid.json().message,
+        unpaid.body,
+      ).toBeTruthy();
+      const approved = await manage(route, {
+        ...fields,
+        state: 'approved',
+        paymentConfirmed: 'true',
+      });
+      expect(approved.json().record?.errors, approved.body).toEqual({});
+      const pin = (await visible(nearby + '&kind=shop')).find((p) => p.id === id);
+      expect(pin).toMatchObject({ title: fields.title, lat: 50.45, paymentConfirmed: true });
+      expect(pin).not.toHaveProperty('contactEmail');
+      expect(await visible(nearby + '&kind=workshop')).not.toContainEqual(
+        expect.objectContaining({ id }),
+      );
+      expect(await visible(nearby.replace('south=50', 'south=50.9'))).not.toContainEqual(
+        expect.objectContaining({ id }),
+      );
+      const rejected = await manage(route, {
+        ...fields,
+        state: 'rejected',
+        reason: 'Уточните адрес',
+      });
+      expect(rejected.json().record?.errors, rejected.body).toEqual({});
+      expect(await visible()).not.toContainEqual(expect.objectContaining({ id }));
+      expect(await mine()).toContainEqual({
+        id,
+        title: fields.title,
+        state: 'rejected',
+        reason: 'Уточните адрес',
+      });
+      for (const kind of ['workshop', 'meetup', 'shop']) {
+        const created = await manage('MapPlace/actions/new', {
+          ...fields,
+          kind,
+          lat: '50.45218',
+          contactEmail: '',
+          state: 'approved',
+          paymentConfirmed: kind === 'shop',
+        });
+        expect(created.json().record?.errors, created.body).toEqual({});
+        const direct = created.json().record.id;
+        places.push(direct);
+        expect(await visible()).toContainEqual(
+          expect.objectContaining({ id: direct, kind, lat: 50.45218 }),
+        );
+        const removed = await manage('MapPlace/records/' + direct + '/delete', {});
+        expect(removed.statusCode).toBe(200);
+        expect(await visible()).not.toContainEqual(expect.objectContaining({ id: direct }));
+      }
+    });
     it('keeps pending events private and publishes once, including across the end boundary', async () => {
       const url = '/api/v1/event-submissions',
         payload = {

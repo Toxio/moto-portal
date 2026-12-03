@@ -3973,6 +3973,242 @@
         }
       }
     },
+    "/api/v1/map/places": {
+      "get": {
+        "operationId": "listMapPlaces",
+        "parameters": [
+          {
+            "schema": { "type": "number", "minimum": -180, "maximum": 180 },
+            "in": "query",
+            "name": "west",
+            "required": true
+          },
+          {
+            "schema": { "type": "number", "minimum": -180, "maximum": 180 },
+            "in": "query",
+            "name": "east",
+            "required": true
+          },
+          {
+            "schema": { "type": "number", "minimum": -90, "maximum": 90 },
+            "in": "query",
+            "name": "south",
+            "required": true
+          },
+          {
+            "schema": { "type": "number", "minimum": -90, "maximum": 90 },
+            "in": "query",
+            "name": "north",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["Киев и область", "Львов и область", "Одесса и область", "Другой регион"]
+            },
+            "in": "query",
+            "name": "region",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["workshop", "shop", "meetup"] },
+            "in": "query",
+            "name": "kind",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "hasMore"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "kind": { "type": "string", "enum": ["workshop", "shop", "meetup"] },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120,
+                            "pattern": "\\S"
+                          },
+                          "address": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 240,
+                            "pattern": "\\S"
+                          },
+                          "description": { "type": "string", "maxLength": 1200 },
+                          "region": {
+                            "type": "string",
+                            "enum": [
+                              "Киев и область",
+                              "Львов и область",
+                              "Одесса и область",
+                              "Другой регион"
+                            ]
+                          },
+                          "lat": { "type": "number", "minimum": -85, "maximum": 85 },
+                          "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                          "paymentConfirmed": { "type": "boolean" }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "title",
+                          "address",
+                          "description",
+                          "region",
+                          "lat",
+                          "lng",
+                          "paymentConfirmed"
+                        ]
+                      }
+                    },
+                    "hasMore": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/map-places": {
+      "get": {
+        "operationId": "myMapPlaces",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "title": { "type": "string" },
+                          "state": {
+                            "type": "string",
+                            "enum": ["pending", "approved", "rejected"]
+                          },
+                          "reason": { "type": "string" }
+                        },
+                        "required": ["id", "title", "state", "reason"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "submitMapPlace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "requestKey",
+                  "title",
+                  "kind",
+                  "address",
+                  "region",
+                  "lat",
+                  "lng",
+                  "contactEmail"
+                ],
+                "properties": {
+                  "kind": { "type": "string", "enum": ["workshop", "shop", "meetup"] },
+                  "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240,
+                    "pattern": "\\S"
+                  },
+                  "description": { "type": "string", "maxLength": 1200 },
+                  "region": {
+                    "type": "string",
+                    "enum": [
+                      "Киев и область",
+                      "Львов и область",
+                      "Одесса и область",
+                      "Другой регион"
+                    ]
+                  },
+                  "lat": { "type": "number", "minimum": -85, "maximum": 85 },
+                  "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "requestKey": { "type": "string", "format": "uuid" },
+                  "contactEmail": { "type": "string", "format": "email", "maxLength": 254 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": { "id": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/listing-drafts/{id}/media": {
       "post": {
         "operationId": "reserveDraftPhoto",

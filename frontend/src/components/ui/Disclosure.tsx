@@ -5,13 +5,18 @@ export function Disclosure({
   title,
   children,
   className,
+  onToggle,
 }: {
   title: string;
   children: ReactNode;
   className?: string;
+  onToggle?: (open: boolean) => void;
 }) {
   return (
-    <details className={cn('group/disclosure glass-panel rounded-xl', className)}>
+    <details
+      onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}
+      className={cn('group/disclosure glass-panel rounded-xl', className)}
+    >
       <summary className="focus-visible:outline-accent flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-4 py-3 font-semibold transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden">
         {title}
         <span

@@ -9,7 +9,24 @@ import {
   type ActionRequest,
 } from 'adminjs';
 
+import { placeKinds } from '../map-places.js';
+import { mapRegions } from '../auth/profile.js';
+import type { MapPlaceKind, SubmissionState } from '@prisma/client';
+
 const fields = {
+  MapPlace: [
+    'title',
+    'kind',
+    'region',
+    'address',
+    'lat',
+    'lng',
+    'description',
+    'contactEmail',
+    'paymentConfirmed',
+    'state',
+    'reason',
+  ],
   PortalEvent: ['state', 'reason'],
   JournalModel: [
     'brand',
@@ -57,7 +74,9 @@ export function portalResources(
           'state',
           'reason',
         ]
-      : fields[id];
+      : id === 'MapPlace'
+        ? [...fields.MapPlace, 'authorId', 'createdAt']
+        : fields[id];
     const access = (context: ActionContext) => context.currentAdmin?.role === 'admin';
     const readAction = (action: 'list' | 'show') => ({
       isAccessible: access,
@@ -81,13 +100,14 @@ export function portalResources(
       const recordId = ctx.record?.id();
       const input = request.payload ?? {};
       if (!ctx.record)
-        ctx.record = ctx.resource.build(
-          Object.fromEntries(
+        ctx.record = ctx.resource.build({
+          ...(id === 'MapPlace' && { state: 'approved' }),
+          ...Object.fromEntries(
             Object.entries(input).filter(([key]) =>
               (fields[id] as readonly string[]).includes(key),
             ),
           ),
-        );
+        });
       if (request.method !== 'post') return { record: ctx.record.toJSON(ctx.currentAdmin) };
       function invalid(key: string, msg: string): never {
         throw new ValidationError({ [key]: { message: msg } });
@@ -120,6 +140,41 @@ export function portalResources(
           });
           if (!changed.count) invalid('state', 'Заявка уже рассмотрена.');
           saved = await tx.portalEvent.findUniqueOrThrow({ where: { id: recordId } });
+        } else if (id === 'MapPlace') {
+          const kind = input.kind as MapPlaceKind;
+          if (!Object.hasOwn(placeKinds, kind)) invalid('kind', 'Выберите тип места.');
+          const region = str('region');
+          if (!mapRegions.includes(region)) invalid('region', 'Выберите регион.');
+          const state = (input.state || (recordId ? undefined : 'approved')) as SubmissionState;
+          if (!['approved', 'rejected', 'pending'].includes(state))
+            invalid('state', 'Выберите статус.');
+          const paymentConfirmed =
+            input.paymentConfirmed === true || input.paymentConfirmed === 'true';
+          if (kind === 'shop' && state === 'approved' && !paymentConfirmed)
+            invalid('paymentConfirmed', 'Подтвердите оплату перед публикацией магазина.');
+          const coordinate = (key: string, limit: number) => {
+            const value =
+              typeof input[key] === 'number' ? input[key] : Number(str(key).replace(',', '.'));
+            if (!Number.isFinite(value) || Math.abs(value) > limit)
+              invalid(key, 'Проверьте координаты.');
+            return value;
+          };
+          const data = {
+            kind,
+            title: str('title', 120),
+            region,
+            address: str('address', 240),
+            description: input.description ? str('description', 1200) : '',
+            contactEmail: input.contactEmail ? str('contactEmail', 254) : '',
+            lat: coordinate('lat', 85),
+            lng: coordinate('lng', 180),
+            state,
+            paymentConfirmed,
+            reason: state === 'rejected' ? str('reason', 1000) : '',
+          };
+          saved = recordId
+            ? await tx.mapPlace.update({ where: { id: recordId }, data })
+            : await tx.mapPlace.create({ data });
         } else if (id === 'JournalVideo') {
           const youtubeId = str('youtubeId');
           if (!/^[\w-]{11}$/.test(youtubeId))
@@ -187,22 +242,49 @@ export function portalResources(
       }),
       options: {
         id,
-        navigation: event ? null : { name: 'Journal', icon: 'BookOpen' },
+        navigation: event || id === 'MapPlace' ? null : { name: 'Journal', icon: 'BookOpen' },
         titleProperty: id === 'JournalModel' ? 'model' : 'title',
-        listProperties: event
-          ? ['title', 'city', 'date', 'state']
-          : id === 'JournalModel'
-            ? ['brand', 'model', 'year']
-            : ['title', 'channel'],
+        listProperties:
+          id === 'MapPlace'
+            ? ['title', 'kind', 'region', 'state', 'paymentConfirmed', 'createdAt']
+            : event
+              ? ['title', 'city', 'date', 'state']
+              : id === 'JournalModel'
+                ? ['brand', 'model', 'year']
+                : ['title', 'channel'],
         showProperties: [...columns],
         editProperties: [...fields[id]],
-        filterProperties: event
-          ? ['state', 'city']
-          : id === 'JournalModel'
-            ? ['brand', 'type']
-            : ['channel'],
+        filterProperties:
+          id === 'MapPlace'
+            ? ['state', 'kind', 'region', 'paymentConfirmed']
+            : event
+              ? ['state', 'city']
+              : id === 'JournalModel'
+                ? ['brand', 'type']
+                : ['channel'],
+        ...(id === 'MapPlace' && { sort: { sortBy: 'createdAt', direction: 'desc' as const } }),
         properties: {
-          ...(!event && bilingualDescriptions),
+          ...(id === 'MapPlace' && {
+            kind: {
+              availableValues: Object.entries(placeKinds).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            },
+            region: { availableValues: mapRegions.map((value) => ({ value, label: value })) },
+            lat: { type: 'float', props: { step: 'any', min: -85, max: 85 } },
+            lng: { type: 'float', props: { step: 'any', min: -180, max: 180 } },
+            description: { type: 'textarea', isRequired: false },
+            contactEmail: { isRequired: false, props: { type: 'email' } },
+            paymentConfirmed: { isRequired: false },
+            reason: {
+              type: 'textarea',
+              isRequired: false,
+              components: { edit: rejectionReason },
+              props: { required: true, maxLength: 1000 },
+            },
+          }),
+          ...(id.startsWith('Journal') && bilingualDescriptions),
           ...(event && {
             reason: {
               type: 'textarea',
@@ -244,7 +326,8 @@ export function portalResources(
                 throw new ValidationError({}, { message: 'Недопустимый запрос' });
               const recordId = ctx.record.id();
               await db.$transaction(async (tx) => {
-                if (id === 'JournalVideo')
+                if (id === 'MapPlace') await tx.mapPlace.delete({ where: { id: recordId } });
+                else if (id === 'JournalVideo')
                   await tx.journalVideo.delete({ where: { id: recordId } });
                 else if (id === 'JournalModel')
                   await tx.journalModel.delete({ where: { id: recordId } });

@@ -1,3 +1,7 @@
+import { PlaceSubmission } from './PlaceSubmission';
+import { PlaceMarker } from './MapPlaces';
+import { placeOptions } from './placeCategories';
+import { useApiGet } from '@/hooks/useApiGet';
 import { t } from '@/lib/language';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMap } from 'react-leaflet';
@@ -63,6 +67,16 @@ export function BikersMap({
   query.set('mode', onlineOnly ? 'online' : mode);
   if (view.region !== 'Все регионы') query.set('region', view.region);
   const { data, error, refresh } = useMapBikers(bounds ? query.toString() : '');
+  const placeQuery = new URLSearchParams(bounds);
+  if (view.region !== 'Все регионы') placeQuery.set('region', view.region);
+  const [category, setCategory] = useState('');
+  if (category) placeQuery.set('kind', category);
+  const places = useApiGet(
+    '/api/v1/map/places',
+    placeQuery.toString(),
+    undefined,
+    showControls && !!bounds,
+  );
   const groups = useMemo(() => {
     const points = new Map<string, NonNullable<typeof data>['items']>();
     for (const rider of data?.items ?? []) {
@@ -99,6 +113,7 @@ export function BikersMap({
               </Button>
             )}
           </Disclosure>
+          <PlaceSubmission />
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52">
               <p className="mb-1 text-sm text-zinc-300">{t('Регион карты')}</p>
@@ -107,6 +122,15 @@ export function BikersMap({
                 aria-label={t('Регион карты')}
                 value={view.region}
                 onChange={(region) => setView({ region })}
+              />
+            </div>
+            <div className="min-w-44">
+              <p className="mb-1 text-sm text-zinc-300">{t('Места на карте')}</p>
+              <Select
+                aria-label={t('Места на карте')}
+                value={category}
+                options={[{ value: '', label: t('Все места') }, ...placeOptions()]}
+                onChange={setCategory}
               />
             </div>
             <div
@@ -137,10 +161,21 @@ export function BikersMap({
         height={showControls ? 'min(58svh, ' + height + 'px)' : height}
       >
         <Viewport view={view} onBounds={setBounds} />
+        {places.data?.items.map((place) => (
+          <PlaceMarker key={place.id} place={place} />
+        ))}
         {groups.map(([key, riders]) => (
           <RiderMarker key={key} riders={riders} />
         ))}
       </MapFrame>
+      {places.error && (
+        <RequestError message={t('Не удалось загрузить места.')} retry={places.retry} />
+      )}
+      {places.data?.hasMore && (
+        <p className="text-sm text-zinc-400">
+          {t('Приблизьте карту, чтобы увидеть остальные места.')}
+        </p>
+      )}
       {error ? (
         <RequestError message={t('Не удалось обновить отметки.')} retry={refresh} />
       ) : (

@@ -1041,6 +1041,38 @@ export interface paths {
     patch: operations['refreshMapPresence'];
     trace?: never;
   };
+  '/api/v1/map/places': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listMapPlaces'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/me/map-places': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['myMapPlaces'];
+    put?: never;
+    post: operations['submitMapPlace'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listing-drafts/{id}/media': {
     parameters: {
       query?: never;
@@ -4247,6 +4279,161 @@ export interface operations {
       };
       /** @description Default Response */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  listMapPlaces: {
+    parameters: {
+      query: {
+        west: number;
+        east: number;
+        south: number;
+        north: number;
+        region?: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+        kind?: 'workshop' | 'shop' | 'meetup';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: {
+              id: string;
+              /** @enum {string} */
+              kind: 'workshop' | 'shop' | 'meetup';
+              title: string;
+              address: string;
+              description: string;
+              /** @enum {string} */
+              region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+              lat: number;
+              lng: number;
+              paymentConfirmed: boolean;
+            }[];
+            hasMore: boolean;
+          };
+        };
+      };
+      /** @description Default Response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  myMapPlaces: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: {
+              id: string;
+              title: string;
+              /** @enum {string} */
+              state: 'pending' | 'approved' | 'rejected';
+              reason: string;
+            }[];
+          };
+        };
+      };
+      /** @description Default Response */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  submitMapPlace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          kind: 'workshop' | 'shop' | 'meetup';
+          title: string;
+          address: string;
+          description?: string;
+          /** @enum {string} */
+          region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+          lat: number;
+          lng: number;
+          /** Format: uuid */
+          requestKey: string;
+          /** Format: email */
+          contactEmail: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            id: string;
+          };
+        };
+      };
+      /** @description Default Response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      403: {
         headers: {
           [name: string]: unknown;
         };

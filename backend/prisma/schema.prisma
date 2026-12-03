@@ -35,6 +35,7 @@ model User {
   eventPhotos EventPhoto[]
   submissions PortalEvent[]
   modelFavorites ModelFavorite[]
+  mapPlaces MapPlace[]
   mapPresence MapPresence?
   chatMessages ChatMessage[]
 
@@ -464,4 +465,33 @@ model MapPresence {
   @@index([seenAt])
   @@index([region, seenAt])
   @@map("map_presence")
+}
+
+enum MapPlaceKind {
+  workshop
+  shop
+  meetup
+}
+
+model MapPlace {
+  id String @id @default(cuid())
+  authorId String?
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  requestKey String? @db.Uuid
+  kind MapPlaceKind
+  title String
+  address String
+  description String @default("")
+  region String
+  lat Float
+  lng Float
+  contactEmail String @default("")
+  state SubmissionState @default(pending)
+  paymentConfirmed Boolean @default(false)
+  reason String @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([authorId, requestKey])
+  @@index([state, region, lat, lng])
+  @@index([authorId, createdAt])
 }
