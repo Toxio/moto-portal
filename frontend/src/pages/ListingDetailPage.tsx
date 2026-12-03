@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
 import { t } from '@/lib/language';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
@@ -18,6 +19,7 @@ function BrandName({ name }: { name: string }) {
   return data?.options?.find((option) => option.value === name)?.label ?? name;
 }
 export function ListingDetailPage() {
+  useLanguage();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigation = useNavigationType();

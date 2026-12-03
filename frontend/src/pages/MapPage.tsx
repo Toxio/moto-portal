@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { useSearchParams, Link, useLocation } from 'react-router-dom';
 import { ContactRiderPage } from './ConversationPage';
@@ -7,6 +8,7 @@ import { conversationUrl } from '@/features/messaging/api';
 import { BikersMap } from '@/features/map/BikersMap';
 
 export function MapPage() {
+  useLanguage();
   const [params] = useSearchParams();
   const location = useLocation();
   const riderId = params.get('rider');

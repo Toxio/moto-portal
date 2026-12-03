@@ -6,11 +6,14 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { AppRouter } from '@/app/router';
 import '@/styles/globals.css';
 
-import { locale, t } from '@/lib/language';
-document.documentElement.lang = locale;
-document
-  .querySelector('meta[name=description]')
-  ?.setAttribute('content', t('Мотобарахолка для байкеров Украины и Европы'));
+import { locale, subscribeLanguage, t } from '@/lib/language';
+const description = document.querySelector('meta[name=description]');
+function updateDocumentLanguage() {
+  document.documentElement.lang = locale;
+  description?.setAttribute('content', t('Мотобарахолка для байкеров Украины и Европы'));
+}
+updateDocumentLanguage();
+subscribeLanguage(updateDocumentLanguage);
 registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(

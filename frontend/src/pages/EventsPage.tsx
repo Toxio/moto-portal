@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError } from '@/lib/api';
@@ -10,6 +11,7 @@ import { EventAgendaItem, EventCard } from '@/features/events/EventCard';
 import { EventSubmission } from '@/features/events/EventSubmission';
 import { useEvents } from '@/hooks/useEvents';
 export function EventsPage() {
+  useLanguage();
   const [params, setParams] = useSearchParams(),
     period = params.get('period') === 'past' ? 'past' : 'upcoming';
   const [formOpen, setFormOpen] = useState(false);
@@ -112,6 +114,7 @@ export function EventsPage() {
 }
 
 export function EventDetailPage() {
+  useLanguage();
   const { id } = useParams(),
     { data, error, loading, retry } = useApiGet('/api/v1/events/{id}', '', id);
   return (

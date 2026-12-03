@@ -13,7 +13,15 @@ function readLanguage(): Language {
   }
 }
 
-export const locale = readLanguage();
+export let locale = readLanguage();
+const listeners = new Set<() => void>();
+export function subscribeLanguage(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+export const getLanguage = () => locale;
 
 export function setLanguage(next: Language) {
   if (next === locale) return;
@@ -24,8 +32,9 @@ export function setLanguage(next: Language) {
   } catch {
     url.searchParams.set('lang', next);
   }
-  if (url.href === location.href) location.reload();
-  else location.replace(url.href);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  locale = next;
+  listeners.forEach((listener) => listener());
 }
 
 const translations: Record<string, string> = ukrainian;

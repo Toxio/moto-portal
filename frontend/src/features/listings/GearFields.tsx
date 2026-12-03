@@ -17,7 +17,7 @@ import {
   sizeLabel,
 } from './gearOptions';
 const options = (labels: Record<string, string>) =>
-  Object.entries(labels).map(([value, label]) => ({ value, label }));
+  Object.entries(labels).map(([value, label]) => ({ value, label: t(label) }));
 
 function GearBrand({
   brand,
@@ -104,7 +104,7 @@ export function GearFields({
           onChange={(value) => setKind(kindFrom(value))}
           options={[
             { value: '', label: filter ? t('Все виды') : t('Выберите вид') },
-            ...kindValues.map((value) => ({ value, label: gearKinds[value].label })),
+            ...kindValues.map((value) => ({ value, label: t(gearKinds[value].label) })),
           ]}
         />
       </label>
@@ -142,10 +142,10 @@ export function GearFields({
       <div key={'details-' + kind} className="contents">
         {config && Object.keys(config.subtypes).length > 0 && (
           <label className="grid gap-1.5 text-sm">
-            {config.subtypeLabel}
+            {t(config.subtypeLabel)}
             <Select
               name="gearSubtype"
-              aria-label={config.subtypeLabel}
+              aria-label={t(config.subtypeLabel)}
               defaultValue={initial.gearSubtype ?? ''}
               options={[
                 { value: '', label: filter ? t('Любой') : t('Выберите вариант') },
@@ -214,13 +214,13 @@ export function GearFields({
 export function GearSummary({ fields }: { fields: DraftFields }) {
   const dictionaries = useApiGet('/api/v1/gear-dictionaries');
   const values = [
-    fields.gearKind && gearKinds[fields.gearKind].label,
+    fields.gearKind && t(gearKinds[fields.gearKind].label),
     fields.gearSubtype &&
       fields.gearKind &&
-      gearKinds[fields.gearKind].subtypes[fields.gearSubtype],
-    fields.gearGender && genderLabels[fields.gearGender],
+      t(gearKinds[fields.gearKind].subtypes[fields.gearSubtype] ?? ''),
+    fields.gearGender && t(genderLabels[fields.gearGender]),
     dictionaries.data?.brands.find((b) => b.value === fields.brand)?.name ?? fields.brand,
-    fields.gearSeason && seasonLabels[fields.gearSeason],
+    fields.gearSeason && t(seasonLabels[fields.gearSeason]),
     fields.gearMaterial &&
       (dictionaries.data?.materials.find((m) => m.id === fields.gearMaterial)?.name ??
         fields.gearMaterial),

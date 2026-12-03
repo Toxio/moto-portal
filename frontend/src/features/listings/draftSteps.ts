@@ -7,14 +7,15 @@ export type Step = Question | 'photos' | 'preview';
 
 export const TYPES = {
   motorcycle: 'Мотоцикл',
-  part: t('Запчасть'),
-  gear: t('Экипировка'),
+  part: 'Запчасть',
+  gear: 'Экипировка',
 } as const;
-const CONDITIONS = { used: t('Б/у'), new: t('Новое'), 'for-parts': t('На запчасти') } as const;
-export const conditionOptions = Object.entries(CONDITIONS).map(([value, label]) => ({
-  value,
-  label,
-}));
+const CONDITIONS = { used: 'Б/у', new: 'Новое', 'for-parts': 'На запчасти' } as const;
+export const getConditionOptions = () =>
+  Object.entries(CONDITIONS).map(([value, label]) => ({
+    value,
+    label: t(label),
+  }));
 
 export function draftQuestions(fields: DraftFields): Question[] {
   return fields.type === 'gear' || !fields.type
@@ -47,7 +48,7 @@ export function answerFor(
 ): string | undefined {
   switch (step) {
     case 'type':
-      return f.type && TYPES[f.type];
+      return f.type && t(TYPES[f.type]);
     case 'specifics':
       return f.type === 'part'
         ? f.partId &&
@@ -71,7 +72,7 @@ export function answerFor(
       return f.title && f.description ? f.title + ' — ' + f.description : undefined;
     case 'sale':
       return listingPrice(f) && (f.city || f.type === 'motorcycle') && f.condition
-        ? [listingPrice(f), CONDITIONS[f.condition], f.city].join(' · ')
+        ? [listingPrice(f), t(CONDITIONS[f.condition]), f.city].join(' · ')
         : undefined;
   }
 }

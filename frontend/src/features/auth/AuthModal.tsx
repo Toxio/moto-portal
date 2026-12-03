@@ -10,14 +10,14 @@ import { PasswordAuthForm } from './PasswordAuthForm';
 
 const providerNames = { google: 'Google', telegram: 'Telegram', facebook: 'Facebook' };
 const localAccounts = {
-  'dev-a': t('Войти как Райдер A'),
-  'dev-b': t('Войти как Райдер B'),
-  'dev-admin': t('Войти как администратор'),
+  'dev-a': 'Войти как Райдер A',
+  'dev-b': 'Войти как Райдер B',
+  'dev-admin': 'Войти как администратор',
 } satisfies Record<DevPersona, string>;
 const callbackErrors: Record<string, string> = {
-  cancelled: t('Вход отменён. Вы можете попробовать ещё раз.'),
-  expired: t('Время для входа истекло. Начните вход заново.'),
-  failed: t('Не удалось подтвердить вход. Попробуйте ещё раз.'),
+  cancelled: 'Вход отменён. Вы можете попробовать ещё раз.',
+  expired: 'Время для входа истекло. Начните вход заново.',
+  failed: 'Не удалось подтвердить вход. Попробуйте ещё раз.',
 };
 
 function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: () => void }) {
@@ -63,7 +63,7 @@ function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: 
           <legend className="text-muted mb-2 text-sm">{t('Локальные тестовые аккаунты')}</legend>
           {(Object.keys(localAccounts) as DevPersona[]).map((persona) => (
             <Button key={persona} variant="secondary" onClick={() => void localLogin(persona)}>
-              {localAccounts[persona]}
+              {t(localAccounts[persona])}
             </Button>
           ))}
         </fieldset>
@@ -95,9 +95,11 @@ function AuthDialog({
     >
       {errorCode && !registering && (
         <p role="alert" className="mb-4 text-sm text-red-300">
-          {Object.hasOwn(callbackErrors, errorCode)
-            ? callbackErrors[errorCode]
-            : callbackErrors.failed}
+          {t(
+            Object.hasOwn(callbackErrors, errorCode)
+              ? callbackErrors[errorCode]
+              : callbackErrors.failed,
+          )}
         </p>
       )}
       <div className="space-y-5">

@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,9 +17,9 @@ type OwnedListing = ResponseBody<'/api/v1/me/listings'>['items'][number];
 type Update =
   paths['/api/v1/me/listings/{id}']['patch']['requestBody']['content']['application/json'];
 const statuses = {
-  published: t('Опубликовано'),
+  published: 'Опубликовано',
   sold: 'Продано',
-  archived: t('Снято с публикации'),
+  archived: 'Снято с публикации',
 };
 
 function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () => void }) {
@@ -46,7 +47,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
       setListing(saved);
       setEditing(false);
       setConfirmation(null);
-      setNotice(update.status ? statuses[saved.status] : t('Изменения сохранены.'));
+      setNotice(update.status ? t(statuses[saved.status]) : t('Изменения сохранены.'));
     } catch (reason) {
       setError(reason);
     } finally {
@@ -92,7 +93,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
             )}
           </h3>
           <p>{listingPrice(listing)}</p>
-          <p className="text-muted text-sm">{statuses[listing.status]}</p>
+          <p className="text-muted text-sm">{t(statuses[listing.status])}</p>
         </div>
       </div>
       <fieldset disabled={busy || stale} className="space-y-3">
@@ -174,6 +175,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
 }
 
 export function MyListings() {
+  useLanguage();
   const { data, loading, error, retry, reload, more } = useListingPages('/api/v1/me/listings');
   return (
     <section

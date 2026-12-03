@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t, locale } from '@/lib/language';
 import { Fragment, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -15,14 +16,8 @@ import { isUnavailable } from '@/features/messaging/usePolling';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-const dayFormat = new Intl.DateTimeFormat(locale, {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
-
 export function ContactSellerPage() {
+  useLanguage();
   const { id } = useParams();
   const { user } = useAuth();
   return (
@@ -102,6 +97,7 @@ function OpenConversation({ targetId, kind }: { targetId: string; kind: 'listing
 }
 
 export function ConversationPage() {
+  useLanguage();
   const { id } = useParams();
   const { user } = useAuth();
   return (
@@ -112,6 +108,13 @@ export function ConversationPage() {
 }
 
 function Chat({ id, userId }: { id: string; userId: string }) {
+  const dayFormat = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+
   const {
     conversation,
     messages,

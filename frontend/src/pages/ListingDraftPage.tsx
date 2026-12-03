@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
@@ -21,6 +22,7 @@ import { DraftConversation, DraftQuestionForm } from '@/features/listings/DraftQ
 import { DraftPhotos } from '@/features/listings/DraftPhotos';
 
 export default function ListingDraftPage() {
+  useLanguage();
   const { user } = useAuth();
   return (
     <AccountRequired

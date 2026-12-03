@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t, locale } from '@/lib/language';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -38,6 +39,7 @@ function filterChips(filters: SearchDialog['filters']) {
 }
 
 export default function SearchDialogPage() {
+  useLanguage();
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState('');
   useEffect(() => {

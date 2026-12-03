@@ -13,7 +13,7 @@ import { useBikeParts } from '@/hooks/useListings';
 import { BrandField, MotorcycleSelectors, MotorcycleDetails } from './MotorcycleDetails';
 import {
   TYPES,
-  conditionOptions,
+  getConditionOptions,
   answerFor,
   draftQuestions,
   promptFor,
@@ -211,7 +211,7 @@ export function DraftQuestionForm({
             variant={type === fields.type ? 'primary' : 'secondary'}
             onClick={() => onAnswer({ type })}
           >
-            {TYPES[type]}
+            {t(TYPES[type])}
           </Button>
         ))}
       </div>
@@ -362,7 +362,7 @@ export function DraftQuestionForm({
             <ChoiceGroup
               label={t('Состояние *')}
               name="condition"
-              choices={conditionOptions
+              choices={getConditionOptions()
                 .filter((o) => o.value !== 'for-parts' || fields.condition === 'for-parts')
                 .map((o) => [o.value, o.label] as const)}
               initial={fields.condition ?? 'used'}
@@ -373,7 +373,7 @@ export function DraftQuestionForm({
                 aria-label={t('Состояние')}
                 name="condition"
                 defaultValue={fields.condition ?? 'used'}
-                options={conditionOptions}
+                options={getConditionOptions()}
               />
             </Field>
           )}

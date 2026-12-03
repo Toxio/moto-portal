@@ -48,7 +48,7 @@ export function BikeIconPicker({
             <span aria-hidden="true" className="grid h-9 w-12 place-items-center text-xl">
               <ProfileAvatar icon={icon} />
             </span>
-            {options[icon]}
+            {t(options[icon])}
           </label>
         ))}
       </div>

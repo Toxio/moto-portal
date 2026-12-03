@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api';
 import { Link } from 'react-router-dom';
-import { sharingRegions } from './mapDefaults';
+import { getSharingRegions } from './mapDefaults';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -237,7 +237,7 @@ function SharingForm({
           <p className="mb-1 text-sm">{t('Мой регион')}</p>
           <Select
             aria-label={t('Мой регион')}
-            options={sharingRegions}
+            options={getSharingRegions()}
             value={region}
             onChange={setRegion}
           />

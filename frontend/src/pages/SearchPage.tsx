@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { Form, Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -73,6 +74,7 @@ function Results({ query }: { query: string }) {
 }
 
 export function SearchPage() {
+  useLanguage();
   const [params] = useSearchParams();
   const query = (params.get('q') ?? '').trim();
   const dialogLink = query

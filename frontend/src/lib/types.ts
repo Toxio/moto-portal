@@ -1,4 +1,3 @@
-import { t } from '@/lib/language';
 export type BikeCategory =
   'sport' | 'chopper' | 'touring' | 'cruiser' | 'enduro' | 'retro' | 'gear' | 'parts';
 
@@ -103,20 +102,20 @@ export interface SearchResult {
 
 export const BIKE_CATEGORIES: { id: BikeCategory; label: string }[] = [
   { id: 'sport', label: 'Спортбайки' },
-  { id: 'chopper', label: t('Чопперы') },
-  { id: 'touring', label: t('Туристы') },
-  { id: 'cruiser', label: t('Круизеры') },
-  { id: 'enduro', label: t('Эндуро / Кросс') },
+  { id: 'chopper', label: 'Чопперы' },
+  { id: 'touring', label: 'Туристы' },
+  { id: 'cruiser', label: 'Круизеры' },
+  { id: 'enduro', label: 'Эндуро / Кросс' },
   { id: 'retro', label: 'Ретро' },
-  { id: 'gear', label: t('Экипировка') },
-  { id: 'parts', label: t('Детали') },
+  { id: 'gear', label: 'Экипировка' },
+  { id: 'parts', label: 'Детали' },
 ];
 
 export const NAV_ITEMS = [
-  { to: '/', label: t('Главная') },
-  { to: '/listings', label: t('Объявления') },
-  { to: '/map', label: t('Карта') },
-  { to: '/events', label: t('События') },
+  { to: '/', label: 'Главная' },
+  { to: '/listings', label: 'Объявления' },
+  { to: '/map', label: 'Карта' },
+  { to: '/events', label: 'События' },
   { to: '/journal', label: 'Журнал' },
 ] as const;
 

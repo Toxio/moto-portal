@@ -54,6 +54,7 @@ export function AccountMenu({ user }: { user: Account }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
+      <LanguageSwitch />
       <Link
         to="/profile/messages"
         aria-label={t('Сообщения, непрочитанных: ') + count}
@@ -78,7 +79,6 @@ export function AccountMenu({ user }: { user: Account }) {
           </span>
         )}
       </Link>
-      <LanguageSwitch />
       <button
         ref={trigger}
         type="button"

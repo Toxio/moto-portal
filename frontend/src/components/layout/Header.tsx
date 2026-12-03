@@ -73,7 +73,7 @@ export function Header() {
                 )
               }
             >
-              {item.label}
+              {t(item.label)}
             </NavLink>
           ))}
           <DisabledNavItems />
@@ -85,9 +85,13 @@ export function Header() {
           ) : (
             <>
               <LanguageSwitch />
-              <Button size="sm" disabled={loading} onClick={openAuthModal}>
-                {t('Войти')}
-              </Button>
+              {loading ? (
+                <span aria-hidden="true" className="h-9 w-16 rounded-lg bg-white/5" />
+              ) : (
+                <Button size="sm" onClick={openAuthModal}>
+                  {t('Войти')}
+                </Button>
+              )}
             </>
           )}
           <button
@@ -127,7 +131,7 @@ export function Header() {
                   )
                 }
               >
-                {item.label}
+                {t(item.label)}
               </NavLink>
             ))}
             <DisabledNavItems />

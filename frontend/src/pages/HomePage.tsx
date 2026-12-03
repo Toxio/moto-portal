@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import '@/features/home/home-promos.css';
 import { HomeJournalSection } from '@/features/journal/HomeJournalSection';
@@ -17,11 +18,13 @@ import { mockCategoryImage, mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function HomePage() {
+  useLanguage();
   const types = useApiGet('/api/v1/motorcycle-types/with-images');
   const categories = [
     ...(types.data?.items ?? []),
     ...BIKE_CATEGORIES.filter((c) => c.id === 'gear' || c.id === 'parts').map((c) => ({
       ...c,
+      label: t(c.label),
       imageUrl: mockCategoryImage(c.id),
     })),
   ];

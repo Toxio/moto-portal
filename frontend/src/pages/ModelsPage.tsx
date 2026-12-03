@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { lazy, Suspense } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -11,6 +12,7 @@ const InteractiveBikeModel = lazy(() =>
 );
 
 export function ModelsPage() {
+  useLanguage();
   return (
     <>
       <Helmet>

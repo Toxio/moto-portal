@@ -2,10 +2,11 @@ import { t } from '@/lib/language';
 import type { Account } from '@/features/auth/AuthContext';
 import { REGIONS } from '@/lib/types';
 
-export const sharingRegions = REGIONS.filter((region) => region !== 'Все регионы').map((value) => ({
-  value,
-  label: t(value),
-}));
+export const getSharingRegions = () =>
+  REGIONS.filter((region) => region !== 'Все регионы').map((value) => ({
+    value,
+    label: t(value),
+  }));
 
 export function profileMapRegion(user: Pick<Account, 'city' | 'mapRegion'> | null) {
   if (user?.mapRegion) return user.mapRegion;

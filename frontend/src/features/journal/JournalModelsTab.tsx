@@ -11,17 +11,17 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { RequestError } from '@/components/ui/RequestError';
 import { useJournal, useModelFavorites } from '@/hooks/useJournal';
 
-const TYPES = [
-  { value: '', label: t('Все типы') },
-  { value: 'sport', label: 'Спорт' },
-  { value: 'chopper', label: t('Чоппер') },
-  { value: 'touring', label: 'Турист' },
-  { value: 'cruiser', label: t('Круизер') },
-  { value: 'enduro', label: t('Эндуро') },
-  { value: 'retro', label: 'Ретро' },
-];
-
 export function JournalModelsTab() {
+  const TYPES = [
+    { value: '', label: t('Все типы') },
+    { value: 'sport', label: 'Спорт' },
+    { value: 'chopper', label: t('Чоппер') },
+    { value: 'touring', label: 'Турист' },
+    { value: 'cruiser', label: t('Круизер') },
+    { value: 'enduro', label: t('Эндуро') },
+    { value: 'retro', label: 'Ретро' },
+  ];
+
   const { user, openAuthModal } = useAuth();
   const { data, loading, error, retry } = useJournal();
   const models = data?.items;

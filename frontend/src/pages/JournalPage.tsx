@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -5,12 +6,13 @@ import { Tabs } from '@/components/ui/Tabs';
 import { JournalModelsTab } from '@/features/journal/JournalModelsTab';
 import { JournalVideosTab } from '@/features/journal/JournalVideosTab';
 
-const JOURNAL_TABS = [
-  { id: 'videos', label: t('Видео') },
-  { id: 'models', label: t('Модели') },
-] as const;
-
 export function JournalPage() {
+  const JOURNAL_TABS = [
+    { id: 'videos', label: t('Видео') },
+    { id: 'models', label: t('Модели') },
+  ] as const;
+
+  useLanguage();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'models' ? 'models' : 'videos';
 

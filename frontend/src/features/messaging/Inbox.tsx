@@ -1,4 +1,4 @@
-import { t } from '@/lib/language';
+import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RiderAvatar } from './RiderAvatar';
@@ -6,7 +6,7 @@ import { ListingThumbnail } from './ListingThumbnail';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { RequestError } from '@/components/ui/RequestError';
-import { conversationUrl, inboxPage, messageDate, type InboxKind } from './api';
+import { conversationUrl, inboxPage, type InboxKind } from './api';
 import { isUnavailable, usePolling } from './usePolling';
 
 export function Inbox({ userId }: { userId: string }) {
@@ -53,6 +53,13 @@ function ConversationList({
   userId: string;
   changePage: (cursor: string) => void;
 }) {
+  const messageDate = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
   const [page, setPage] = useState<Awaited<ReturnType<typeof inboxPage>>>();
   const read = useCallback(
     async (signal: AbortSignal) => {

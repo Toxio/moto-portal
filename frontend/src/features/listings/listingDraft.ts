@@ -72,19 +72,19 @@ export const listingDraftApi = {
 
 const fieldLabels: Record<string, string> = {
   type: 'тип',
-  title: t('название'),
-  description: t('описание'),
+  title: 'название',
+  description: 'описание',
   brand: 'марка',
   model: 'модель',
-  year: t('год'),
-  mileageKm: t('пробег'),
-  category: t('категория'),
+  year: 'год',
+  mileageKm: 'пробег',
+  category: 'категория',
   partId: 'деталь',
-  price: t('цена'),
+  price: 'цена',
   currency: 'валюта',
-  condition: t('состояние'),
-  city: t('город'),
-  media: t('фотографии'),
+  condition: 'состояние',
+  city: 'город',
+  media: 'фотографии',
 };
 export function draftError(error: unknown) {
   if (!(error instanceof ApiError)) return t('Связь с сервером прервалась. Повторите попытку.');
@@ -105,7 +105,7 @@ export function draftError(error: unknown) {
       .map((f) => fieldLabels[f.path.split(/[./]/).pop() ?? ''])
       .filter(Boolean);
     return fields.length
-      ? t('Проверьте поля: ') + fields.join(', ') + '.'
+      ? t('Проверьте поля: ') + fields.map(t).join(', ') + '.'
       : t('Проверьте введённые данные и выбранное фото.');
   }
   return t('Сервер не смог выполнить запрос. Повторите попытку.');

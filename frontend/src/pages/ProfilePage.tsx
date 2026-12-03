@@ -1,10 +1,11 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
-import { sharingRegions, profileMapRegion } from '@/features/map/mapDefaults';
+import { getSharingRegions, profileMapRegion } from '@/features/map/mapDefaults';
 import { Input } from '@/components/ui/Input';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
@@ -17,6 +18,7 @@ import { AvatarSettings } from '@/features/auth/AvatarSettings';
 import { CredentialSettings } from '@/features/auth/CredentialSettings';
 
 export function ProfileSettings() {
+  useLanguage();
   const user = useOutletContext<Account>();
   const { updateProfile } = useAuth();
   const [city, setCity] = useState(user.city);
@@ -87,7 +89,7 @@ export function ProfileSettings() {
                       label:
                         t('По городу профиля · ') + t(profileMapRegion({ city, mapRegion: '' })),
                     },
-                    ...sharingRegions,
+                    ...getSharingRegions(),
                   ]}
                   onChange={(value) => {
                     setMapRegion(value);
@@ -147,33 +149,35 @@ export function ProfileSettings() {
   );
 }
 
-const sections = [
-  {
-    path: 'listings',
-    label: t('Объявления'),
-    title: t('Мои объявления'),
-    icon: 'M4 5h16v14H4z M8 9h8 M8 13h5',
-  },
-  {
-    path: 'messages',
-    label: t('Сообщения'),
-    title: t('Сообщения'),
-    icon: 'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
-  },
-  {
-    path: 'settings',
-    label: t('Настройки'),
-    title: t('Настройки профиля'),
-    icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a8 8 0 0 1 16 0v2',
-  },
-] as const;
-
 export function ProfileMessages() {
+  useLanguage();
   const user = useOutletContext<Account>();
   return <Inbox userId={user.id} />;
 }
 
 export function ProfilePage() {
+  const sections = [
+    {
+      path: 'listings',
+      label: t('Объявления'),
+      title: t('Мои объявления'),
+      icon: 'M4 5h16v14H4z M8 9h8 M8 13h5',
+    },
+    {
+      path: 'messages',
+      label: t('Сообщения'),
+      title: t('Сообщения'),
+      icon: 'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
+    },
+    {
+      path: 'settings',
+      label: t('Настройки'),
+      title: t('Настройки профиля'),
+      icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a8 8 0 0 1 16 0v2',
+    },
+  ] as const;
+
+  useLanguage();
   const { user } = useAuth();
   const { pathname } = useLocation();
   const inConversation = pathname.startsWith('/profile/messages/') && !!pathname.split('/')[3];

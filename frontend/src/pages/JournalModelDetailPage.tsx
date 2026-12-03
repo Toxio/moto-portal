@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -36,6 +37,7 @@ function RelatedListings({ brand, model }: { brand: string; model: string }) {
 }
 
 export function JournalModelDetailPage() {
+  useLanguage();
   const { id } = useParams<{ id: string }>();
   const { data: model, loading, error, retry } = useJournalModel(id!);
   const {

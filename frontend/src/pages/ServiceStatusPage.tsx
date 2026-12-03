@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { ApiError, getJson } from '@/lib/api';
 
 export function ServiceStatusPage() {
+  useLanguage();
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
 

@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { ListingBrandFilter } from '@/features/listings/ListingBrandFilter';
 import { GearFields } from '@/features/listings/GearFields';
@@ -30,30 +31,34 @@ const InteractiveBikeModel = lazy(() =>
   })),
 );
 
-const TABS = [
-  { id: 'motorcycle', label: t('Мотоциклы') },
-  { id: 'parts', label: t('Запчасти') },
-  { id: 'gear', label: t('Экипировка') },
-];
-
-const CONDITIONS = [
-  { value: 'new', label: t('Новое') },
-  { value: 'used', label: t('Б/у') },
-  { value: 'for-parts', label: t('На запчасти') },
-] as const;
-const DEAL_MODES = [
-  { value: 'sale', label: t('Продажа') },
-  { value: 'exchange', label: t('Обмен') },
-  { value: 'free', label: t('Бесплатно') },
-] as const;
-const PART_KINDS = [
-  { value: 'original', label: t('Оригинал') },
-  { value: 'aftermarket', label: 'Аналог' },
-] as const;
 const CURRENCIES = ['UAH', 'EUR', 'USD'] as const;
 const PAGE_SIZE = 3;
 
+const dealModes = () =>
+  [
+    { value: 'sale', label: t('Продажа') },
+    { value: 'exchange', label: t('Обмен') },
+    { value: 'free', label: t('Бесплатно') },
+  ] as const;
+const partKinds = () =>
+  [
+    { value: 'original', label: t('Оригинал') },
+    { value: 'aftermarket', label: 'Аналог' },
+  ] as const;
 export function ListingsPage() {
+  useLanguage();
+  const TABS = [
+    { id: 'motorcycle', label: t('Мотоциклы') },
+    { id: 'parts', label: t('Запчасти') },
+    { id: 'gear', label: t('Экипировка') },
+  ];
+
+  const CONDITIONS = [
+    { value: 'new', label: t('Новое') },
+    { value: 'used', label: t('Б/у') },
+    { value: 'for-parts', label: t('На запчасти') },
+  ] as const;
+
   const types = useApiGet('/api/v1/motorcycle-types');
   const [params, setParams] = useSearchParams();
   const tab =
@@ -67,7 +72,7 @@ export function ListingsPage() {
   const parts = tab === 'parts';
   const conditions = parts ? CONDITIONS.filter((c) => c.value !== 'for-parts') : CONDITIONS;
   const dealMode = parts
-    ? DEAL_MODES.find((o) => o.value === params.get('dealMode'))?.value
+    ? dealModes().find((o) => o.value === params.get('dealMode'))?.value
     : undefined;
   const priced = !dealMode || dealMode === 'sale';
   const minPrice = priced ? numberParam('minPrice') : undefined;
@@ -100,7 +105,9 @@ export function ListingsPage() {
       ? sizesFor(kind).filter((v) => params.getAll('gearSizes').includes(v))
       : undefined,
     dealMode,
-    partKind: parts ? PART_KINDS.find((o) => o.value === params.get('partKind'))?.value : undefined,
+    partKind: parts
+      ? partKinds().find((o) => o.value === params.get('partKind'))?.value
+      : undefined,
     negotiable: parts && priced && params.get('negotiable') === 'true' ? true : undefined,
     condition: conditions.find((c) => c.value === params.get('condition'))?.value,
     currency: hasPrice ? priceCurrency : undefined,
@@ -382,7 +389,7 @@ function PartFields({ query }: { query: ListingQuery }) {
         name="partKind"
         aria-label={t('Тип запчасти')}
         defaultValue={query.partKind}
-        options={[{ value: '', label: t('Любой тип запчасти') }, ...PART_KINDS]}
+        options={[{ value: '', label: t('Любой тип запчасти') }, ...partKinds()]}
       />
     </>
   );
@@ -398,7 +405,7 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
         aria-label={t('Способ сделки')}
         value={mode}
         onChange={setMode}
-        options={[{ value: '', label: t('Любой способ сделки') }, ...DEAL_MODES]}
+        options={[{ value: '', label: t('Любой способ сделки') }, ...dealModes()]}
       />
       {(!mode || mode === 'sale') && (
         <>
