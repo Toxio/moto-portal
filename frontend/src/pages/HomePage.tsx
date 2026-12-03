@@ -127,6 +127,13 @@ export function HomePage() {
           </div>
         </section>
 
+        <HomeEventsSection />
+        <GameTeaser />
+        <div className="grid auto-rows-fr gap-4 lg:grid-cols-2">
+          <HomePartsPreview />
+          <HomeMapSection />
+        </div>
+        <HomeJournalSection />
         <section>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-2xl font-bold">Premium объявления</h2>
@@ -147,13 +154,6 @@ export function HomePage() {
           )}
           {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
         </section>
-        <HomeEventsSection />
-        <HomeJournalSection />
-        <GameTeaser />
-        <div className="grid auto-rows-fr gap-4 lg:grid-cols-2">
-          <HomePartsPreview />
-          <HomeMapSection />
-        </div>
       </div>
     </>
   );
