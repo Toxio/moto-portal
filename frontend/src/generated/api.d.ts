@@ -4355,6 +4355,8 @@ export interface operations {
           'application/json': {
             items: {
               id: string;
+              website: string;
+              imageUrl: string;
               kindLabel: string;
               icon: string;
               kind: string;
@@ -4437,6 +4439,12 @@ export interface operations {
           region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
           lat: number;
           lng: number;
+          titleUk?: string;
+          addressUk?: string;
+          descriptionUk?: string;
+          website?: string;
+          /** Format: uuid */
+          photoId?: string;
           /** Format: uuid */
           requestKey: string;
           /** Format: email */

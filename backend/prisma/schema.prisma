@@ -403,6 +403,8 @@ model PortalEvent {
 }
 
 model EventPhoto {
+  placeId String? @unique
+  place MapPlace? @relation(fields:[placeId], references:[id], onDelete:SetNull)
   id           String       @id @db.Uuid
   ownerId      String
   owner        User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
@@ -476,6 +478,12 @@ model MapPlaceType {
 }
 
 model MapPlace {
+  titleUk String?
+  addressUk String?
+  descriptionUk String?
+  website String @default("")
+  imageUrl String @default("")
+  photo EventPhoto?
   id String @id @default(cuid())
   authorId String?
   author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)

@@ -18,7 +18,7 @@ const params = {
 const binary = { type: 'string', format: 'binary' };
 
 export async function cleanupEventPhotos(db: PrismaClient, storage: MediaStorage) {
-  const expired = { eventId: null, createdAt: { lt: photoCutoff() } };
+  const expired = { eventId: null, placeId: null, createdAt: { lt: photoCutoff() } };
   const photos = await db.eventPhoto.findMany({
     where: expired,
     select: { id: true },
@@ -73,7 +73,11 @@ export function registerEventPhotos(
           id,
           ownerId: userId,
           ready: true,
-          OR: [{ eventId: { not: null } }, { createdAt: { gte: photoCutoff() } }],
+          OR: [
+            { placeId: { not: null } },
+            { eventId: { not: null } },
+            { createdAt: { gte: photoCutoff() } },
+          ],
         },
         select: { id: true },
       });
@@ -148,6 +152,7 @@ export function registerEventPhotos(
           ...(session?.user.role !== 'admin' && {
             OR: [
               { event: { state: 'approved' } },
+              { place: { state: 'approved' } },
               ...(session ? [{ ownerId: session.userId }] : []),
             ],
           }),

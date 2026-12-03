@@ -4064,6 +4064,8 @@
                         "type": "object",
                         "properties": {
                           "id": { "type": "string" },
+                          "website": { "type": "string" },
+                          "imageUrl": { "type": "string" },
                           "kindLabel": { "type": "string" },
                           "icon": { "type": "string" },
                           "kind": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -4095,6 +4097,8 @@
                         },
                         "required": [
                           "id",
+                          "website",
+                          "imageUrl",
                           "kindLabel",
                           "icon",
                           "kind",
@@ -4204,6 +4208,11 @@
                   },
                   "lat": { "type": "number", "minimum": -85, "maximum": 85 },
                   "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "titleUk": { "type": "string", "maxLength": 120 },
+                  "addressUk": { "type": "string", "maxLength": 240 },
+                  "descriptionUk": { "type": "string", "maxLength": 1200 },
+                  "website": { "type": "string", "maxLength": 2048 },
+                  "photoId": { "type": "string", "format": "uuid" },
                   "requestKey": { "type": "string", "format": "uuid" },
                   "contactEmail": { "type": "string", "format": "email", "maxLength": 254 }
                 }

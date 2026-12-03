@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { CircleMarker, useMapEvents } from 'react-leaflet';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -7,8 +7,9 @@ import { Disclosure } from '@/components/ui/Disclosure';
 import { RequestError } from '@/components/ui/RequestError';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
-import { requestApi } from '@/lib/api';
-import { t } from '@/lib/language';
+import { uploadBody, isPhonePhoto } from '@/lib/photoUpload';
+import { ApiError, requestApi } from '@/lib/api';
+import { getLanguage, t } from '@/lib/language';
 import { MapFrame } from './MapFrame';
 import { placeOptions, type PlaceType } from './placeCategories';
 import { getSharingRegions, profileMapRegion } from './mapDefaults';
@@ -21,6 +22,12 @@ function PickLocation({ pick }: { pick: (lat: number, lng: number) => void }) {
   return null;
 }
 function PlaceForm({ user, open, types }: { user: Account; open: boolean; types: PlaceType[] }) {
+  const [primary] = useState(getLanguage);
+  const primaryUk = primary === 'uk';
+  const suffix = primaryUk ? 'Uk' : '';
+  const second = primaryUk ? '' : 'Uk';
+  const picker = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<{ file: File; id: string } | null>(null);
   const [region, setRegion] = useState(profileMapRegion(user));
   const [selection, setKind] = useState('workshop');
   const kind = types.some((type) => type.value === selection) ? selection : (types[0]?.value ?? '');
@@ -38,15 +45,40 @@ function PlaceForm({ user, open, types }: { user: Account; open: boolean; types:
     if (busy || !pointValid || !kind) return;
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
+    setSuccess(false);
+    if (
+      file &&
+      (!file.file.size ||
+        file.file.size > 8 * 1024 * 1024 ||
+        !(
+          ['image/jpeg', 'image/png', 'image/webp'].includes(file.file.type) ||
+          isPhonePhoto(file.file)
+        ))
+    ) {
+      setError(t('Выберите фото JPEG, PNG, WebP или HEIC до 8 МБ.'));
+      return;
+    }
     setBusy(true);
     setError('');
-    setSuccess(false);
     try {
+      if (file) {
+        const body = await uploadBody(file.file);
+        await requestApi('/api/v1/event-photos/' + file.id, {
+          method: 'PUT',
+          headers: { 'Content-Type': body.type },
+          body,
+        });
+      }
       await requestApi(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...fields,
+          title: String(fields.title || '').trim() || String(fields.titleUk || '').trim(),
+          address: String(fields.address || '').trim() || String(fields.addressUk || '').trim(),
+          description:
+            String(fields.description || '').trim() || String(fields.descriptionUk || '').trim(),
+          photoId: file?.id,
           region,
           kind,
           lat: Number(lat),
@@ -55,13 +87,16 @@ function PlaceForm({ user, open, types }: { user: Account; open: boolean; types:
         }),
       });
       form.reset();
+      setFile(null);
       setLat('');
       setLng('');
       setKey(crypto.randomUUID());
       setSuccess(true);
       mine.retry();
-    } catch {
-      setError('Не удалось отправить заявку. Попробуйте ещё раз.');
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : t('Не удалось отправить заявку. Попробуйте ещё раз.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -85,8 +120,8 @@ function PlaceForm({ user, open, types }: { user: Account; open: boolean; types:
             />
           </div>
           <label className="text-sm">
-            {t('Название')}
-            <Input name="title" required maxLength={120} pattern=".*\S.*" />
+            {t('Название')} ({primaryUk ? 'УКР' : 'РУС'})
+            <Input name={'title' + suffix} required maxLength={120} pattern=".*\S.*" />
           </label>
           <div>
             <p className="mb-1 text-sm">{t('Регион')}</p>
@@ -102,8 +137,8 @@ function PlaceForm({ user, open, types }: { user: Account; open: boolean; types:
             />
           </div>
           <label className="text-sm">
-            {t('Адрес')}
-            <Input name="address" required maxLength={240} pattern=".*\S.*" />
+            {t('Адрес')} ({primaryUk ? 'УКР' : 'РУС'})
+            <Input name={'address' + suffix} required maxLength={240} pattern=".*\S.*" />
           </label>
           <div className="space-y-2 sm:col-span-2">
             <p className="text-sm">
@@ -154,14 +189,71 @@ function PlaceForm({ user, open, types }: { user: Account; open: boolean; types:
             </div>
           </div>
           <label className="text-sm sm:col-span-2">
-            {t('Описание (необязательно)')}
+            {t('Описание (необязательно)')} ({primaryUk ? 'УКР' : 'РУС'})
             <textarea
               className="bg-secondary/50 focus:border-accent block w-full rounded-lg border border-white/10 px-4 py-2"
-              name="description"
+              name={'description' + suffix}
               rows={2}
               maxLength={1200}
             />
           </label>
+          <details className="sm:col-span-2">
+            <summary className="cursor-pointer text-sm">
+              {t('Добавить перевод')} ({primaryUk ? 'РУС' : 'УКР'})
+            </summary>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">
+                {t('Название')} ({primaryUk ? 'РУС' : 'УКР'})
+                <Input name={'title' + second} maxLength={120} />
+              </label>
+              <label className="text-sm">
+                {t('Адрес')} ({primaryUk ? 'РУС' : 'УКР'})
+                <Input name={'address' + second} maxLength={240} />
+              </label>
+              <label className="text-sm sm:col-span-2">
+                {t('Описание (необязательно)')} ({primaryUk ? 'РУС' : 'УКР'})
+                <textarea
+                  className="bg-secondary/50 block w-full rounded-lg border border-white/10 px-4 py-2"
+                  name={'description' + second}
+                  rows={2}
+                  maxLength={1200}
+                />
+              </label>
+            </div>
+          </details>
+          <label className="text-sm">
+            {t('Сайт (необязательно)')}
+            <Input name="website" type="url" maxLength={2048} placeholder="https://" />
+          </label>
+          <div className="text-sm">
+            <label>
+              {t('Фото места (необязательно)')}
+              <input
+                className="mt-1 block w-full text-sm"
+                ref={picker}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,.heic,.heif"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  setFile(f ? { file: f, id: crypto.randomUUID() } : null);
+                }}
+              />
+            </label>
+            {file && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => {
+                    setFile(null);
+                    if (picker.current) picker.current.value = '';
+                  }}
+                >
+                  {t('Убрать')}
+                </button>
+              </div>
+            )}
+          </div>
           <label className="text-sm sm:col-span-2">
             {t('Email для согласования')}
             <Input
@@ -205,14 +297,18 @@ function PlaceForm({ user, open, types }: { user: Account; open: boolean; types:
 export function PlaceSubmission({ types }: { types: PlaceType[] }) {
   const { user, openAuthModal, loading } = useAuth();
   const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
   return (
     <Disclosure
       title={t('Добавить место на карту')}
       className="w-fit max-w-full text-sm open:w-full open:max-w-3xl"
-      onToggle={setOpen}
+      onToggle={(next) => {
+        setOpen(next);
+        if (next) setOpened(true);
+      }}
     >
       {user ? (
-        <PlaceForm key={user.id} user={user} open={open} types={types} />
+        opened && <PlaceForm key={user.id} user={user} open={open} types={types} />
       ) : (
         <Button disabled={loading} onClick={openAuthModal}>
           {t('Войти и предложить место')}

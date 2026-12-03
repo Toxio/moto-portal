@@ -7,6 +7,7 @@ type RequestState<T> = { data: T; error?: never } | { data?: never; error: Error
 const localizedPaths: ReadonlySet<GetPath> = new Set([
   '/api/v1/parts',
   '/api/v1/map/places',
+  '/api/v1/me/map-places',
   '/api/v1/map/place-types',
   '/api/v1/gear-dictionaries',
   '/api/v1/motorcycle-brands',

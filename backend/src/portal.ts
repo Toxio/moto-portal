@@ -198,6 +198,7 @@ export function registerPortal(app: FastifyInstance, db: PrismaClient) {
               id: { in: photoIds },
               ready: true,
               eventId: null,
+              placeId: null,
               ownerId: userId,
               createdAt: { gte: photoCutoff() },
             },

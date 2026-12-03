@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
-import { contentLanguage } from './language.js';
+import { placeWebsite, setPlacePhoto } from './place-card.js';
+import { eventPhotoUrl } from './event-photos.js';
+import { contentLanguage, translated } from './language.js';
 import { mapRegions } from './auth/profile.js';
 import { requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
@@ -20,6 +22,8 @@ const fields = {
 };
 const publicFields = {
   id: text,
+  website: text,
+  imageUrl: text,
   kindLabel: text,
   icon: text,
   ...fields,
@@ -37,6 +41,11 @@ const list = (properties: Record<string, object>) => ({
 });
 const error = { $ref: 'ApiError#' };
 type Submission = {
+  titleUk?: string;
+  addressUk?: string;
+  descriptionUk?: string;
+  website?: string;
+  photoId?: string;
   requestKey: string;
   title: string;
   kind: string;
@@ -130,6 +139,11 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
         select: {
           id: true,
           title: true,
+          titleUk: true,
+          addressUk: true,
+          descriptionUk: true,
+          website: true,
+          imageUrl: true,
           kind: true,
           placeType: { select: { name: true, nameUk: true, icon: true } },
           address: true,
@@ -145,8 +159,11 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
       return {
         items: rows
           .slice(0, 300)
-          .map(({ placeType, ...place }) => ({
+          .map(({ placeType, titleUk, addressUk, descriptionUk, ...place }) => ({
             ...place,
+            title: translated(lang, place.title, titleUk),
+            address: translated(lang, place.address, addressUk),
+            description: translated(lang, place.description, descriptionUk),
             icon: placeType.icon,
             kindLabel: lang === 'uk' ? placeType.nameUk : placeType.name,
           })),
@@ -168,13 +185,18 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
     async (req, reply) => {
       const { userId } = await requireSession(db, req);
       reply.header('Cache-Control', 'private, no-store');
+      const lang = contentLanguage(req, reply);
+      const rows = await db.mapPlace.findMany({
+        where: { authorId: userId },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        select: { id: true, title: true, titleUk: true, state: true, reason: true },
+      });
       return {
-        items: await db.mapPlace.findMany({
-          where: { authorId: userId },
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-          select: { id: true, title: true, state: true, reason: true },
-        }),
+        items: rows.map(({ titleUk, ...row }) => ({
+          ...row,
+          title: translated(lang, row.title, titleUk),
+        })),
       };
     },
   );
@@ -198,6 +220,11 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
           ],
           properties: {
             ...fields,
+            titleUk: { type: 'string', maxLength: 120 },
+            addressUk: { type: 'string', maxLength: 240 },
+            descriptionUk: { type: 'string', maxLength: 1200 },
+            website: { type: 'string', maxLength: 2048 },
+            photoId: { type: 'string', format: 'uuid' },
             requestKey: { type: 'string', format: 'uuid' },
             contactEmail: { type: 'string', format: 'email', maxLength: 254 },
           },
@@ -221,13 +248,19 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
         });
         if (!type)
           throw new DraftError(400, 'INVALID_PLACE_TYPE', 'Выберите тип места из справочника.');
-        await tx.mapPlace.createMany({
+        const inserted = await tx.mapPlace.createMany({
           data: {
             authorId: userId,
             requestKey,
             kind,
             region,
             title: title.trim(),
+            titleUk: req.body.titleUk?.trim() || null,
+            addressUk: req.body.addressUk?.trim() || null,
+            descriptionUk: req.body.descriptionUk?.trim() || null,
+            website: placeWebsite(req.body.website),
+            imageUrl: req.body.photoId ? eventPhotoUrl(req.body.photoId) : '',
+
             address: address.trim(),
             description: description?.trim(),
             contactEmail,
@@ -236,10 +269,13 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
           },
           skipDuplicates: true,
         });
-        return tx.mapPlace.findUniqueOrThrow({
+        const saved = await tx.mapPlace.findUniqueOrThrow({
           where: { authorId_requestKey: { authorId: userId, requestKey } },
           select: { id: true },
         });
+        if (inserted.count && req.body.photoId)
+          await setPlacePhoto(tx, saved.id, eventPhotoUrl(req.body.photoId), userId);
+        return saved;
       });
       return reply.code(201).send(row);
     },

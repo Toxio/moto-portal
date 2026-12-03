@@ -174,6 +174,76 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(await visible()).not.toContainEqual(expect.objectContaining({ id: direct }));
       }
     });
+    it('publishes the localized place card and its owned photo together', async () => {
+      const photoId = randomUUID();
+      const imageUrl = '/api/v1/event-photos/' + photoId;
+      const bytes = await sharp({
+        create: { width: 64, height: 64, channels: 3, background: 'green' },
+      })
+        .png()
+        .toBuffer();
+      const uploaded = await app.inject({
+        method: 'PUT',
+        url: imageUrl,
+        headers: { ...author.headers, 'content-type': 'image/png' },
+        payload: bytes,
+      });
+      expect(uploaded.statusCode).toBe(200);
+      const fields = {
+        title: 'Мастерская',
+        titleUk: 'Майстерня',
+        address: 'Киев',
+        addressUk: 'Київ',
+        description: 'Сервис',
+        descriptionUk: 'Сервіс',
+        kind: 'workshop',
+        region: 'Киев и область',
+        lat: 50.45,
+        lng: 30.52,
+        website: 'https://example.org/',
+        contactEmail: 'test@example.org',
+      };
+      const submit = (headers: typeof author.headers, payload: object) =>
+        app.inject({ method: 'POST', url: '/api/v1/me/map-places', headers, payload });
+      const data = { ...fields, photoId, requestKey: randomUUID() };
+      expect(
+        (await submit(author.headers, { ...data, website: 'javascript:void(0)' })).statusCode,
+      ).toBe(400);
+      expect((await submit(admin.headers, data)).statusCode).toBe(400);
+      const created = await submit(author.headers, data);
+      expect(created.statusCode, created.body).toBe(201);
+      const { id } = created.json();
+      expect((await submit(author.headers, data)).json().id).toBe(id);
+      expect((await app.inject(imageUrl)).statusCode).toBe(404);
+      const edit = 'MapPlace/records/' + id + '/edit';
+      expect(
+        (await manage(edit, { ...fields, imageUrl, state: 'approved' })).json().record.errors,
+      ).toEqual({});
+      for (const [lang, title, address, description] of [
+        ['uk', fields.titleUk, fields.addressUk, fields.descriptionUk],
+        ['ru', fields.title, fields.address, fields.description],
+      ]) {
+        const result = await app.inject({
+          url: '/api/v1/map/places?west=30&east=31&south=50&north=51',
+          headers: { 'accept-language': lang },
+        });
+        expect(result.json().items).toContainEqual(
+          expect.objectContaining({
+            id,
+            title,
+            address,
+            description,
+            imageUrl,
+            website: fields.website,
+          }),
+        );
+      }
+      expect((await app.inject(imageUrl)).statusCode).toBe(200);
+      expect(
+        (await manage(edit, { ...fields, imageUrl: '', state: 'approved' })).json().record.errors,
+      ).toEqual({});
+      expect((await app.inject(imageUrl)).statusCode).toBe(404);
+    });
     it('uses the live type dictionary in both languages and keeps referenced types', async () => {
       const payload = { name: 'Мотоклуб', nameUk: 'Мотоклуб UA', icon: '🎸' };
       const created = await manage('MapPlaceType/actions/new', payload);

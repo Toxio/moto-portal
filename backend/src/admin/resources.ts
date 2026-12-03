@@ -184,6 +184,7 @@ export function adminResources(
   dictionaryValues: string,
   eventPhotos: string,
   rejectionReason: string,
+  placePhoto: string,
 ): ResourceWithOptions[] {
   function configure(
     id: ResourceId,
@@ -362,7 +363,7 @@ export function adminResources(
     };
   }
   return [
-    ...portalResources(db, eventPhotos, rejectionReason),
+    ...portalResources(db, eventPhotos, rejectionReason, placePhoto),
     configure('Listing', {
       titleProperty: 'title',
       listProperties: ['title', 'ownerId', 'price', 'currency', 'status', 'publishedAt'],

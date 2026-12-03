@@ -53,11 +53,15 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
     'EventRejectionReason',
     fileURLToPath(new URL('./event-rejection-reason', import.meta.url)),
   );
+  const placePhoto = loader.add(
+    'PlacePhoto',
+    fileURLToPath(new URL('./place-photo', import.meta.url)),
+  );
   const admin = new AdminJS({
     rootPath,
     loginPath: '/profile',
     logoutPath: '/profile',
-    resources: adminResources(db, dictionaryValues, eventPhotos, rejectionReason),
+    resources: adminResources(db, dictionaryValues, eventPhotos, rejectionReason, placePhoto),
     componentLoader: loader,
     dashboard: {
       component: loader.add('StaffHome', fileURLToPath(new URL('./staff-home', import.meta.url))),

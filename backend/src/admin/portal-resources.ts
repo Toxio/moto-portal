@@ -9,18 +9,25 @@ import {
   type ActionRequest,
 } from 'adminjs';
 
+import { placeWebsite, setPlacePhoto } from '../place-card.js';
+import { DraftError } from '../drafts/access.js';
 import { mapRegions } from '../auth/profile.js';
 import type { SubmissionState } from '@prisma/client';
 
 const fields = {
   MapPlace: [
     'title',
+    'titleUk',
     'kind',
     'region',
     'address',
+    'addressUk',
     'lat',
     'lng',
     'description',
+    'descriptionUk',
+    'website',
+    'imageUrl',
     'contactEmail',
     'paymentConfirmed',
     'state',
@@ -54,6 +61,7 @@ export function portalResources(
   db: PrismaClient,
   eventPhotos: string,
   rejectionReason: string,
+  placePhoto: string,
 ): ResourceWithOptions[] {
   return (Object.keys(fields) as Id[]).map((id) => {
     const event = id === 'PortalEvent';
@@ -159,8 +167,25 @@ export function portalResources(
               invalid(key, 'Проверьте координаты.');
             return value;
           };
+          let website: string | undefined;
+          try {
+            website =
+              input.website === undefined
+                ? undefined
+                : placeWebsite(input.website ? str('website', 2048) : '');
+          } catch (e) {
+            if (e instanceof DraftError) invalid('website', e.message);
+            throw e;
+          }
+          const imageUrl =
+            input.imageUrl === undefined ? undefined : input.imageUrl ? str('imageUrl', 100) : '';
           const data = {
             kind,
+            website,
+            imageUrl,
+            titleUk: translation('titleUk', 120),
+            addressUk: translation('addressUk', 240),
+            descriptionUk: translation('descriptionUk', 1200),
             title: str('title', 120),
             region,
             address: str('address', 240),
@@ -175,6 +200,14 @@ export function portalResources(
           saved = recordId
             ? await tx.mapPlace.update({ where: { id: recordId }, data })
             : await tx.mapPlace.create({ data });
+          if (imageUrl !== undefined) {
+            try {
+              await setPlacePhoto(tx, saved.id, imageUrl, ctx.currentAdmin!.id!);
+            } catch (e) {
+              if (e instanceof DraftError) invalid('imageUrl', e.message);
+              throw e;
+            }
+          }
         } else if (id === 'JournalVideo') {
           const youtubeId = str('youtubeId');
           if (!/^[\w-]{11}$/.test(youtubeId))
@@ -269,7 +302,10 @@ export function portalResources(
             region: { availableValues: mapRegions.map((value) => ({ value, label: value })) },
             lat: { type: 'float', props: { step: 'any', min: -85, max: 85 } },
             lng: { type: 'float', props: { step: 'any', min: -180, max: 180 } },
-            description: { type: 'textarea', isRequired: false },
+            ...bilingualDescriptions,
+            description: { ...bilingualDescriptions.description, isRequired: false },
+            website: { isRequired: false, props: { type: 'url' } },
+            imageUrl: { isRequired: false, components: { edit: placePhoto, show: eventPhotos } },
             contactEmail: { isRequired: false, props: { type: 'email' } },
             paymentConfirmed: { isRequired: false },
             reason: {
