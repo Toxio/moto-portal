@@ -1,41 +1,56 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Input } from '@/components/ui/Input';
 import { ApiError, requestApi } from '@/lib/api';
 import { useAuth, type Account } from './AuthContext';
 
-export function CredentialSettings({ user }: { user: Account }) {
+const normalizeEmail = (value: string) => value.trim().toLowerCase();
+
+function CredentialForm({ user, field }: { user: Account; field: 'email' | 'password' }) {
   const { refresh } = useAuth();
-  const initial = user.loginEmail ?? user.email ?? '';
-  const [email, setEmail] = useState(initial);
+  const changingEmail = field === 'email';
+  const currentEmail = user.loginEmail || user.email || '';
+  const [email, setEmail] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [checkConfirmation, setCheckConfirmation] = useState(false);
+  const mismatchId = useId();
   const [password, setPassword] = useState('');
   const [current, setCurrent] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [reauth, setReauth] = useState(false);
   const [feedback, setFeedback] = useState('');
-  async function save(event: FormEvent) {
+  const mismatch = normalizeEmail(email) !== normalizeEmail(confirmation);
+  const showMismatch = checkConfirmation && !!confirmation && mismatch;
+
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (changingEmail && mismatch) {
+      setCheckConfirmation(true);
+      event.currentTarget.querySelector<HTMLInputElement>('[name="confirmEmail"]')?.focus();
+      return;
+    }
     setBusy(true);
     setFeedback('');
     setReauth(false);
     try {
-      const changedEmail = email.trim().toLowerCase();
+      const changes = changingEmail
+        ? { email: normalizeEmail(email) }
+        : { newPassword: password, ...(!user.loginEmail && { email: currentEmail }) };
       await requestApi('/api/v1/me/credentials', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(changedEmail !== initial || !user.loginEmail ? { email: changedEmail } : {}),
-          ...(password ? { newPassword: password } : {}),
-          ...(user.loginEmail ? { currentPassword: current } : {}),
-        }),
+        body: JSON.stringify({ ...changes, ...(user.loginEmail && { currentPassword: current }) }),
       });
-      setEmail(changedEmail);
+      setEmail('');
+      setConfirmation('');
+      setCheckConfirmation(false);
       setPassword('');
       setCurrent('');
       setShown(false);
       await refresh();
-      setFeedback('Данные сохранены.');
+      setFeedback(changingEmail ? 'Почта обновлена.' : 'Пароль сохранён.');
     } catch (err) {
       setReauth(err instanceof ApiError && err.code === 'REAUTH_REQUIRED');
       setFeedback(err instanceof ApiError ? err.message : 'Не удалось сохранить изменения.');
@@ -43,69 +58,116 @@ export function CredentialSettings({ user }: { user: Account }) {
       setBusy(false);
     }
   }
+
+  if (!changingEmail && !currentEmail) {
+    return (
+      <p className="text-sm">
+        Сначала укажите адрес в разделе «Сменить почту». Он понадобится для входа с паролем.
+      </p>
+    );
+  }
   return (
-    <section className="glass-panel mt-4 space-y-4 rounded-xl p-5 sm:p-6">
-      <h2 className="text-xl font-semibold">Почта и пароль</h2>
-      <form onSubmit={save} method="post">
-        <fieldset disabled={busy} className="grid max-w-lg min-w-0 gap-3">
-          <label className="grid gap-1 text-sm">
-            Электронная почта
-            <Input
-              type="email"
-              autoComplete="email"
-              required
-              maxLength={254}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          {user.loginEmail && (
+    <form onSubmit={save} method="post" className="space-y-3" onChange={() => setFeedback('')}>
+      <fieldset disabled={busy} className="grid max-w-lg min-w-0 gap-3">
+        {changingEmail && (
+          <>
+            <div className="text-sm">
+              <p className="text-muted">Текущая почта</p>
+              <p className="font-medium wrap-anywhere">{currentEmail || 'Пока не указана'}</p>
+            </div>
             <label className="grid gap-1 text-sm">
-              Текущий пароль
+              Новая почта
               <Input
-                type="password"
-                autoComplete="current-password"
+                type="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
-                maxLength={128}
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
+                maxLength={254}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </label>
-          )}
+            <label className="grid gap-1 text-sm">
+              Повторите новую почту
+              <Input
+                name="confirmEmail"
+                type="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={254}
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+                onBlur={() => setCheckConfirmation(true)}
+                aria-invalid={showMismatch || undefined}
+                aria-describedby={showMismatch ? mismatchId : undefined}
+              />
+            </label>
+            {showMismatch && (
+              <p id={mismatchId} role="alert" className="text-sm text-red-300">
+                Адреса не совпадают. Проверьте новую почту в обоих полях.
+              </p>
+            )}
+          </>
+        )}
+        {user.loginEmail && (
           <label className="grid gap-1 text-sm">
-            {user.loginEmail ? 'Новый пароль' : 'Создать пароль для входа в La Moto'}
+            Текущий пароль
             <Input
-              type={shown ? 'text' : 'password'}
-              autoComplete="new-password"
-              minLength={12}
+              type="password"
+              autoComplete="current-password"
+              required
               maxLength={128}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-describedby="new-password-help"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
             />
           </label>
-          <p className="text-muted text-xs" id="new-password-help">
-            От 12 до 128 символов. Для смены только почты оставьте поле пустым.
-          </p>
-          {password && (
-            <button
-              className="justify-self-start text-sm underline"
-              type="button"
-              aria-pressed={shown}
-              onClick={() => setShown(!shown)}
-            >
-              {shown ? 'Скрыть новый пароль' : 'Показать новый пароль'}
-            </button>
-          )}
-          <Button
-            className="justify-self-start"
-            type="submit"
-            disabled={busy || (!password && email.trim().toLowerCase() === initial)}
-          >
-            Сохранить данные
-          </Button>
-        </fieldset>
-      </form>
+        )}
+        {!changingEmail && (
+          <>
+            <label className="grid gap-1 text-sm">
+              Новый пароль
+              <Input
+                type={shown ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-describedby="new-password-help"
+              />
+            </label>
+            <p className="text-muted text-xs" id="new-password-help">
+              От 12 до 128 символов.
+            </p>
+            {password && (
+              <button
+                className="justify-self-start text-sm underline"
+                type="button"
+                aria-pressed={shown}
+                onClick={() => setShown(!shown)}
+              >
+                {shown ? 'Скрыть новый пароль' : 'Показать новый пароль'}
+              </button>
+            )}
+          </>
+        )}
+        <Button
+          className="justify-self-start"
+          type="submit"
+          disabled={
+            busy ||
+            (changingEmail
+              ? !email || normalizeEmail(email) === normalizeEmail(currentEmail)
+              : !password)
+          }
+        >
+          {changingEmail ? 'Сохранить почту' : 'Сохранить пароль'}
+        </Button>
+      </fieldset>
       {feedback && (
         <p role="status" className="text-sm">
           {feedback}
@@ -119,6 +181,19 @@ export function CredentialSettings({ user }: { user: Account }) {
           Подтвердить вход
         </a>
       )}
-    </section>
+    </form>
+  );
+}
+
+export function CredentialSettings({ user }: { user: Account }) {
+  return (
+    <div className="mt-4 space-y-3">
+      <Disclosure title="Сменить почту">
+        <CredentialForm user={user} field="email" />
+      </Disclosure>
+      <Disclosure title={user.loginEmail ? 'Сменить пароль' : 'Создать пароль'}>
+        <CredentialForm user={user} field="password" />
+      </Disclosure>
+    </div>
   );
 }
