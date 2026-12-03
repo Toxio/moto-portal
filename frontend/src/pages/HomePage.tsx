@@ -6,7 +6,6 @@ import { Helmet } from 'react-helmet-async';
 import { BIKE_CATEGORIES } from '@/lib/types';
 import { CategoryThumb } from '@/features/home/CategoryThumb';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { HomePartsPreview } from '@/features/parts/HomePartsPreview';
 import { HomeMapSection } from '@/features/map/HomeMapSection';
 import { GameTeaser } from '@/game';
 import { RequestError } from '@/components/ui/RequestError';
@@ -127,13 +126,6 @@ export function HomePage() {
           </div>
         </section>
 
-        <HomeEventsSection />
-        <GameTeaser />
-        <div className="grid auto-rows-fr gap-4 lg:grid-cols-2">
-          <HomePartsPreview />
-          <HomeMapSection />
-        </div>
-        <HomeJournalSection />
         <section>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-2xl font-bold">Premium объявления</h2>
@@ -154,6 +146,10 @@ export function HomePage() {
           )}
           {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
         </section>
+        <HomeEventsSection />
+        <GameTeaser />
+        <HomeMapSection />
+        <HomeJournalSection />
       </div>
     </>
   );

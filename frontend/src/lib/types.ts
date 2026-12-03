@@ -114,7 +114,6 @@ export const BIKE_CATEGORIES: { id: BikeCategory; label: string }[] = [
 export const NAV_ITEMS = [
   { to: '/', label: 'Главная' },
   { to: '/listings', label: 'Объявления' },
-  { to: '/models', label: '3D модели' },
   { to: '/map', label: 'Карта' },
   { to: '/events', label: 'События' },
   { to: '/journal', label: 'Журнал' },
