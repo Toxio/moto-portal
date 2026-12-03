@@ -120,6 +120,8 @@ model OAuthAttempt {
 }
 
 model BikePart {
+  nameUk String?
+  descriptionUk String?
   id          String    @id
   name        String
   description String
@@ -181,11 +183,13 @@ enum ListingStatus {
 }
 
 model MotorcycleBrand {
+  nameUk String?
  id String @id @default(uuid())
  name String @unique
 }
 
 model MotorcycleType {
+  labelUk String?
  id String @id @default(uuid())
  label String @unique
  imageUrl String
@@ -356,12 +360,14 @@ model ChatMessage {
 }
 
 model GearBrand {
+  nameUk String?
   id String @id @default(uuid())
   name String @unique
   kinds String[]
 }
 
 model GearMaterial {
+  nameUk String?
   id String @id @default(uuid())
   name String @unique
   kinds String[]
@@ -409,6 +415,8 @@ model EventPhoto {
 }
 
 model JournalModel {
+  descriptionUk String?
+  countryUk String?
   id String @id @default(cuid())
   brand String
   model String
@@ -424,6 +432,8 @@ model JournalModel {
 }
 
 model JournalVideo {
+  titleUk String?
+  descriptionUk String?
   id String @id @default(cuid())
   title String
   youtubeId String @unique

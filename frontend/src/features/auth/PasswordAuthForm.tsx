@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState, type FormEvent } from 'react';
 import { PasswordField } from './PasswordField';
 import { Button } from '@/components/ui/Button';
@@ -8,14 +9,14 @@ import { useAuth, type RegistrationFields } from './AuthContext';
 
 function failureMessage(error: unknown, registering: boolean) {
   if (error instanceof ApiError) {
-    if (error.code === 'INVALID_CREDENTIALS') return 'Неверная почта или пароль.';
-    if (error.code === 'EMAIL_TAKEN') return 'Эта почта уже занята. Попробуйте войти.';
-    if (error.status === 429) return 'Слишком много попыток. Попробуйте позже.';
-    if (error.status === 400) return 'Проверьте введённые данные.';
+    if (error.code === 'INVALID_CREDENTIALS') return t('Неверная почта или пароль.');
+    if (error.code === 'EMAIL_TAKEN') return t('Эта почта уже занята. Попробуйте войти.');
+    if (error.status === 429) return t('Слишком много попыток. Попробуйте позже.');
+    if (error.status === 400) return t('Проверьте введённые данные.');
   }
   return registering
-    ? 'Не удалось создать профиль. Попробуйте ещё раз.'
-    : 'Не удалось войти. Попробуйте ещё раз.';
+    ? t('Не удалось создать профиль. Попробуйте ещё раз.')
+    : t('Не удалось войти. Попробуйте ещё раз.');
 }
 
 export function PasswordAuthForm({
@@ -63,7 +64,7 @@ export function PasswordAuthForm({
       <fieldset disabled={busy} className="grid gap-3">
         {registering && (
           <label className="grid gap-1 text-sm">
-            Ник
+            {t('Ник')}
             <Input
               name="nickname"
               autoComplete="nickname"
@@ -75,14 +76,14 @@ export function PasswordAuthForm({
         )}
         {registering && <BikeIconPicker bikeIcon={bikeIcon} onChange={setBikeIcon} />}
         <label className="grid gap-1 text-sm">
-          Электронная почта
+          {t('Электронная почта')}
           <Input name="email" type="email" autoComplete="username" maxLength={254} required />
         </label>
         <div className="grid gap-1">
           <PasswordField
             key={registering ? 'new-password' : 'current-password'}
             label="Пароль"
-            toggleLabel="Показывать пароль"
+            toggleLabel={t('Показывать пароль')}
             name="password"
             autoComplete={registering ? 'new-password' : 'current-password'}
             minLength={registering ? 12 : undefined}
@@ -92,7 +93,7 @@ export function PasswordAuthForm({
           />
           {registering && (
             <span id="password-requirements" className="text-muted text-xs">
-              От 12 до 128 символов
+              {t('От 12 до 128 символов')}
             </span>
           )}
         </div>
@@ -102,7 +103,7 @@ export function PasswordAuthForm({
           </p>
         )}
         <Button type="submit">
-          {busy ? 'Подождите…' : registering ? 'Создать профиль' : 'Войти'}
+          {busy ? t('Подождите…') : registering ? t('Создать профиль') : t('Войти')}
         </Button>
         <button
           type="button"
@@ -112,7 +113,7 @@ export function PasswordAuthForm({
             onSwitch();
           }}
         >
-          {registering ? 'Уже есть профиль? Войти' : 'Зарегистрироваться'}
+          {registering ? t('Уже есть профиль? Войти') : t('Зарегистрироваться')}
         </button>
       </fieldset>
     </form>

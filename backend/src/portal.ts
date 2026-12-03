@@ -1,3 +1,4 @@
+import { contentLanguage, translated } from './language.js';
 import { eventPhotoUrl, photoCutoff } from './event-photos.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
@@ -79,6 +80,13 @@ interface EventInput {
   gallery?: string[];
 }
 
+function modelContent(lang: 'uk' | 'ru', row: import('@prisma/client').JournalModel) {
+  return {
+    ...row,
+    country: translated(lang, row.country, row.countryUk),
+    description: translated(lang, row.description, row.descriptionUk),
+  };
+}
 export function registerPortal(app: FastifyInstance, db: PrismaClient) {
   app.get<{ Querystring: { period?: string; limit?: number } }>(
     '/api/v1/events',
@@ -233,26 +241,40 @@ export function registerPortal(app: FastifyInstance, db: PrismaClient) {
         }),
       },
     },
-    async ({ query }) => ({
-      items: await db.journalModel.findMany({
+    async (request, reply) => {
+      const { query } = request,
+        lang = contentLanguage(request, reply);
+      const rows = await db.journalModel.findMany({
         where: { brand: query.brand, type: query.type, engineVolume: { gte: query.minVolume } },
         orderBy: [{ brand: 'asc' }, { model: 'asc' }, { year: 'desc' }],
-      }),
-    }),
+      });
+      return { items: rows.map((row) => modelContent(lang, row)) };
+    },
   );
   app.get<{ Params: { id: string } }>(
     '/api/v1/journal/models/:id',
     { schema: { response: { 200: modelDto } } },
-    async ({ params }) => {
+    async (request, reply) => {
+      const { params } = request;
       const model = await db.journalModel.findUnique({ where: { id: params.id } });
       if (!model) throw new DraftError(404, 'NOT_FOUND', 'Модель не найдена.');
-      return model;
+      return modelContent(contentLanguage(request, reply), model);
     },
   );
   app.get(
     '/api/v1/journal/videos',
     { schema: { response: { 200: items(videoDto) } } },
-    async () => ({ items: await db.journalVideo.findMany({ orderBy: { title: 'asc' } }) }),
+    async (request, reply) => {
+      const lang = contentLanguage(request, reply);
+      const rows = await db.journalVideo.findMany({ orderBy: { title: 'asc' } });
+      return {
+        items: rows.map((row) => ({
+          ...row,
+          title: translated(lang, row.title, row.titleUk),
+          description: translated(lang, row.description, row.descriptionUk),
+        })),
+      };
+    },
   );
   app.get(
     '/api/v1/me/favorites/models',

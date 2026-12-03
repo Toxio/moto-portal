@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { requestApi, type ResponseBody } from '@/lib/api';
@@ -61,17 +62,19 @@ export function LegacyFavorites({
   return (
     <aside className="glass-panel mb-4 rounded-xl p-4">
       <p>
-        На этом устройстве есть сохранённые модели ({matches.length}). Перенести их в ваш профиль?
+        {t('На этом устройстве есть сохранённые модели (')}
+        {matches.length}
+        {t('). Перенести их в ваш профиль?')}
       </p>
       <div className="mt-2 flex gap-2">
         <Button disabled={busy} onClick={transfer}>
           Перенести
         </Button>
         <Button variant="ghost" disabled={busy} onClick={dismiss}>
-          Пропустить
+          {t('Пропустить')}
         </Button>
       </div>
-      {error && <p role="alert">Не удалось завершить перенос. Попробуйте ещё раз.</p>}
+      {error && <p role="alert">{t('Не удалось завершить перенос. Попробуйте ещё раз.')}</p>}
     </aside>
   );
 }

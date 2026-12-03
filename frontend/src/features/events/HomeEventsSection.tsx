@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { Link } from 'react-router-dom';
 import { EventCard } from '@/features/events/EventCard';
 import { useEvents } from '@/hooks/useEvents';
@@ -9,9 +10,9 @@ export function HomeEventsSection() {
   return (
     <section className="home-promo-section min-w-0">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Мотособытия</h2>
+        <h2 className="text-2xl font-bold">{t('Мотособытия')}</h2>
         <Link to="/events" className="text-accent text-sm hover:underline">
-          Все события →
+          {t('Все события →')}
         </Link>
       </div>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

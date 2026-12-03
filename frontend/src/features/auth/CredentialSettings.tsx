@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useId, useState, type FormEvent } from 'react';
 import { PasswordField } from './PasswordField';
 import { Button } from '@/components/ui/Button';
@@ -53,10 +54,10 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
       setCurrent('');
       setSavedRevision((n) => n + 1);
       await refresh();
-      setFeedback(changingEmail ? 'Почта обновлена.' : 'Пароль сохранён.');
+      setFeedback(changingEmail ? t('Почта обновлена.') : t('Пароль сохранён.'));
     } catch (err) {
       setReauth(err instanceof ApiError && err.code === 'REAUTH_REQUIRED');
-      setFeedback(err instanceof ApiError ? err.message : 'Не удалось сохранить изменения.');
+      setFeedback(err instanceof ApiError ? err.message : t('Не удалось сохранить изменения.'));
     } finally {
       setBusy(false);
     }
@@ -65,7 +66,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
   if (!changingEmail && !currentEmail) {
     return (
       <p className="text-sm">
-        Сначала укажите адрес в разделе «Сменить почту». Он понадобится для входа с паролем.
+        {t('Сначала укажите адрес в разделе «Сменить почту». Он понадобится для входа с паролем.')}
       </p>
     );
   }
@@ -75,11 +76,11 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
         {changingEmail && (
           <>
             <div className="text-sm">
-              <p className="text-muted">Текущая почта</p>
-              <p className="font-medium wrap-anywhere">{currentEmail || 'Пока не указана'}</p>
+              <p className="text-muted">{t('Текущая почта')}</p>
+              <p className="font-medium wrap-anywhere">{currentEmail || t('Пока не указана')}</p>
             </div>
             <label className="grid gap-1 text-sm">
-              Новая почта
+              {t('Новая почта')}
               <Input
                 type="email"
                 autoComplete="off"
@@ -92,7 +93,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
               />
             </label>
             <label className="grid gap-1 text-sm">
-              Повторите новую почту
+              {t('Повторите новую почту')}
               <Input
                 name="confirmation"
                 type="email"
@@ -110,15 +111,15 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
             </label>
             {showMismatch && (
               <p id={mismatchId} role="alert" className="text-sm text-red-300">
-                Адреса не совпадают. Проверьте новую почту в обоих полях.
+                {t('Адреса не совпадают. Проверьте новую почту в обоих полях.')}
               </p>
             )}
           </>
         )}
         {user.loginEmail && (
           <PasswordField
-            label="Текущий пароль"
-            toggleLabel="Показывать текущий пароль"
+            label={t('Текущий пароль')}
+            toggleLabel={t('Показывать текущий пароль')}
             autoComplete="current-password"
             required
             maxLength={128}
@@ -129,8 +130,8 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
         {!changingEmail && (
           <>
             <PasswordField
-              label="Новый пароль"
-              toggleLabel="Показывать новый пароль"
+              label={t('Новый пароль')}
+              toggleLabel={t('Показывать новый пароль')}
               autoComplete="new-password"
               required
               minLength={12}
@@ -140,11 +141,11 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
               aria-describedby="new-password-help"
             />
             <p className="text-muted text-xs" id="new-password-help">
-              От 12 до 128 символов.
+              {t('От 12 до 128 символов.')}
             </p>
             <PasswordField
-              label="Повторите новый пароль"
-              toggleLabel="Показывать повторно введённый пароль"
+              label={t('Повторите новый пароль')}
+              toggleLabel={t('Показывать повторно введённый пароль')}
               name="confirmation"
               autoComplete="new-password"
               required
@@ -157,7 +158,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
             />
             {showMismatch && (
               <p id={mismatchId} role="alert" className="text-sm text-red-300">
-                Пароли не совпадают. Введите новый пароль ещё раз.
+                {t('Пароли не совпадают. Введите новый пароль ещё раз.')}
               </p>
             )}
           </>
@@ -172,7 +173,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
               : !password)
           }
         >
-          {changingEmail ? 'Сохранить почту' : 'Сохранить пароль'}
+          {changingEmail ? t('Сохранить почту') : t('Сохранить пароль')}
         </Button>
       </fieldset>
       {feedback && (
@@ -185,7 +186,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
           className="text-accent underline"
           href={'/api/v1/auth/' + user.provider + '/start?returnTo=%2Fprofile%2Fsettings'}
         >
-          Подтвердить вход
+          {t('Подтвердить вход')}
         </a>
       )}
     </form>
@@ -195,10 +196,10 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
 export function CredentialSettings({ user }: { user: Account }) {
   return (
     <div className="mt-4 space-y-3">
-      <Disclosure title="Сменить почту">
+      <Disclosure title={t('Сменить почту')}>
         <CredentialForm user={user} field="email" />
       </Disclosure>
-      <Disclosure title={user.loginEmail ? 'Сменить пароль' : 'Создать пароль'}>
+      <Disclosure title={user.loginEmail ? t('Сменить пароль') : t('Создать пароль')}>
         <CredentialForm user={user} field="password" />
       </Disclosure>
     </div>

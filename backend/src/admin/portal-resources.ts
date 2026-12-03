@@ -15,13 +15,15 @@ const fields = {
     'model',
     'type',
     'country',
+    'countryUk',
     'year',
     'engineVolume',
     'power',
     'description',
+    'descriptionUk',
     'imageUrl',
   ],
-  JournalVideo: ['title', 'youtubeId', 'channel', 'description'],
+  JournalVideo: ['title', 'titleUk', 'youtubeId', 'channel', 'description', 'descriptionUk'],
 } as const;
 type Id = keyof typeof fields;
 export function canManagePortal(resource: string, action: string) {
@@ -100,6 +102,10 @@ export function portalResources(
         if (!Number.isInteger(n) || n < min || n > max) invalid(key, 'Недопустимое число.');
         return n;
       }
+      function translation(key: string, max: number) {
+        if (!(key in input)) return undefined;
+        return input[key] == null || input[key] === '' ? null : str(key, max);
+      }
       const row = await db.$transaction(async (tx) => {
         let saved;
         if (id === 'PortalEvent') {
@@ -120,8 +126,10 @@ export function portalResources(
           const data = {
             youtubeId,
             title: str('title'),
+            titleUk: translation('titleUk', 200),
             channel: str('channel'),
             description: str('description', 4000),
+            descriptionUk: translation('descriptionUk', 4000),
           };
           saved = recordId
             ? await tx.journalVideo.update({ where: { id: recordId }, data })
@@ -143,6 +151,8 @@ export function portalResources(
             engineVolume: num('engineVolume', 1, 20000),
             imageUrl,
             description: str('description', 10000),
+            descriptionUk: translation('descriptionUk', 10000),
+            countryUk: translation('countryUk', 200),
           };
           saved = recordId
             ? await tx.journalModel.update({ where: { id: recordId }, data })
@@ -191,6 +201,7 @@ export function portalResources(
             ? ['brand', 'type']
             : ['channel'],
         properties: {
+          descriptionUk: { type: 'textarea' },
           ...(event && {
             reason: {
               type: 'textarea',

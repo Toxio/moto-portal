@@ -1,3 +1,4 @@
+import { t, locale } from '@/lib/language';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -9,22 +10,28 @@ import { useSearchDialog, type SearchDialog } from '@/hooks/useSearchDialog';
 import { formatMileage } from '@/lib/utils';
 
 function filterChips(filters: SearchDialog['filters']) {
-  const types = { motorcycle: 'Мотоцикл', part: 'Запчасть', gear: 'Экипировка' };
-  const conditions = { new: 'Новое', used: 'Б/у', 'for-parts': 'На запчасти' };
+  const types = { motorcycle: 'Мотоцикл', part: t('Запчасть'), gear: t('Экипировка') };
+  const conditions = { new: t('Новое'), used: t('Б/у'), 'for-parts': t('На запчасти') };
   const money = (n: number) =>
-    n.toLocaleString('ru') + (filters.currency ? ' ' + filters.currency : '');
+    n.toLocaleString(locale) + (filters.currency ? ' ' + filters.currency : '');
   return [
     ['q', filters.q],
     ['type', filters.type && types[filters.type]],
     ['brand', filters.brand],
     ['city', filters.city],
     ['condition', filters.condition && conditions[filters.condition]],
-    ['minPrice', filters.minPrice !== undefined ? 'Цена от ' + money(filters.minPrice) : undefined],
-    ['maxPrice', filters.maxPrice !== undefined ? 'Цена до ' + money(filters.maxPrice) : undefined],
+    [
+      'minPrice',
+      filters.minPrice !== undefined ? t('Цена от ') + money(filters.minPrice) : undefined,
+    ],
+    [
+      'maxPrice',
+      filters.maxPrice !== undefined ? t('Цена до ') + money(filters.maxPrice) : undefined,
+    ],
     [
       'maxMileageKm',
       filters.maxMileageKm !== undefined
-        ? 'Пробег до ' + formatMileage(filters.maxMileageKm)
+        ? t('Пробег до ') + formatMileage(filters.maxMileageKm)
         : undefined,
     ],
   ].filter((pair): pair is [string, string] => Boolean(pair[1]));
@@ -64,21 +71,21 @@ export default function SearchDialogPage() {
   return (
     <>
       <Helmet>
-        <title>Подбор объявлений — La Moto</title>
+        <title>{t('Подбор объявлений — La Moto')}</title>
       </Helmet>
       <div className="mx-auto max-w-6xl px-4 py-8">
         <Link to="/listings" className="text-accent text-sm hover:underline">
-          ← Все объявления
+          {t('← Все объявления')}
         </Link>
-        <h1 className="mt-3 mb-5 text-3xl font-bold">Подбор объявлений</h1>
+        <h1 className="mt-3 mb-5 text-3xl font-bold">{t('Подбор объявлений')}</h1>
         <section
           className="glass-panel space-y-4 rounded-xl p-4 sm:p-6"
-          aria-label="Поисковый диалог"
+          aria-label={t('Поисковый диалог')}
           aria-busy={busy}
         >
           {!dialog && busy && (
             <p className="text-muted" role="status">
-              Открываем диалог…
+              {t('Открываем диалог…')}
             </p>
           )}
           {dialog && (
@@ -87,7 +94,7 @@ export default function SearchDialogPage() {
                 <ol
                   ref={history}
                   aria-live="polite"
-                  aria-label="История диалога"
+                  aria-label={t('История диалога')}
                   className="max-h-80 space-y-3 overflow-y-auto"
                 >
                   {dialog.messages.map((m, index) => (
@@ -95,14 +102,14 @@ export default function SearchDialogPage() {
                       <p className="bg-accent/15 max-w-[88%] self-end rounded-xl rounded-br-sm px-4 py-2 text-sm wrap-anywhere">
                         {m.text}
                       </p>
-                      <p className="text-sm wrap-anywhere">{m.reply}</p>
+                      <p className="text-sm wrap-anywhere">{t(m.reply)}</p>
                     </li>
                   ))}
                 </ol>
               )}
-              {dialog.prompt !== lastReply && <p className="font-medium">{dialog.prompt}</p>}
+              {dialog.prompt !== lastReply && <p className="font-medium">{t(dialog.prompt)}</p>}
               {dialog.suggestions.length > 0 && (
-                <div className="flex flex-wrap gap-2" aria-label="Варианты уточнения">
+                <div className="flex flex-wrap gap-2" aria-label={t('Варианты уточнения')}>
                   {dialog.suggestions.map((s) => (
                     <Button
                       size="sm"
@@ -111,23 +118,23 @@ export default function SearchDialogPage() {
                       disabled={locked}
                       onClick={() => void send({ action: s.action })}
                     >
-                      {s.label}
+                      {t(s.label)}
                     </Button>
                   ))}
                 </div>
               )}
               <form onSubmit={submit} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <Input
-                  aria-label="Сообщение для подбора"
+                  aria-label={t('Сообщение для подбора')}
                   className="min-w-0 flex-[1_1_12rem]"
                   maxLength={200}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder="Например, Honda до 5000 км"
+                  placeholder={t('Например, Honda до 5000 км')}
                   disabled={locked}
                 />
                 <Button type="submit" disabled={locked || !text.trim()}>
-                  Отправить
+                  {t('Отправить')}
                 </Button>
               </form>
             </>
@@ -142,7 +149,7 @@ export default function SearchDialogPage() {
                   disabled={busy}
                   onClick={() => void retryRequest()}
                 >
-                  {failure.retry.kind === 'open' ? 'Загрузить диалог' : 'Повторить'}
+                  {failure.retry.kind === 'open' ? t('Загрузить диалог') : t('Повторить')}
                 </Button>
               )}
             </div>
@@ -152,17 +159,17 @@ export default function SearchDialogPage() {
           <>
             {chips.length > 0 && (
               <section
-                aria-label="Применённые фильтры"
+                aria-label={t('Применённые фильтры')}
                 className="mt-6 flex flex-wrap items-center gap-2"
               >
-                <h2 className="mr-2 text-sm font-semibold">Фильтры</h2>
+                <h2 className="mr-2 text-sm font-semibold">{t('Фильтры')}</h2>
                 {chips.map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
                     className="border-accent/40 bg-accent/10 hover:bg-accent/20 rounded-full border px-3 py-1 text-sm"
                     disabled={locked}
-                    aria-label={'Снять фильтр: ' + label}
+                    aria-label={t('Снять фильтр: ') + label}
                     onClick={() => void send({ action: 'remove:' + key })}
                   >
                     {label} <span aria-hidden="true">×</span>
@@ -174,13 +181,13 @@ export default function SearchDialogPage() {
                   disabled={locked}
                   onClick={() => void send({ action: 'reset' })}
                 >
-                  Сбросить всё
+                  {t('Сбросить всё')}
                 </Button>
               </section>
             )}
             {dialog.items.length > 0 && (
-              <section className="mt-6" aria-label="Найденные объявления">
-                <h2 className="mb-3 text-xl font-bold">Подходящие объявления</h2>
+              <section className="mt-6" aria-label={t('Найденные объявления')}>
+                <h2 className="mb-3 text-xl font-bold">{t('Подходящие объявления')}</h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {dialog.items.map((item) => (
                     <ListingCard key={item.id} listing={item} />
@@ -193,7 +200,7 @@ export default function SearchDialogPage() {
             )}
             {chips.length > 0 && dialog.items.length === 0 && (
               <p className="text-muted mt-6" role="status">
-                Объявления не найдены.
+                {t('Объявления не найдены.')}
               </p>
             )}
           </>

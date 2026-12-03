@@ -386,7 +386,7 @@ export function adminResources(
       configure(id, {
         titleProperty: 'name',
         listProperties: ['name', 'kinds'],
-        showProperties: ['id', 'name', 'kinds'],
+        showProperties: ['id', 'name', 'nameUk', 'kinds'],
         filterProperties: ['name'],
         sort: { sortBy: 'name', direction: 'asc' },
       }),
@@ -394,21 +394,21 @@ export function adminResources(
     configure('MotorcycleBrand', {
       titleProperty: 'name',
       listProperties: ['name'],
-      showProperties: ['id', 'name'],
+      showProperties: ['id', 'name', 'nameUk'],
       filterProperties: ['name'],
       sort: { sortBy: 'name', direction: 'asc' },
     }),
     configure('MotorcycleType', {
       titleProperty: 'label',
       listProperties: ['label', 'imageUrl'],
-      showProperties: ['id', 'label', 'imageUrl'],
+      showProperties: ['id', 'label', 'labelUk', 'imageUrl'],
       filterProperties: ['label'],
       sort: { sortBy: 'label', direction: 'asc' },
     }),
     configure('BikePart', {
       titleProperty: 'name',
       listProperties: ['id', 'name'],
-      showProperties: ['id', 'name', 'description'],
+      showProperties: ['id', 'name', 'nameUk', 'description', 'descriptionUk'],
       filterProperties: ['id', 'name'],
       sort: { sortBy: 'name', direction: 'asc' },
     }),

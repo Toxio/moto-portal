@@ -14,6 +14,7 @@ export const adminLocale: Locale = {
           },
         },
         JournalModel: {
+          properties: { country: 'Страна (РУС)', description: 'Описание (РУС)' },
           actions: {
             list: 'Модели журнала',
             new: 'Добавить модель',
@@ -22,6 +23,7 @@ export const adminLocale: Locale = {
           },
         },
         JournalVideo: {
+          properties: { title: 'Заголовок (РУС)', description: 'Описание (РУС)' },
           actions: {
             list: 'Видео журнала',
             new: 'Добавить видео',
@@ -30,6 +32,7 @@ export const adminLocale: Locale = {
           },
         },
         GearBrand: {
+          properties: { name: 'Название (РУС)' },
           actions: {
             new: 'Добавить бренд',
             edit: 'Редактировать бренд',
@@ -38,6 +41,7 @@ export const adminLocale: Locale = {
           },
         },
         GearMaterial: {
+          properties: { name: 'Название (РУС)' },
           actions: {
             new: 'Добавить материал',
             edit: 'Редактировать материал',
@@ -64,6 +68,7 @@ export const adminLocale: Locale = {
           },
         },
         MotorcycleBrand: {
+          properties: { name: 'Название (РУС)' },
           actions: {
             delete: 'Удалить марку',
             new: 'Добавить марку',
@@ -72,7 +77,7 @@ export const adminLocale: Locale = {
           },
         },
         MotorcycleType: {
-          properties: { label: 'Название', imageUrl: 'Ссылка на фото' },
+          properties: { label: 'Название (РУС)', imageUrl: 'Ссылка на фото' },
           actions: {
             delete: 'Удалить тип',
             new: 'Добавить тип',
@@ -81,6 +86,7 @@ export const adminLocale: Locale = {
           },
         },
         BikePart: {
+          properties: { name: 'Название (РУС)', description: 'Описание (РУС)' },
           actions: {
             list: 'Детали',
             delete: 'Удалить деталь',
@@ -139,6 +145,11 @@ export const adminLocale: Locale = {
         confirm: 'Подтвердить',
       },
       properties: {
+        nameUk: 'Название (УКР)',
+        labelUk: 'Название (УКР)',
+        countryUk: 'Страна (УКР)',
+        descriptionUk: 'Описание (УКР)',
+        titleUk: 'Заголовок (УКР)',
         timezone: 'Часовой пояс',
         location: 'Место',
         date: 'Начало',

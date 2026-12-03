@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { Link } from 'react-router-dom';
 import type { ForumCategory, ForumThread } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
@@ -19,7 +20,7 @@ export function ForumThreadCard({ thread, category }: ForumThreadCardProps) {
           </span>
           {thread.isPinned && (
             <Badge variant="premium" className="absolute top-2 right-2">
-              Закреплено
+              {t('Закреплено')}
             </Badge>
           )}
         </div>

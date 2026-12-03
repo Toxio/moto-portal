@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -21,7 +22,7 @@ type Props = {
 function locate(): Promise<Location> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('Геолокация недоступна в этом браузере.'));
+      reject(new Error(t('Геолокация недоступна в этом браузере.')));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -38,14 +39,20 @@ function locate(): Promise<Location> {
 function failure(e: unknown) {
   if (e instanceof ApiError) return e.message;
   if (e && typeof e === 'object' && 'code' in e && e.code === 1)
-    return 'Доступ к геолокации закрыт. Разрешите его в настройках браузера, чтобы показать себя.';
-  return 'Не удалось определить или сохранить позицию. Проверьте соединение и попробуйте ещё раз.';
+    return t(
+      'Доступ к геолокации закрыт. Разрешите его в настройках браузера, чтобы показать себя.',
+    );
+  return t(
+    'Не удалось определить или сохранить позицию. Проверьте соединение и попробуйте ещё раз.',
+  );
 }
 export function MapSharing(props: Props) {
   const { data, error, retry } = useApiGet(path);
   if (error)
-    return <RequestError message="Не удалось проверить видимость вашей позиции." retry={retry} />;
-  if (!data) return <p role="status">Проверяем видимость…</p>;
+    return (
+      <RequestError message={t('Не удалось проверить видимость вашей позиции.')} retry={retry} />
+    );
+  if (!data) return <p role="status">{t('Проверяем видимость…')}</p>;
   return <SharingForm {...props} initial={data.presence} />;
 }
 function MapMessagePermission() {
@@ -58,7 +65,7 @@ function MapMessagePermission() {
     try {
       await updateProfile({ allowMapMessages: allowed });
     } catch {
-      setError('Не удалось сохранить настройку. Попробуйте ещё раз.');
+      setError(t('Не удалось сохранить настройку. Попробуйте ещё раз.'));
     } finally {
       setPending(null);
     }
@@ -66,7 +73,7 @@ function MapMessagePermission() {
   return (
     <div>
       <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-3">
-        <span className="text-sm font-medium">Разрешить сообщения с карты</span>
+        <span className="text-sm font-medium">{t('Разрешить сообщения с карты')}</span>
         <input
           type="checkbox"
           role="switch"
@@ -82,8 +89,9 @@ function MapMessagePermission() {
         />
       </label>
       <p id="map-message-hint" className="mt-1 text-sm text-zinc-400">
-        Если выключить, только байкеры, с которыми вы уже переписывались, смогут написать вам с
-        карты.
+        {t(
+          'Если выключить, только байкеры, с которыми вы уже переписывались, смогут написать вам с карты.',
+        )}
       </p>
       {error && (
         <p role="alert" className="text-sm text-red-300">
@@ -123,11 +131,11 @@ function SharingForm({
       await requestApi(path, { method: 'DELETE' });
       if (mounted.current) {
         setPublished(false);
-        setNotice('Отметка скрыта.');
+        setNotice(t('Отметка скрыта.'));
         onHide();
       }
     } catch {
-      if (mounted.current) setNotice('Не удалось скрыть отметку. Повторите попытку.');
+      if (mounted.current) setNotice(t('Не удалось скрыть отметку. Повторите попытку.'));
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -153,7 +161,7 @@ function SharingForm({
         if (controller.signal.aborted) return;
         if (e instanceof ApiError && e.status === 409) {
           setVersion('');
-          setNotice('Показ изменён в другой вкладке. Обновите страницу.');
+          setNotice(t('Показ изменён в другой вкладке. Обновите страницу.'));
           onHide();
         } else if (e && typeof e === 'object' && 'code' in e && e.code === 1) {
           void hide();
@@ -207,28 +215,28 @@ function SharingForm({
     >
       <p>
         {version
-          ? 'Ваша позиция видна и обновляется.'
+          ? t('Ваша позиция видна и обновляется.')
           : published
-            ? 'На карте видна последняя позиция. Обновите её, чтобы вернуться онлайн.'
-            : 'Ваша позиция скрыта.'}
+            ? t('На карте видна последняя позиция. Обновите её, чтобы вернуться онлайн.')
+            : t('Ваша позиция скрыта.')}
       </p>
       <p className="text-sm text-zinc-400">
-        После включения все посетители увидят отметку с точностью около километра. Пока карта
-        открыта, позиция обновляется. Через 2 минуты без обновлений отметка уйдёт из «Онлайн», через
-        24 часа исчезнет совсем.
+        {t(
+          'После включения все посетители увидят отметку с точностью около километра. Пока карта открыта, позиция обновляется. Через 2 минуты без обновлений отметка уйдёт из «Онлайн», через 24 часа исчезнет совсем.',
+        )}
       </p>
       <p className="text-sm text-zinc-400">
-        Регион и модель мотоцикла взяты из{' '}
+        {t('Регион и модель мотоцикла взяты из')}{' '}
         <Link className="text-accent underline" to="/profile/settings">
-          настроек профиля
+          {t('настроек профиля')}
         </Link>
-        . Здесь их можно изменить для этой поездки.
+        {t('. Здесь их можно изменить для этой поездки.')}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <p className="mb-1 text-sm">Мой регион</p>
+          <p className="mb-1 text-sm">{t('Мой регион')}</p>
           <Select
-            aria-label="Мой регион"
+            aria-label={t('Мой регион')}
             options={sharingRegions}
             value={region}
             onChange={setRegion}
@@ -239,12 +247,12 @@ function SharingForm({
           <Input
             value={bike}
             maxLength={80}
-            placeholder="Например, Honda Africa Twin"
+            placeholder={t('Например, Honda Africa Twin')}
             onChange={(e) => setBike(e.target.value)}
           />
         </label>
         <label className="text-sm">
-          Км сегодня
+          {t('Км сегодня')}
           <Input
             type="number"
             min="0"
@@ -259,15 +267,15 @@ function SharingForm({
       <MapMessagePermission />
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy}>
-          {published ? 'Обновить мою позицию' : 'Показать меня на карте'}
+          {published ? t('Обновить мою позицию') : t('Показать меня на карте')}
         </Button>
         {published && (
           <Button type="button" variant="outline" disabled={busy} onClick={() => void hide()}>
-            Скрыть меня
+            {t('Скрыть меня')}
           </Button>
         )}
       </div>
-      {busy && <p role="status">Обрабатываем запрос…</p>}
+      {busy && <p role="status">{t('Обрабатываем запрос…')}</p>}
       {notice && <p role="status">{notice}</p>}
     </form>
   );

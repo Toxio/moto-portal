@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { EventPhotoPicker, type EventPhotoFile } from './EventPhotoPicker';
 import { Select } from '@/components/ui/Select';
@@ -12,20 +13,20 @@ import { RequestError } from '@/components/ui/RequestError';
 
 function MySubmissions({ version }: { version: number }) {
   const { data, error, retry } = useApiGet('/api/v1/me/event-submissions', 'v=' + version);
-  if (error) return <RequestError message="Не удалось загрузить заявки." retry={retry} />;
+  if (error) return <RequestError message={t('Не удалось загрузить заявки.')} retry={retry} />;
   if (!data?.items.length) return null;
   return (
     <div className="mt-5">
-      <h3 className="font-semibold">Мои заявки</h3>
+      <h3 className="font-semibold">{t('Мои заявки')}</h3>
       <ul>
         {data.items.map((e) => (
           <li className="border-b border-white/10 py-2" key={e.id}>
             {e.title} ·{' '}
             {e.state === 'pending'
-              ? 'На рассмотрении'
+              ? t('На рассмотрении')
               : e.state === 'approved'
-                ? 'Опубликовано'
-                : 'Отклонено'}{' '}
+                ? t('Опубликовано')
+                : t('Отклонено')}{' '}
             {e.reason}
           </li>
         ))}
@@ -76,11 +77,11 @@ function SubmissionForm() {
     const date = eventInstant(v('date'), zone),
       end = eventInstant(v('endDate'), zone);
     if (!date || !end) {
-      setNotice('Это время недоступно в выбранном часовом поясе. Измените время.');
+      setNotice(t('Это время недоступно в выбранном часовом поясе. Измените время.'));
       return;
     }
     if (!(end > date)) {
-      setNotice('Окончание должно быть позже начала.');
+      setNotice(t('Окончание должно быть позже начала.'));
       return;
     }
     const gallery = v('gallery').split(/\s+/).filter(Boolean);
@@ -88,7 +89,7 @@ function SubmissionForm() {
       gallery.length + Math.max(0, photos.length - (coverLink.trim() ? 0 : 1)) > 12 ||
       gallery.some((link) => !URL.canParse(link) || new URL(link).protocol !== 'https:')
     ) {
-      setNotice('В галерее может быть до 12 фотографий, включая файлы и HTTPS-ссылки.');
+      setNotice(t('В галерее может быть до 12 фотографий, включая файлы и HTTPS-ссылки.'));
       return;
     }
     const controller = new AbortController();
@@ -98,7 +99,7 @@ function SubmissionForm() {
     setNotice('');
     try {
       for (const [index, photo] of photos.entries()) {
-        setProgress('Загружаем фото ' + (index + 1) + ' из ' + photos.length + '…');
+        setProgress(t('Загружаем фото ') + (index + 1) + t(' из ') + photos.length + '…');
         await requestApi('/api/v1/event-photos/' + photo.id, {
           method: 'PUT',
           signal: controller.signal,
@@ -106,7 +107,7 @@ function SubmissionForm() {
           body: photo.body,
         });
       }
-      setProgress('Отправляем заявку…');
+      setProgress(t('Отправляем заявку…'));
       await requestJson('/api/v1/event-submissions', {
         signal: controller.signal,
         method: 'POST',
@@ -133,17 +134,17 @@ function SubmissionForm() {
       setCoverLink('');
       submissionId.current = null;
       setVersion((n) => n + 1);
-      setNotice('Заявка отправлена на рассмотрение.');
+      setNotice(t('Заявка отправлена на рассмотрение.'));
     } catch (e) {
       if (controller.signal.aborted) return;
       setNotice(
         e instanceof ApiError && e.status === 400
           ? e.code === 'INVALID_INPUT' || e.code === 'INVALID_PHOTO'
             ? e.message
-            : 'Проверьте даты, длину полей и HTTPS-ссылки.'
+            : t('Проверьте даты, длину полей и HTTPS-ссылки.')
           : e instanceof ApiError && [413, 415, 507].includes(e.status)
             ? e.message
-            : 'Не удалось отправить заявку. Попробуйте ещё раз.',
+            : t('Не удалось отправить заявку. Попробуйте ещё раз.'),
       );
     } finally {
       attempt.current = null;
@@ -153,11 +154,11 @@ function SubmissionForm() {
   }
   return (
     <section
-      aria-label="Заявка на событие"
+      aria-label={t('Заявка на событие')}
       className="mx-auto my-6 max-w-3xl rounded-xl border border-white/10 bg-zinc-900 p-4 sm:p-7"
     >
       <h2 className="mb-4 border-b border-white/10 pb-4 text-2xl font-semibold">
-        Заявка на событие
+        {t('Заявка на событие')}
       </h2>
       {user ? (
         <>
@@ -168,9 +169,9 @@ function SubmissionForm() {
             >
               {(
                 [
-                  ['title', 'Название', 160],
-                  ['city', 'Город', 100],
-                  ['location', 'Место встречи', 200],
+                  ['title', t('Название'), 160],
+                  ['city', t('Город'), 100],
+                  ['location', t('Место встречи'), 200],
                 ] as const
               ).map(([name, label, max]) => (
                 <label key={name} className={name === 'title' ? 'sm:col-span-2' : undefined}>
@@ -184,7 +185,7 @@ function SubmissionForm() {
                 </label>
               ))}
               <label className="sm:col-span-2">
-                Описание
+                {t('Описание')}
                 <textarea
                   required
                   maxLength={4000}
@@ -194,16 +195,16 @@ function SubmissionForm() {
                 />
               </label>
               <div className="sm:col-span-2">
-                <p>Часовой пояс события</p>
+                <p>{t('Часовой пояс события')}</p>
                 <Select
-                  aria-label="Часовой пояс события"
+                  aria-label={t('Часовой пояс события')}
                   value={zone}
                   onChange={setZone}
                   options={zones}
                 />
               </div>
               <label>
-                Начало
+                {t('Начало')}
                 <Input
                   type="datetime-local"
                   name="date"
@@ -217,7 +218,7 @@ function SubmissionForm() {
                 />
               </label>
               <label>
-                Окончание
+                {t('Окончание')}
                 <Input
                   type="datetime-local"
                   name="endDate"
@@ -236,7 +237,7 @@ function SubmissionForm() {
                     role="alert"
                     className="mt-1 block text-sm text-red-300"
                   >
-                    Укажите дату и время окончания позже начала события.
+                    {t('Укажите дату и время окончания позже начала события.')}
                   </span>
                 )}
               </label>
@@ -248,13 +249,13 @@ function SubmissionForm() {
                 linkedCover={Boolean(coverLink.trim())}
               />
               <Disclosure
-                title="Добавить ссылки на фото или сайт организатора"
+                title={t('Добавить ссылки на фото или сайт организатора')}
                 className="sm:col-span-2"
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   {['sourceUrl', 'imageUrl'].map((name, i) => (
                     <label key={name} className={name === 'title' ? 'sm:col-span-2' : undefined}>
-                      {i ? 'Ссылка на обложку' : 'Сайт организатора'}
+                      {i ? t('Ссылка на обложку') : t('Сайт организатора')}
                       <Input
                         name={name}
                         {...(name === 'imageUrl' && {
@@ -269,13 +270,13 @@ function SubmissionForm() {
                     </label>
                   ))}
                   <label className="sm:col-span-2">
-                    Галерея · до 12 HTTPS-ссылок, по одной на строку
+                    {t('Галерея · до 12 HTTPS-ссылок, по одной на строку')}
                     <textarea name="gallery" className="bg-secondary block w-full rounded-lg p-3" />
                   </label>
                 </div>
               </Disclosure>
               <Button disabled={busy || preparing} className="justify-self-start">
-                {busy ? progress : 'Отправить на рассмотрение'}
+                {busy ? progress : t('Отправить на рассмотрение')}
               </Button>
             </fieldset>
           </form>
@@ -283,7 +284,7 @@ function SubmissionForm() {
           <MySubmissions key={user.id} version={version} />
         </>
       ) : (
-        <Button onClick={openAuthModal}>Войти и предложить событие</Button>
+        <Button onClick={openAuthModal}>{t('Войти и предложить событие')}</Button>
       )}
     </section>
   );

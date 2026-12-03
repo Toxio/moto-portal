@@ -1,3 +1,4 @@
+import { contentLanguage, translated } from './language.js';
 import { gearProperties, type GearFields } from './gear.js';
 import type { FastifyInstance } from 'fastify';
 import { Prisma, type PrismaClient } from '@prisma/client';
@@ -312,8 +313,8 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
     type: 'array',
     items: {
       type: 'object',
-      required: ['id', 'name', 'kinds'],
-      properties: { id: text, name: text, kinds: { type: 'array', items: text } },
+      required: ['id', 'name', 'kinds', 'value'],
+      properties: { id: text, name: text, value: text, kinds: { type: 'array', items: text } },
     },
   };
   app.get(
@@ -330,12 +331,18 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         },
       },
     },
-    async () => {
+    async (request, reply) => {
+      const lang = contentLanguage(request, reply);
       const [brands, materials] = await Promise.all([
         db.gearBrand.findMany({ orderBy: { name: 'asc' } }),
         db.gearMaterial.findMany({ orderBy: { name: 'asc' } }),
       ]);
-      return { brands, materials };
+      const present = (row: (typeof brands)[number]) => ({
+        ...row,
+        value: row.name,
+        name: translated(lang, row.name, row.nameUk),
+      });
+      return { brands: brands.map(present), materials: materials.map(present) };
     },
   );
   registerMotorcycleCatalog(app, db);
@@ -453,12 +460,19 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         },
       },
     },
-    async () => ({
-      items: await db.bikePart.findMany({
-        select: { id: true, name: true, description: true },
+    async (request, reply) => {
+      const lang = contentLanguage(request, reply);
+      const rows = await db.bikePart.findMany({
         orderBy: { id: 'asc' },
-      }),
-      nextCursor: null,
-    }),
+      });
+      return {
+        items: rows.map((row) => ({
+          id: row.id,
+          name: translated(lang, row.name, row.nameUk),
+          description: translated(lang, row.description, row.descriptionUk),
+        })),
+        nextCursor: null,
+      };
+    },
   );
 }

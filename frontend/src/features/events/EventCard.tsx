@@ -1,10 +1,11 @@
+import { t, locale } from '@/lib/language';
 import { Link } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
 import { Card } from '@/components/ui/Card';
 
 type Event = ResponseBody<'/api/v1/events'>['items'][number];
 function eventSchedule(event: Event) {
-  return new Intl.DateTimeFormat('ru', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: event.timezone,
@@ -13,7 +14,7 @@ function eventSchedule(event: Event) {
 export function EventAgendaItem({ event }: { event: Event }) {
   const start = new Date(event.date);
   const local = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('ru', { ...options, timeZone: event.timezone }).format(start);
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: event.timezone }).format(start);
 
   return (
     <Link
@@ -61,13 +62,13 @@ export function EventAgendaItem({ event }: { event: Event }) {
 
 export function EventCard({ event, expanded = false }: { event: Event; expanded?: boolean }) {
   const start = new Date(event.date);
-  const dayFormat = new Intl.DateTimeFormat('ru', { day: '2-digit', timeZone: event.timezone });
-  const monthFormat = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: event.timezone });
+  const dayFormat = new Intl.DateTimeFormat(locale, { day: '2-digit', timeZone: event.timezone });
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: event.timezone });
   const url = '/events/' + encodeURIComponent(event.id);
   const cover = event.imageUrl && (
     <img
       src={event.imageUrl}
-      alt={expanded ? 'Обложка события «' + event.title + '»' : ''}
+      alt={expanded ? t('Обложка события «') + event.title + '»' : ''}
       loading="lazy"
       className={
         expanded
@@ -84,7 +85,7 @@ export function EventCard({ event, expanded = false }: { event: Event; expanded?
           href={event.imageUrl}
           target="_blank"
           rel="noreferrer"
-          aria-label="Открыть обложку в полном размере"
+          aria-label={t('Открыть обложку в полном размере')}
         >
           {cover}
         </a>
@@ -129,18 +130,18 @@ export function EventCard({ event, expanded = false }: { event: Event; expanded?
                 target="_blank"
                 className="bg-secondary inline-block rounded-lg px-4 py-2 text-sm font-medium hover:underline"
               >
-                Сайт организатора ↗
+                {t('Сайт организатора ↗')}
               </a>
             )}
             {!!event.gallery.length && (
               <section>
-                <h2 className="mb-2 font-semibold">Фотографии</h2>
+                <h2 className="mb-2 font-semibold">{t('Фотографии')}</h2>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {event.gallery.map((src, i) => (
                     <a key={i} href={src} target="_blank" rel="noreferrer">
                       <img
                         src={src}
-                        alt={'Открыть фото ' + (i + 1)}
+                        alt={t('Открыть фото ') + (i + 1)}
                         loading="lazy"
                         className="aspect-square w-full rounded-lg object-scale-down"
                       />
@@ -155,7 +156,7 @@ export function EventCard({ event, expanded = false }: { event: Event; expanded?
             className="text-accent mt-4 inline-block text-sm font-medium hover:underline"
             to={url}
           >
-            Подробнее →
+            {t('Подробнее →')}
           </Link>
         )}
       </div>

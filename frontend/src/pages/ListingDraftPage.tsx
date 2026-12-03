@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
@@ -22,7 +23,9 @@ import { DraftPhotos } from '@/features/listings/DraftPhotos';
 export default function ListingDraftPage() {
   const { user } = useAuth();
   return (
-    <AccountRequired message="Войдите, чтобы создать объявление или продолжить сохранённый черновик.">
+    <AccountRequired
+      message={t('Войдите, чтобы создать объявление или продолжить сохранённый черновик.')}
+    >
       {user && <ListingDraftEditor key={user.id} />}
     </AccountRequired>
   );
@@ -121,19 +124,19 @@ function ListingDraftEditor() {
   return (
     <>
       <Helmet>
-        <title>Новое объявление — La Moto</title>
+        <title>{t('Новое объявление — La Moto')}</title>
       </Helmet>
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
         <Link to="/listings" className="text-accent text-sm hover:underline">
-          ← Все объявления
+          {t('← Все объявления')}
         </Link>
-        <h1 className="mt-4 mb-6 text-3xl font-bold">Новое объявление</h1>
+        <h1 className="mt-4 mb-6 text-3xl font-bold">{t('Новое объявление')}</h1>
         <section className="glass-panel space-y-5 rounded-xl p-4 sm:p-6" aria-busy={busy}>
-          {!error && !visibleDraft && <p role="status">Открываем черновик…</p>}
+          {!error && !visibleDraft && <p role="status">{t('Открываем черновик…')}</p>}
           {closed && (
             <div className="space-y-3">
-              <p>Этот черновик отменён.</p>
-              <Button onClick={() => setParams({}, { replace: true })}>Начать заново</Button>
+              <p>{t('Этот черновик отменён.')}</p>
+              <Button onClick={() => setParams({}, { replace: true })}>{t('Начать заново')}</Button>
             </div>
           )}
           {visibleDraft && !closed && (
@@ -154,7 +157,7 @@ function ListingDraftEditor() {
                       {visibleDraft.media[0] && (
                         <ListingPhoto
                           src={visibleDraft.media[0].imageUrl}
-                          alt="Обложка объявления"
+                          alt={t('Обложка объявления')}
                         />
                       )}
                       <div className="space-y-1 p-4">
@@ -163,7 +166,8 @@ function ListingDraftEditor() {
                         <p className="text-muted text-sm">{fields.city}</p>
                         {fields.type === 'motorcycle' && fields.mileageKm != null && (
                           <p className="text-muted text-sm">
-                            Пробег {formatMileage(fields.mileageKm)}
+                            {t('Пробег ')}
+                            {formatMileage(fields.mileageKm)}
                           </p>
                         )}
                         {fields.type === 'gear' && <GearSummary fields={fields} />}
@@ -174,9 +178,9 @@ function ListingDraftEditor() {
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Button onClick={publish}>Опубликовать</Button>
+                      <Button onClick={publish}>{t('Опубликовать')}</Button>
                       <Button variant="secondary" onClick={() => setStep('photos')}>
-                        Изменить фото
+                        {t('Изменить фото')}
                       </Button>
                     </div>
                   </>
@@ -210,12 +214,12 @@ function ListingDraftEditor() {
                   variant="secondary"
                   onClick={() => setParams({}, { replace: true })}
                 >
-                  Открыть свой черновик
+                  {t('Открыть свой черновик')}
                 </Button>
               )}
               {(conflict || (!visibleDraft && !missing)) && (
                 <Button size="sm" variant="secondary" onClick={reload}>
-                  {conflict ? 'Загрузить актуальную версию' : 'Повторить'}
+                  {conflict ? t('Загрузить актуальную версию') : t('Повторить')}
                 </Button>
               )}
             </div>
@@ -223,13 +227,13 @@ function ListingDraftEditor() {
           {visibleDraft && !closed && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
               <span className="text-muted text-xs" role="status">
-                {busy ? 'Сохраняем…' : 'Ответы сохранены в черновике'}
+                {busy ? t('Сохраняем…') : t('Ответы сохранены в черновике')}
               </span>
               {confirmCancel ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  Отменить черновик?
+                  {t('Отменить черновик?')}
                   <Button size="sm" variant="secondary" disabled={busy} onClick={cancel}>
-                    Да, отменить
+                    {t('Да, отменить')}
                   </Button>
                   <Button
                     size="sm"
@@ -237,7 +241,7 @@ function ListingDraftEditor() {
                     disabled={busy}
                     onClick={() => setConfirmCancel(false)}
                   >
-                    Оставить
+                    {t('Оставить')}
                   </Button>
                 </div>
               ) : (
@@ -247,7 +251,7 @@ function ListingDraftEditor() {
                   disabled={busy}
                   onClick={() => setConfirmCancel(true)}
                 >
-                  Отменить черновик
+                  {t('Отменить черновик')}
                 </Button>
               )}
             </div>

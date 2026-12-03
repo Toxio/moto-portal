@@ -1,9 +1,10 @@
+import { t, locale } from '@/lib/language';
 export function cn(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
 export function formatPrice(price: number, currency: string): string {
-  return new Intl.NumberFormat('uk-UA', {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,
@@ -17,18 +18,18 @@ export function listingPrice(item: {
   dealMode?: string;
   negotiable?: boolean;
 }): string {
-  if (item.dealMode === 'exchange') return 'Обмен';
-  if (item.dealMode === 'free') return 'Бесплатно';
+  if (item.dealMode === 'exchange') return t('Обмен');
+  if (item.dealMode === 'free') return t('Бесплатно');
   if (item.price === undefined || !item.currency) return '';
   return formatPrice(item.price, item.currency) + (item.negotiable ? ' · Торг' : '');
 }
 
 export function formatMileage(km: number): string {
-  return km.toLocaleString('uk-UA') + ' км';
+  return km.toLocaleString(locale) + ' км';
 }
 
 export function formatDate(date: string): string {
-  return new Intl.DateTimeFormat('uk-UA', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

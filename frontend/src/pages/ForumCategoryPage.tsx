@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -50,7 +51,7 @@ export function ForumCategoryPage() {
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-2xl font-bold">{category?.name}</h1>
           <Button size="sm" onClick={() => setShowNew(true)}>
-            + Новая тема
+            {t('+ Новая тема')}
           </Button>
         </div>
 
@@ -62,7 +63,8 @@ export function ForumCategoryPage() {
                 <div className="flex-1">
                   <h2 className="font-medium">{thread.title}</h2>
                   <p className="text-muted text-xs">
-                    {thread.author} · {formatDate(thread.createdAt)} · {thread.replyCount} ответов
+                    {thread.author} · {formatDate(thread.createdAt)} · {thread.replyCount}
+                    {t(' ответов')}
                   </p>
                 </div>
                 <span className="text-muted text-sm">❤️ {thread.likes}</span>
@@ -72,14 +74,14 @@ export function ForumCategoryPage() {
         </div>
       </div>
 
-      <Modal open={showNew} onClose={() => setShowNew(false)} title="Новая тема">
+      <Modal open={showNew} onClose={() => setShowNew(false)} title={t('Новая тема')}>
         <Input
-          placeholder="Заголовок темы"
+          placeholder={t('Заголовок темы')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
         <Button className="mt-4 w-full" onClick={handleCreate}>
-          Создать
+          {t('Создать')}
         </Button>
       </Modal>
     </>

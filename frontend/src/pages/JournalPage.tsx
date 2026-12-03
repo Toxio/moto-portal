@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Tabs } from '@/components/ui/Tabs';
@@ -5,8 +6,8 @@ import { JournalModelsTab } from '@/features/journal/JournalModelsTab';
 import { JournalVideosTab } from '@/features/journal/JournalVideosTab';
 
 const JOURNAL_TABS = [
-  { id: 'videos', label: 'Видео' },
-  { id: 'models', label: 'Модели' },
+  { id: 'videos', label: t('Видео') },
+  { id: 'models', label: t('Модели') },
 ] as const;
 
 export function JournalPage() {
@@ -16,14 +17,14 @@ export function JournalPage() {
   return (
     <>
       <Helmet>
-        <title>Мото журнал — La Moto</title>
-        <meta name="description" content="Модели и видео для байкеров — La Moto Journal" />
+        <title>{t('Мото журнал — La Moto')}</title>
+        <meta name="description" content={t('Модели и видео для байкеров — La Moto Journal')} />
       </Helmet>
 
       <div className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6">
           <h1 className="text-3xl font-bold">Журнал</h1>
-          <p className="text-muted mt-2">Модели и видео для байкеров</p>
+          <p className="text-muted mt-2">{t('Модели и видео для байкеров')}</p>
         </div>
 
         <Tabs

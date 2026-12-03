@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useId, useState, type ComponentProps } from 'react';
 import { Input } from '@/components/ui/Input';
 
@@ -26,7 +27,7 @@ export function PasswordField({ label, toggleLabel, ...props }: Props) {
           aria-controls={passwordId}
           aria-label={toggleLabel}
           aria-pressed={showPassword}
-          title={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+          title={showPassword ? t('Скрыть пароль') : t('Показать пароль')}
           className="text-muted focus-visible:ring-accent absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg hover:text-white focus-visible:ring-2 focus-visible:outline-none"
           onClick={() => setShowPassword((shown) => !shown)}
         >

@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ForumThreadCard } from '@/features/forum/ForumThreadCard';
@@ -18,9 +19,9 @@ export function HomeForumSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Форум · демотемы</h2>
+        <h2 className="text-2xl font-bold">{t('Форум · демотемы')}</h2>
         <Link to="/forum" className="text-accent text-sm hover:underline">
-          Весь форум →
+          {t('Весь форум →')}
         </Link>
       </div>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

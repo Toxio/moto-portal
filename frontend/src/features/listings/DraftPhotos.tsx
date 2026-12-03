@@ -1,3 +1,4 @@
+import { locale, t } from '@/lib/language';
 import { uploadBody, isPhonePhoto } from '@/lib/photoUpload';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -30,7 +31,11 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
       !file.size ||
       file.size > maxMb * 1024 * 1024
     ) {
-      setFileError(`Выберите фотографию JPEG, PNG, WebP, HEIC или HEIF размером до ${maxMb} МБ.`);
+      setFileError(
+        locale === 'uk'
+          ? `Виберіть фотографію JPEG, PNG, WebP, HEIC або HEIF розміром до ${maxMb} МБ.`
+          : `Выберите фотографию JPEG, PNG, WebP, HEIC или HEIF размером до ${maxMb} МБ.`,
+      );
       return;
     }
     setFileError('');
@@ -41,7 +46,9 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
         const body = await uploadBody(file).catch(() => null);
         if (!body) {
           setFileError(
-            'Не удалось подготовить фото. Выберите JPEG, PNG, WebP, HEIC или HEIF до 32 Мп и 12 000 пикселей по каждой стороне.',
+            t(
+              'Не удалось подготовить фото. Выберите JPEG, PNG, WebP, HEIC или HEIF до 32 Мп и 12 000 пикселей по каждой стороне.',
+            ),
           );
           return;
         }
@@ -86,8 +93,11 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
   return (
     <div className="space-y-4">
       <p className="text-muted text-sm">
-        До 8 фотографий в формате JPEG, PNG, WebP, HEIC или HEIF, до {maxMb} МБ каждая. Первое фото
-        станет обложкой. Меняйте порядок перетаскиванием или стрелками.
+        {t('До 8 фотографий в формате JPEG, PNG, WebP, HEIC или HEIF, до ')}
+        {maxMb}
+        {t(
+          ' МБ каждая. Первое фото станет обложкой. Меняйте порядок перетаскиванием или стрелками.',
+        )}
       </p>
       <ol className="grid grid-cols-2 items-start gap-2 sm:grid-cols-4">
         {Array.from({ length: 8 }, (_, index) => {
@@ -106,11 +116,15 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                     <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
                     <circle cx="12" cy="13" r="4" />
                   </svg>
-                  {photo ? 'Повторить загрузку' : index === media.length ? 'Добавить фото' : null}
+                  {photo
+                    ? t('Повторить загрузку')
+                    : index === media.length
+                      ? t('Добавить фото')
+                      : null}
                   <input
                     type="file"
                     className="sr-only"
-                    aria-label={photo ? 'Повторить загрузку' : 'Добавить фото'}
+                    aria-label={photo ? t('Повторить загрузку') : t('Добавить фото')}
                     accept="image/jpeg,image/png,image/webp,.heic,.heif"
                     onChange={(e) => {
                       upload(e.target.files?.[0], photo?.id);
@@ -123,7 +137,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                     type="button"
                     onClick={() => reorder(ids.filter((id) => id !== photo.id))}
                   >
-                    Убрать
+                    {t('Убрать')}
                   </button>
                 )}
               </li>
@@ -149,7 +163,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                 />
                 {index === 0 && (
                   <span className="absolute bottom-1 left-1 rounded bg-black/80 px-2 text-xs">
-                    Обложка
+                    {t('Обложка')}
                   </span>
                 )}
               </div>
@@ -157,7 +171,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                 {index > 0 && (
                   <button
                     type="button"
-                    aria-label="Переместить раньше"
+                    aria-label={t('Переместить раньше')}
                     onClick={() => move(index, index - 1)}
                   >
                     ←
@@ -166,7 +180,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                 {index < media.length - 1 && (
                   <button
                     type="button"
-                    aria-label="Переместить позже"
+                    aria-label={t('Переместить позже')}
                     onClick={() => move(index, index + 1)}
                   >
                     →
@@ -174,11 +188,11 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                 )}
                 {index > 0 && (
                   <button type="button" onClick={() => move(index, 0)}>
-                    На обложку
+                    {t('На обложку')}
                   </button>
                 )}
                 <button type="button" onClick={() => setRemoveId(photo.id)}>
-                  Убрать
+                  {t('Убрать')}
                 </button>
                 {removeId === photo.id && (
                   <>
@@ -186,10 +200,10 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                       type="button"
                       onClick={() => reorder(ids.filter((id) => id !== photo.id))}
                     >
-                      Да, убрать
+                      {t('Да, убрать')}
                     </button>
                     <button type="button" onClick={() => setRemoveId(null)}>
-                      Отмена
+                      {t('Отмена')}
                     </button>
                   </>
                 )}
@@ -200,7 +214,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
       </ol>
       {uploading && (
         <p role="status" className="text-muted text-sm">
-          Загружаем и обрабатываем фото…
+          {t('Загружаем и обрабатываем фото…')}
         </p>
       )}
       {fileError && (
@@ -209,7 +223,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
         </p>
       )}
       <Button type="button" disabled={!ready} onClick={onPreview}>
-        К предпросмотру
+        {t('К предпросмотру')}
       </Button>
     </div>
   );

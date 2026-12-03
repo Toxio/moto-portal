@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import ReactSelect from 'react-select';
 
@@ -22,7 +23,7 @@ export function Select({
   ...props
 }: SelectProps) {
   const [localValue, setLocalValue] = useState(defaultValue ?? '');
-  const placeholder = options.find((option) => option.value === '')?.label ?? 'Выберите вариант';
+  const placeholder = options.find((option) => option.value === '')?.label ?? t('Выберите вариант');
   const choices = required ? options.filter((option) => option.value !== '') : options;
   const selected = choices.find((option) => option.value === (value ?? localValue));
 
@@ -41,7 +42,7 @@ export function Select({
       }}
       placeholder={placeholder}
       isSearchable={choices.length > 8}
-      noOptionsMessage={() => 'Ничего не найдено'}
+      noOptionsMessage={() => t('Ничего не найдено')}
       menuPlacement="auto"
       menuPortalTarget={document.body}
       styles={{ menuPortal: (base) => ({ ...base, zIndex: 80 }) }}

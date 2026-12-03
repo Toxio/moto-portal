@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { legacyIcons, motorcycleIcons } from './bikeIcons';
 import { ProfileAvatar } from './ProfileAvatar';
 import type { Account } from './AuthContext';
@@ -20,7 +21,7 @@ export function BikeIconPicker({
     'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-center text-xs has-checked:border-accent has-checked:bg-accent/15 has-focus-visible:ring-2 has-focus-visible:ring-white';
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-sm">Иконка на карте</legend>
+      <legend className="mb-2 text-sm">{t('Иконка на карте')}</legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {avatarUrl && onAvatar && (
           <label className={card}>

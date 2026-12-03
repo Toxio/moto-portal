@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useEffect, useRef, useState } from 'react';
 import { uploadBody, isPhonePhoto } from '@/lib/photoUpload';
 
@@ -35,7 +36,7 @@ export function EventPhotoPicker({
   async function add(files: File[]) {
     setError('');
     if (photos.length + files.length > (linkedCover ? 12 : 13)) {
-      setError('Можно выбрать обложку и до 12 фотографий галереи.');
+      setError(t('Можно выбрать обложку и до 12 фотографий галереи.'));
       return;
     }
     setPreparing(true);
@@ -47,32 +48,32 @@ export function EventPhotoPicker({
           file.size > 8 * 1024 * 1024 ||
           !(['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || isPhonePhoto(file))
         )
-          throw new Error('Проверьте формат и размер файла «' + file.name + '».');
+          throw new Error(t('Проверьте формат и размер файла «') + file.name + '».');
         let body: Blob;
         try {
           body = await uploadBody(file);
         } catch {
           throw new Error(
-            'Не удалось прочитать «' + file.name + '». Попробуйте другую фотографию.',
+            t('Не удалось прочитать «') + file.name + t('». Попробуйте другую фотографию.'),
           );
         }
         additions.push({ id: crypto.randomUUID(), name: file.name, body });
       }
       onChange([...photos, ...additions]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось открыть файл.');
+      setError(e instanceof Error ? e.message : t('Не удалось открыть файл.'));
     } finally {
       setPreparing(false);
     }
   }
   return (
     <fieldset disabled={preparing} className="min-w-0 sm:col-span-2">
-      <legend className="font-medium">Фотографии события</legend>
+      <legend className="font-medium">{t('Фотографии события')}</legend>
       <p className="mb-3 text-sm text-zinc-400">
         {linkedCover
-          ? 'Обложка задана ссылкой. Выбранные файлы попадут в галерею.'
-          : 'Первое фото станет обложкой. Остальные попадут в галерею.'}{' '}
-        До 12 фото в галерее. JPEG, PNG, WebP, HEIC или HEIF, до 8 МБ каждое.
+          ? t('Обложка задана ссылкой. Выбранные файлы попадут в галерею.')
+          : t('Первое фото станет обложкой. Остальные попадут в галерею.')}{' '}
+        {t('До 12 фото в галерее. JPEG, PNG, WebP, HEIC или HEIF, до 8 МБ каждое.')}
       </p>
       <input
         className="sr-only"
@@ -80,7 +81,7 @@ export function EventPhotoPicker({
         type="file"
         multiple
         tabIndex={-1}
-        aria-label="Фотографии с устройства"
+        aria-label={t('Фотографии с устройства')}
         accept="image/jpeg,image/png,image/webp,.heic,.heif"
         onChange={(e) => {
           const files = Array.from(e.currentTarget.files ?? []);
@@ -93,7 +94,7 @@ export function EventPhotoPicker({
         onClick={() => picker.current?.click()}
         className="hover:border-accent rounded-lg border border-dashed border-white/30 px-4 py-3"
       >
-        {preparing ? 'Подготавливаем фото…' : 'Добавить фото с устройства'}
+        {preparing ? t('Подготавливаем фото…') : t('Добавить фото с устройства')}
       </button>
       {error && (
         <p role="alert" className="mt-2 text-red-300">
@@ -107,22 +108,22 @@ export function EventPhotoPicker({
               <PhotoPreview photo={photo} />
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                 {index === 0 && !linkedCover ? (
-                  <span>Обложка</span>
+                  <span>{t('Обложка')}</span>
                 ) : !linkedCover ? (
                   <button
                     type="button"
                     onClick={() => onChange([photo, ...photos.filter((p) => p !== photo)])}
                   >
-                    На обложку
+                    {t('На обложку')}
                   </button>
                 ) : null}
                 <button
                   className="ml-auto text-zinc-300 underline"
                   type="button"
-                  aria-label={'Убрать ' + photo.name}
+                  aria-label={t('Убрать ') + photo.name}
                   onClick={() => onChange(photos.filter((p) => p !== photo))}
                 >
-                  Убрать
+                  {t('Убрать')}
                 </button>
               </div>
             </li>

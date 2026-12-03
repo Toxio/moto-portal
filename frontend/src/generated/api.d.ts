@@ -184,6 +184,10 @@ export interface paths {
           content: {
             'application/json': {
               items: string[];
+              options: {
+                value: string;
+                label: string;
+              }[];
             };
           };
         };
@@ -2303,11 +2307,13 @@ export interface operations {
             brands: {
               id: string;
               name: string;
+              value: string;
               kinds: string[];
             }[];
             materials: {
               id: string;
               name: string;
+              value: string;
               kinds: string[];
             }[];
           };

@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { paths } from '@/generated/api';
@@ -14,7 +15,11 @@ import type { DraftAnswer } from './listingDraft';
 type OwnedListing = ResponseBody<'/api/v1/me/listings'>['items'][number];
 type Update =
   paths['/api/v1/me/listings/{id}']['patch']['requestBody']['content']['application/json'];
-const statuses = { published: 'Опубликовано', sold: 'Продано', archived: 'Снято с публикации' };
+const statuses = {
+  published: t('Опубликовано'),
+  sold: 'Продано',
+  archived: t('Снято с публикации'),
+};
 
 function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () => void }) {
   const [listing, setListing] = useState(initial);
@@ -41,7 +46,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
       setListing(saved);
       setEditing(false);
       setConfirmation(null);
-      setNotice(update.status ? statuses[saved.status] : 'Изменения сохранены.');
+      setNotice(update.status ? statuses[saved.status] : t('Изменения сохранены.'));
     } catch (reason) {
       setError(reason);
     } finally {
@@ -101,16 +106,16 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
                 setNotice('');
               }}
             >
-              Редактировать
+              {t('Редактировать')}
             </Button>
             {listing.status === 'published' && (
               <Button variant="ghost" size="sm" onClick={() => setConfirmation('sold')}>
-                Отметить проданным
+                {t('Отметить проданным')}
               </Button>
             )}
             {listing.status !== 'archived' && (
               <Button variant="ghost" size="sm" onClick={() => setConfirmation('archived')}>
-                Снять с публикации
+                {t('Снять с публикации')}
               </Button>
             )}
           </div>
@@ -121,10 +126,10 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
               step="edit"
               fields={listing}
               onAnswer={saveFields}
-              submitLabel="Сохранить изменения"
+              submitLabel={t('Сохранить изменения')}
             />
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-              Отменить редактирование
+              {t('Отменить редактирование')}
             </Button>
           </>
         )}
@@ -132,15 +137,15 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
           <div className="space-y-2">
             <p className="text-sm">
               {confirmation === 'sold'
-                ? 'Отметить объявление проданным?'
-                : 'Снять объявление с публикации?'}{' '}
-              Оно исчезнет из каталога.
+                ? t('Отметить объявление проданным?')
+                : t('Снять объявление с публикации?')}{' '}
+              {t('Оно исчезнет из каталога.')}
             </p>
             <Button size="sm" onClick={() => void save({ status: confirmation })}>
-              Подтвердить
+              {t('Подтвердить')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmation(null)}>
-              Отмена
+              {t('Отмена')}
             </Button>
           </div>
         )}
@@ -152,15 +157,15 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
       )}
       {stale ? (
         <RequestError
-          message="Объявление изменилось. Загрузите актуальные данные."
+          message={t('Объявление изменилось. Загрузите актуальные данные.')}
           retry={reload}
         />
       ) : (
         error != null && (
           <p role="alert" className="text-sm text-red-300">
             {error instanceof ApiError && [400, 422].includes(error.status)
-              ? 'Проверьте заполненные поля.'
-              : 'Не удалось сохранить изменения. Повторите попытку.'}
+              ? t('Проверьте заполненные поля.')
+              : t('Не удалось сохранить изменения. Повторите попытку.')}
           </p>
         )
       )}
@@ -177,22 +182,24 @@ export function MyListings() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="my-listings-title" className="text-xl font-semibold">
-          Мои объявления
+          {t('Мои объявления')}
         </h2>
         <Link
           to="/listings/new"
           className="bg-accent hover:bg-accent-hover rounded-lg px-4 py-2 text-sm font-medium text-white"
         >
-          Добавить объявление
+          {t('Добавить объявление')}
         </Link>
       </div>
       {loading && !data && (
         <p role="status" className="text-muted">
-          Загружаем объявления…
+          {t('Загружаем объявления…')}
         </p>
       )}
-      {error && <RequestError message="Не удалось загрузить ваши объявления." retry={retry} />}
-      {data && !data.items.length && <p className="text-muted">У вас пока нет объявлений.</p>}
+      {error && <RequestError message={t('Не удалось загрузить ваши объявления.')} retry={retry} />}
+      {data && !data.items.length && (
+        <p className="text-muted">{t('У вас пока нет объявлений.')}</p>
+      )}
       {data?.items.map((item) => (
         <OwnerListing key={item.id + ':' + item.version} initial={item} reload={reload} />
       ))}

@@ -1,19 +1,20 @@
+import { t } from '@/lib/language';
 export const motorcycleIcons = {
-  enduro: 'Эндуро',
+  enduro: t('Эндуро'),
   sport: 'Спорт',
-  motocross: 'Кросс',
+  motocross: t('Кросс'),
   street: 'Стрит',
-  chopper: 'Чоппер',
+  chopper: t('Чоппер'),
   touring: 'Турист',
 } as const;
 
 export const legacyIcons = {
   '🏍️': 'Мотоцикл',
-  '🏁': 'Финишный флаг',
+  '🏁': t('Финишный флаг'),
   '🌍': 'Глобус',
   '⚙️': 'Шестерня',
-  '🏔️': 'Горы',
-  '🕰️': 'Часы',
+  '🏔️': t('Горы'),
+  '🕰️': t('Часы'),
 } as const;
 
 export function bikeIconImage(icon: string) {

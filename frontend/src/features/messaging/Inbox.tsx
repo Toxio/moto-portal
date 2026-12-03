@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RiderAvatar } from './RiderAvatar';
@@ -15,12 +16,12 @@ export function Inbox({ userId }: { userId: string }) {
   return (
     <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6" aria-labelledby="inbox-title">
       <h2 className="text-xl font-semibold" id="inbox-title">
-        Сообщения
+        {t('Сообщения')}
       </h2>
       <Tabs
         tabs={[
-          { id: 'listing', label: 'По объявлениям' },
-          { id: 'map', label: 'Общение' },
+          { id: 'listing', label: t('По объявлениям') },
+          { id: 'map', label: t('Общение') },
         ]}
         active={kind}
         onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
@@ -61,13 +62,14 @@ function ConversationList({
     [kind, cursor],
   );
   const { error, refresh } = usePolling(read);
-  if (isUnavailable(error)) return <p role="alert">Переписки недоступны для этого аккаунта.</p>;
+  if (isUnavailable(error))
+    return <p role="alert">{t('Переписки недоступны для этого аккаунта.')}</p>;
   return (
     <>
-      {!!error && <RequestError message="Не удалось обновить переписки." retry={refresh} />}
+      {!!error && <RequestError message={t('Не удалось обновить переписки.')} retry={refresh} />}
       {!page && !error && (
         <p className="text-muted" role="status">
-          Загружаем переписки…
+          {t('Загружаем переписки…')}
         </p>
       )}
       {page &&
@@ -98,15 +100,15 @@ function ConversationList({
                         listing ? 'truncate text-sm text-zinc-300' : 'truncate text-sm text-sky-200'
                       }
                     >
-                      {listing ? otherUser.nickname : 'Личный чат'}
+                      {listing ? otherUser.nickname : t('Личный чат')}
                       {listing &&
                         listing.status !== 'published' &&
-                        (listing.status === 'sold' ? ' · Продано' : ' · Снято с публикации')}
+                        (listing.status === 'sold' ? ' · Продано' : t(' · Снято с публикации'))}
                     </p>
                     <p className="text-muted truncate text-sm">
                       {lastMessage
-                        ? (lastMessage.senderId === userId ? 'Вы · ' : '') + lastMessage.text
-                        : 'Сообщений пока нет'}
+                        ? (lastMessage.senderId === userId ? t('Вы · ') : '') + lastMessage.text
+                        : t('Сообщений пока нет')}
                     </p>
                   </div>
                 </Link>
@@ -116,21 +118,21 @@ function ConversationList({
         ) : (
           <p className="text-muted">
             {cursor
-              ? 'На этой странице переписок нет.'
+              ? t('На этой странице переписок нет.')
               : kind === 'map'
-                ? 'У вас пока нет личных чатов.'
-                : 'У вас пока нет переписок по объявлениям.'}
+                ? t('У вас пока нет личных чатов.')
+                : t('У вас пока нет переписок по объявлениям.')}
           </p>
         ))}
       <div className="flex flex-wrap gap-2">
         {cursor && (
           <Button size="sm" variant="secondary" onClick={() => changePage('')}>
-            К последним перепискам
+            {t('К последним перепискам')}
           </Button>
         )}
         {page?.nextCursor && (
           <Button size="sm" variant="secondary" onClick={() => changePage(page.nextCursor!)}>
-            Следующая страница →
+            {t('Следующая страница →')}
           </Button>
         )}
       </div>

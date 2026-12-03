@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
@@ -57,10 +58,10 @@ export function MessageComposer({
         reason instanceof ApiError && reason.code === 'MAP_MESSAGES_DISABLED'
           ? reason.message
           : reason instanceof ApiError && reason.status === 429
-            ? 'Вы отправляете сообщения слишком часто. Подождите минуту и повторите.'
+            ? t('Вы отправляете сообщения слишком часто. Подождите минуту и повторите.')
             : reason instanceof ApiError && reason.status === 400
-              ? 'Проверьте текст сообщения.'
-              : 'Не удалось подтвердить отправку. Текст сохранён в форме, можно повторить.',
+              ? t('Проверьте текст сообщения.')
+              : t('Не удалось подтвердить отправку. Текст сохранён в форме, можно повторить.'),
       );
     } finally {
       sending.current = false;
@@ -71,7 +72,7 @@ export function MessageComposer({
   if (blocked)
     return (
       <p role="status" className="border-t border-white/10 pt-3 text-sm text-zinc-400">
-        Байкер отключил новые чаты с карты.
+        {t('Байкер отключил новые чаты с карты.')}
       </p>
     );
 
@@ -81,7 +82,7 @@ export function MessageComposer({
       onSubmit={submit}
     >
       <label className="grid gap-2 text-sm font-medium">
-        <span className="sr-only">Ваше сообщение</span>
+        <span className="sr-only">{t('Ваше сообщение')}</span>
         <textarea
           value={text}
           onChange={(event) => {
@@ -92,7 +93,7 @@ export function MessageComposer({
           required
           maxLength={2000}
           rows={2}
-          placeholder="Написать сообщение…"
+          placeholder={t('Написать сообщение…')}
           onKeyDown={(event) => {
             if (
               event.key === 'Enter' &&
@@ -113,11 +114,11 @@ export function MessageComposer({
       )}
       <Button
         className="min-h-12"
-        title="Отправить (Ctrl / ⌘ + Enter)"
+        title={t('Отправить (Ctrl / ⌘ + Enter)')}
         type="submit"
         disabled={busy || !text.trim()}
       >
-        {busy ? 'Отправляем…' : error ? 'Повторить отправку' : 'Отправить'}
+        {busy ? t('Отправляем…') : error ? t('Повторить отправку') : t('Отправить')}
       </Button>
     </form>
   );

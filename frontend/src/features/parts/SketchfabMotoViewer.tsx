@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_SKETCHFAB_FOV,
@@ -107,14 +108,14 @@ export function SketchfabMotoViewer({
         />
         {loadError && (
           <div className="bg-secondary/80 absolute inset-0 flex items-center justify-center p-4 text-center text-sm">
-            Не удалось загрузить 3D-модель.{' '}
+            {t('Не удалось загрузить 3D-модель.')}{' '}
             <a
               href={SKETCHFAB_MOTO_MODEL_URL}
               target="_blank"
               rel="noreferrer"
               className="text-accent"
             >
-              Открыть на Sketchfab
+              {t('Открыть на Sketchfab')}
             </a>
           </div>
         )}

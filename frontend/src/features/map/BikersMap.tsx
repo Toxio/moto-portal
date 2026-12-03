@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMap } from 'react-leaflet';
 import { Disclosure } from '@/components/ui/Disclosure';
@@ -83,7 +84,7 @@ export function BikersMap({
     <div className="space-y-4">
       {showControls && (
         <>
-          <Disclosure title="Моя видимость на карте">
+          <Disclosure title={t('Моя видимость на карте')}>
             {user ? (
               <MapSharing
                 key={user.id}
@@ -94,28 +95,28 @@ export function BikersMap({
               />
             ) : (
               <Button disabled={loading} onClick={openAuthModal}>
-                Войти, чтобы показать себя
+                {t('Войти, чтобы показать себя')}
               </Button>
             )}
           </Disclosure>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52">
-              <p className="mb-1 text-sm text-zinc-300">Регион карты</p>
+              <p className="mb-1 text-sm text-zinc-300">{t('Регион карты')}</p>
               <Select
-                options={REGIONS.map((value) => ({ value, label: value }))}
-                aria-label="Регион карты"
+                options={REGIONS.map((value) => ({ value, label: t(value) }))}
+                aria-label={t('Регион карты')}
                 value={view.region}
                 onChange={(region) => setView({ region })}
               />
             </div>
             <div
               role="group"
-              aria-label="Активность"
+              aria-label={t('Активность')}
               className="flex gap-1 rounded-xl border border-white/10 p-1"
             >
               {[
                 ['online', 'Онлайн'],
-                ['all', 'Все за сутки'],
+                ['all', t('Все за сутки')],
               ].map(([value, label]) => (
                 <Button
                   key={value}
@@ -141,16 +142,16 @@ export function BikersMap({
         ))}
       </MapFrame>
       {error ? (
-        <RequestError message="Не удалось обновить отметки." retry={refresh} />
+        <RequestError message={t('Не удалось обновить отметки.')} retry={refresh} />
       ) : (
         <p className="text-sm text-zinc-400" role="status">
           {!data
-            ? 'Загружаем отметки…'
+            ? t('Загружаем отметки…')
             : data.hasMore
-              ? 'Показаны 300 байкеров. Приблизьте карту для уточнения.'
+              ? t('Показаны 300 байкеров. Приблизьте карту для уточнения.')
               : data.items.length
-                ? 'Байкеров в этой области: ' + data.items.length
-                : 'В этой области пока нет видимых байкеров.'}
+                ? t('Байкеров в этой области: ') + data.items.length
+                : t('В этой области пока нет видимых байкеров.')}
         </p>
       )}
     </div>

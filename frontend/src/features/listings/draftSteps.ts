@@ -1,11 +1,16 @@
+import { t } from '@/lib/language';
 import { formatMileage, listingPrice } from '@/lib/utils';
 import type { DraftFields } from './listingDraft';
 
 export type Question = 'type' | 'specifics' | 'description' | 'sale';
 export type Step = Question | 'photos' | 'preview';
 
-export const TYPES = { motorcycle: 'Мотоцикл', part: 'Запчасть', gear: 'Экипировка' } as const;
-const CONDITIONS = { used: 'Б/у', new: 'Новое', 'for-parts': 'На запчасти' } as const;
+export const TYPES = {
+  motorcycle: 'Мотоцикл',
+  part: t('Запчасть'),
+  gear: t('Экипировка'),
+} as const;
+const CONDITIONS = { used: t('Б/у'), new: t('Новое'), 'for-parts': t('На запчасти') } as const;
 export const conditionOptions = Object.entries(CONDITIONS).map(([value, label]) => ({
   value,
   label,
@@ -20,17 +25,17 @@ export function draftQuestions(fields: DraftFields): Question[] {
 export function promptFor(step: Step, fields: DraftFields): string {
   switch (step) {
     case 'type':
-      return 'Что вы продаёте?';
+      return t('Что вы продаёте?');
     case 'specifics':
-      return fields.type === 'part' ? 'Какую деталь вы продаёте?' : 'Какой у вас мотоцикл?';
+      return fields.type === 'part' ? t('Какую деталь вы продаёте?') : t('Какой у вас мотоцикл?');
     case 'description':
-      return 'Как покупателю узнать ваш товар?';
+      return t('Как покупателю узнать ваш товар?');
     case 'sale':
-      return 'В каком он состоянии, сколько стоит и где его посмотреть?';
+      return t('В каком он состоянии, сколько стоит и где его посмотреть?');
     case 'photos':
-      return 'Какие фотографии показать покупателям?';
+      return t('Какие фотографии показать покупателям?');
     case 'preview':
-      return 'Всё готово к публикации?';
+      return t('Всё готово к публикации?');
   }
 }
 
@@ -50,7 +55,7 @@ export function answerFor(
               partName || f.partId,
               f.brand,
               f.partKind === 'original'
-                ? 'Оригинал'
+                ? t('Оригинал')
                 : f.partKind === 'aftermarket'
                   ? 'Аналог'
                   : undefined,

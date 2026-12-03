@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -5,6 +6,8 @@ import { type Account } from '@/features/auth/AuthContext';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { usePolling } from '@/features/messaging/usePolling';
 import { getJson } from '@/lib/api';
+
+import { LanguageSwitch } from './LanguageSwitch';
 
 export function AccountMenu({ user }: { user: Account }) {
   const [open, setOpen] = useState(false);
@@ -53,8 +56,8 @@ export function AccountMenu({ user }: { user: Account }) {
     >
       <Link
         to="/profile/messages"
-        aria-label={'Сообщения, непрочитанных: ' + count}
-        title="Сообщения"
+        aria-label={t('Сообщения, непрочитанных: ') + count}
+        title={t('Сообщения')}
         className="relative grid size-10 place-items-center rounded-full hover:bg-white/10"
       >
         <svg
@@ -75,10 +78,11 @@ export function AccountMenu({ user }: { user: Account }) {
           </span>
         )}
       </Link>
+      <LanguageSwitch />
       <button
         ref={trigger}
         type="button"
-        aria-label={'Меню профиля: ' + user.nickname}
+        aria-label={t('Меню профиля: ') + user.nickname}
         aria-expanded={open}
         aria-controls="account-navigation"
         onClick={() => setOpen(!open)}
@@ -102,24 +106,25 @@ export function AccountMenu({ user }: { user: Account }) {
       {open && (
         <nav
           id="account-navigation"
-          aria-label="Личный кабинет"
+          aria-label={t('Личный кабинет')}
           className="bg-secondary absolute top-full right-0 mt-2 w-56 max-w-[80vw] rounded-xl border border-white/15 p-2 shadow-xl"
         >
           <div className="mb-1 truncate border-b border-white/10 px-3 py-2 font-semibold">
             {user.nickname}
           </div>
           <Link className={item} to="/profile/settings">
-            Мой профиль
+            {t('Мой профиль')}
           </Link>
           <Link className={item} to="/profile/listings">
-            Мои объявления
+            {t('Мои объявления')}
           </Link>
           <Link className={item} to="/profile/messages">
-            Сообщения {count > 0 && <span className="text-accent">{badge}</span>}
+            {t('Сообщения ')}
+            {count > 0 && <span className="text-accent">{badge}</span>}
           </Link>
           {user.role === 'admin' && (
             <a className={item} href="/admin">
-              Админ-панель
+              {t('Админ-панель')}
             </a>
           )}
           <div className="mt-1 border-t border-white/10 pt-1">

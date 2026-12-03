@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useId } from 'react';
 
 interface ModalProps {
@@ -25,7 +26,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             {title}
           </h2>
           <button
-            aria-label="Закрыть"
+            aria-label={t('Закрыть')}
             onClick={onClose}
             className="text-muted rounded-lg p-1 transition hover:bg-white/10 hover:text-white"
           >

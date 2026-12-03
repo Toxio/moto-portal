@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -40,9 +41,9 @@ export function ProfileSettings() {
       });
       setBikeType(bikeType.trim());
       setCity(city.trim());
-      setFeedback('Профиль сохранён.');
+      setFeedback(t('Профиль сохранён.'));
     } catch {
-      setFeedback('Не удалось сохранить профиль. Повторите попытку.');
+      setFeedback(t('Не удалось сохранить профиль. Повторите попытку.'));
     } finally {
       setBusy(false);
     }
@@ -51,18 +52,19 @@ export function ProfileSettings() {
     <>
       <section className="glass-panel rounded-xl p-5 sm:p-6">
         <div className="mb-5 wrap-anywhere">
-          <h2 className="text-xl font-semibold">Настройки профиля</h2>
+          <h2 className="text-xl font-semibold">{t('Настройки профиля')}</h2>
           <p className="mt-3 font-medium">{user.nickname}</p>
           {user.email && <p className="text-muted text-sm">{user.email}</p>}
           <p className="text-muted text-sm">
-            ID профиля <code className="select-all">{user.id}</code>
+            {t('ID профиля ')}
+            <code className="select-all">{user.id}</code>
           </p>
         </div>
         <AvatarSettings user={user} onRemove={() => setAvatarSelected(false)} />
         <form onSubmit={save} className="mt-4 space-y-4">
           <fieldset disabled={busy} className="space-y-4">
             <label className="grid gap-1 text-sm">
-              Город
+              {t('Город')}
               <Input
                 maxLength={120}
                 value={city}
@@ -75,14 +77,15 @@ export function ProfileSettings() {
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid content-start gap-1">
-                <p className="text-sm">Регион карты по умолчанию</p>
+                <p className="text-sm">{t('Регион карты по умолчанию')}</p>
                 <Select
-                  aria-label="Регион карты по умолчанию"
+                  aria-label={t('Регион карты по умолчанию')}
                   value={mapRegion}
                   options={[
                     {
                       value: '',
-                      label: 'По городу профиля · ' + profileMapRegion({ city, mapRegion: '' }),
+                      label:
+                        t('По городу профиля · ') + t(profileMapRegion({ city, mapRegion: '' })),
                     },
                     ...sharingRegions,
                   ]}
@@ -97,7 +100,7 @@ export function ProfileSettings() {
                 <Input
                   value={bikeType}
                   maxLength={80}
-                  placeholder="Например, Honda Africa Twin"
+                  placeholder={t('Например, Honda Africa Twin')}
                   onChange={(e) => {
                     setBikeType(e.target.value);
                     setFeedback('');
@@ -129,7 +132,7 @@ export function ProfileSettings() {
                 (user.bikeType ?? '') === bikeType.trim()
               }
             >
-              Сохранить профиль
+              {t('Сохранить профиль')}
             </Button>
           </fieldset>
           {feedback && (
@@ -147,20 +150,20 @@ export function ProfileSettings() {
 const sections = [
   {
     path: 'listings',
-    label: 'Объявления',
-    title: 'Мои объявления',
+    label: t('Объявления'),
+    title: t('Мои объявления'),
     icon: 'M4 5h16v14H4z M8 9h8 M8 13h5',
   },
   {
     path: 'messages',
-    label: 'Сообщения',
-    title: 'Сообщения',
+    label: t('Сообщения'),
+    title: t('Сообщения'),
     icon: 'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
   },
   {
     path: 'settings',
-    label: 'Настройки',
-    title: 'Настройки профиля',
+    label: t('Настройки'),
+    title: t('Настройки профиля'),
     icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a8 8 0 0 1 16 0v2',
   },
 ] as const;
@@ -181,9 +184,9 @@ export function ProfilePage() {
   return (
     <>
       <Helmet>
-        <title>{section?.title ?? 'Личный кабинет'} — La Moto</title>
+        <title>{section?.title ?? t('Личный кабинет')} — La Moto</title>
       </Helmet>
-      <AccountRequired message="Войдите, чтобы открыть личный кабинет.">
+      <AccountRequired message={t('Войдите, чтобы открыть личный кабинет.')}>
         {user && (
           <div key={user.id} className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
             <h1
@@ -192,7 +195,7 @@ export function ProfilePage() {
                 'mb-5 text-3xl font-bold sm:mb-7'
               }
             >
-              Личный кабинет
+              {t('Личный кабинет')}
             </h1>
             <div className="grid items-start gap-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
               <aside
@@ -214,7 +217,7 @@ export function ProfilePage() {
                   </div>
                 </div>
                 <nav
-                  aria-label="Личный кабинет"
+                  aria-label={t('Личный кабинет')}
                   className="grid grid-cols-3 gap-1 p-2 md:grid-cols-1"
                 >
                   {sections.map(({ path, label, icon }) => (
@@ -249,7 +252,7 @@ export function ProfilePage() {
                     href="/admin"
                     className="text-muted block border-t border-white/10 px-4 py-3 text-sm hover:text-white"
                   >
-                    Панель администратора ↗
+                    {t('Панель администратора ↗')}
                   </a>
                 )}
               </aside>

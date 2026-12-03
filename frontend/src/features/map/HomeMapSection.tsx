@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useAuth } from '@/features/auth/AuthContext';
 import { profileMapRegion } from './mapDefaults';
 
@@ -27,8 +28,8 @@ export function HomeMapSection() {
   }, []);
   return (
     <HomePreviewPanel
-      title="Байкеры онлайн"
-      description={region + ' · приблизительные позиции'}
+      title={t('Байкеры онлайн')}
+      description={t(region) + t(' · приблизительные позиции')}
       to="/map"
     >
       <div ref={ref}>

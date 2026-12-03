@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
@@ -73,7 +74,7 @@ export function RiderMarker({
   const symbol = riders.length === 1 ? first.bikeIcon : String(riders.length);
   const photo = riders.length === 1 ? first.avatarUrl : null;
   const icon = useMemo(() => bikerMapIcon(symbol, photo), [symbol, photo]);
-  const title = riders.length === 1 ? first.nickname : 'Байкеров рядом: ' + riders.length;
+  const title = riders.length === 1 ? first.nickname : t('Байкеров рядом: ') + riders.length;
   return (
     <Marker
       ref={markerRef}
@@ -98,21 +99,24 @@ export function RiderMarker({
               </span>
               <strong className="text-base wrap-anywhere">{b.nickname}</strong>
             </div>
-            <span>{b.isOnline ? 'Онлайн' : 'Был на карте за сутки'}</span>
+            <span>{b.isOnline ? 'Онлайн' : t('Был на карте за сутки')}</span>
             {b.bikeType && <span>{b.bikeType}</span>}
             {b.city && <span>{b.city}</span>}
-            <span>{b.kmToday} км сегодня</span>
+            <span>
+              {b.kmToday}
+              {t(' км сегодня')}
+            </span>
             {b.id === user?.id ? (
-              <strong>Это вы</strong>
+              <strong>{t('Это вы')}</strong>
             ) : b.allowMapMessages === false ? (
-              <span>Новые чаты с карты отключены</span>
+              <span>{t('Новые чаты с карты отключены')}</span>
             ) : (
               <Link
                 to={chatUrl ?? '/map?' + new URLSearchParams({ contact: b.id })}
-                aria-label={(chatUrl ? 'Открыть чат с ' : 'Написать байкеру ') + b.nickname}
+                aria-label={(chatUrl ? t('Открыть чат с ') : t('Написать байкеру ')) + b.nickname}
                 className="bg-accent hover:bg-accent-hover mt-1 inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-white! focus-visible:outline-2"
               >
-                {chatUrl ? 'Открыть чат' : 'Написать байкеру'}
+                {chatUrl ? t('Открыть чат') : t('Написать байкеру')}
               </Link>
             )}
           </div>

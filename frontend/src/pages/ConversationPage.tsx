@@ -1,3 +1,4 @@
+import { t, locale } from '@/lib/language';
 import { Fragment, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -14,14 +15,18 @@ import { isUnavailable } from '@/features/messaging/usePolling';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric' });
-const timeFormat = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat(locale, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
 
 export function ContactSellerPage() {
   const { id } = useParams();
   const { user } = useAuth();
   return (
-    <AccountRequired message="Войдите, чтобы написать продавцу.">
+    <AccountRequired message={t('Войдите, чтобы написать продавцу.')}>
       {user && id && <OpenConversation key={user.id + ':' + id} targetId={id} kind="listing" />}
     </AccountRequired>
   );
@@ -30,7 +35,7 @@ export function ContactSellerPage() {
 export function ContactRiderPage({ bikerId }: { bikerId: string }) {
   const { user } = useAuth();
   return (
-    <AccountRequired message="Войдите, чтобы написать байкеру.">
+    <AccountRequired message={t('Войдите, чтобы написать байкеру.')}>
       {user && <OpenConversation key={user.id + ':' + bikerId} targetId={bikerId} kind="map" />}
     </AccountRequired>
   );
@@ -61,7 +66,7 @@ function OpenConversation({ targetId, kind }: { targetId: string; kind: 'listing
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">
-        {fromMap ? 'Личный чат с байкером' : 'Переписка с продавцом'}
+        {fromMap ? t('Личный чат с байкером') : t('Переписка с продавцом')}
       </h1>
       {error instanceof ApiError && error.code === 'MAP_MESSAGES_DISABLED' ? (
         <p role="status">{error.message}</p>
@@ -69,28 +74,28 @@ function OpenConversation({ targetId, kind }: { targetId: string; kind: 'listing
         <p role="status">
           {fromMap
             ? own
-              ? 'Это ваша отметка.'
-              : 'Байкер уже скрыл отметку.'
+              ? t('Это ваша отметка.')
+              : t('Байкер уже скрыл отметку.')
             : own
-              ? 'Это ваше объявление.'
-              : 'Объявление уже недоступно.'}
+              ? t('Это ваше объявление.')
+              : t('Объявление уже недоступно.')}
         </p>
       ) : error ? (
         <RequestError
-          message="Не удалось открыть переписку."
+          message={t('Не удалось открыть переписку.')}
           retry={() => {
             setError(null);
             setAttempt((n) => n + 1);
           }}
         />
       ) : (
-        <p role="status">Открываем переписку…</p>
+        <p role="status">{t('Открываем переписку…')}</p>
       )}
       <Link
         className="text-accent text-sm hover:underline"
         to={fromMap ? '/map' : '/profile/messages'}
       >
-        {fromMap ? 'Вернуться на карту' : 'Мои переписки'}
+        {fromMap ? t('Вернуться на карту') : t('Мои переписки')}
       </Link>
     </div>
   );
@@ -100,7 +105,7 @@ export function ConversationPage() {
   const { id } = useParams();
   const { user } = useAuth();
   return (
-    <AccountRequired message="Войдите, чтобы открыть личную переписку.">
+    <AccountRequired message={t('Войдите, чтобы открыть личную переписку.')}>
       {user && id && <Chat key={user.id + ':' + id} id={id} userId={user.id} />}
     </AccountRequired>
   );
@@ -123,23 +128,25 @@ function Chat({ id, userId }: { id: string; userId: string }) {
     <div className="space-y-4">
       <Helmet>
         <title>
-          {personal ? 'Чат с ' + conversation.otherUser.nickname : 'Переписка'} — La Moto
+          {personal ? t('Чат с ') + conversation.otherUser.nickname : t('Переписка')} — La Moto
         </title>
       </Helmet>
       <Link
         className="text-accent text-sm hover:underline"
         to={personal ? '/profile/messages?tab=map' : '/profile/messages'}
       >
-        ← Мои переписки
+        {t('← Мои переписки')}
       </Link>
       {isUnavailable(error) ? (
-        <p role="alert">Переписка недоступна для этого аккаунта.</p>
+        <p role="alert">{t('Переписка недоступна для этого аккаунта.')}</p>
       ) : (
         <>
-          {!!error && <RequestError message="Не удалось обновить переписку." retry={refresh} />}
+          {!!error && (
+            <RequestError message={t('Не удалось обновить переписку.')} retry={refresh} />
+          )}
           {!conversation && !error && (
             <p className="text-muted" role="status">
-              Загружаем переписку…
+              {t('Загружаем переписку…')}
             </p>
           )}
           {conversation && (
@@ -154,7 +161,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 <header className="flex flex-wrap items-center gap-3 border-b border-sky-200/15 pb-4">
                   <RiderAvatar name={conversation.otherUser.nickname} />
                   <div className="min-w-0 flex-1">
-                    <p className="mb-1 text-xs font-medium text-sky-200">Личный чат</p>
+                    <p className="mb-1 text-xs font-medium text-sky-200">{t('Личный чат')}</p>
                     <h2 className="text-xl font-semibold wrap-anywhere">
                       {conversation.otherUser.nickname}
                     </h2>
@@ -164,7 +171,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                     state={{ conversationId: conversation.id }}
                     className="rounded-full border border-sky-200/25 px-3 py-2 text-sm text-sky-100 hover:bg-sky-200/10"
                   >
-                    Показать на карте
+                    {t('Показать на карте')}
                   </Link>
                 </header>
               ) : (
@@ -187,11 +194,14 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                       )}
                     </h2>
                     <p className="mt-1 text-sm wrap-anywhere text-zinc-300">
-                      Переписка с {conversation.otherUser.nickname}
+                      {t('Переписка с ')}
+                      {conversation.otherUser.nickname}
                     </p>
                     {conversation.listing.status !== 'published' && (
                       <p className="mt-1 text-xs text-zinc-400">
-                        {conversation.listing.status === 'sold' ? 'Продано' : 'Снято с публикации'}
+                        {conversation.listing.status === 'sold'
+                          ? 'Продано'
+                          : t('Снято с публикации')}
                       </p>
                     )}
                   </div>
@@ -204,19 +214,19 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                   onClick={() => void loadOlder()}
                   disabled={loadingOlder}
                 >
-                  {loadingOlder ? 'Загружаем…' : 'Загрузить предыдущие сообщения'}
+                  {loadingOlder ? t('Загружаем…') : t('Загрузить предыдущие сообщения')}
                 </Button>
               )}
               {olderError && (
                 <p role="alert" className="text-sm text-red-300">
-                  Не удалось загрузить предыдущие сообщения. Повторите попытку.
+                  {t('Не удалось загрузить предыдущие сообщения. Повторите попытку.')}
                 </p>
               )}
               {messages.length ? (
                 <div
                   className="flex max-h-[min(55dvh,32rem)] flex-col-reverse overflow-y-auto overscroll-contain rounded-lg bg-black/20 px-3"
                   role="log"
-                  aria-label="История сообщений"
+                  aria-label={t('История сообщений')}
                   aria-live="polite"
                 >
                   <ol className="flex shrink-0 flex-col gap-3 py-3">
@@ -250,7 +260,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                             <p className="text-sm wrap-anywhere whitespace-pre-wrap">{m.text}</p>
                             <p className="text-right text-xs text-zinc-400">
                               <span className="sr-only">
-                                {mine ? 'Вы' : conversation.otherUser.nickname} ·{' '}
+                                {mine ? t('Вы') : conversation.otherUser.nickname} ·{' '}
                               </span>
                               <time dateTime={m.createdAt}>{timeFormat.format(date)}</time>
                             </p>
@@ -263,8 +273,8 @@ function Chat({ id, userId }: { id: string; userId: string }) {
               ) : conversation.canSendMessages !== false ? (
                 <p className="rounded-lg bg-black/20 px-4 py-4 text-center text-sm text-zinc-400">
                   {conversation.listing
-                    ? 'Начните переписку об этом объявлении.'
-                    : 'Отправьте первое сообщение байкеру.'}
+                    ? t('Начните переписку об этом объявлении.')
+                    : t('Отправьте первое сообщение байкеру.')}
                 </p>
               ) : null}
               <MessageComposer

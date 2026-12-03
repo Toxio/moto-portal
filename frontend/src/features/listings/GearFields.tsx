@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useApiGet } from '@/hooks/useApiGet';
 import { RequestError } from '@/components/ui/RequestError';
 import { ListingBrandFilter } from './ListingBrandFilter';
@@ -18,31 +19,40 @@ import {
 const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-function GearBrand({ brand, manufacturers }: { brand?: string | null; manufacturers: string[] }) {
+function GearBrand({
+  brand,
+  manufacturers,
+}: {
+  brand?: string | null;
+  manufacturers: { value: string; name: string }[];
+}) {
   const [selected, setSelected] = useState(brand ?? '');
-  const choices = Array.from(new Set([...manufacturers, ...(brand ? [brand] : [])])).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const choices = Array.from(
+    new Set([...manufacturers.map((b) => b.value), ...(brand ? [brand] : [])]),
+  ).sort((a, b) => a.localeCompare(b));
   return (
     <div className="grid gap-1.5 text-sm">
-      <span>Бренд производителя</span>
+      <span>{t('Бренд производителя')}</span>
       <Select
-        aria-label="Бренд производителя"
+        aria-label={t('Бренд производителя')}
         name={selected === '__other' ? undefined : 'brand'}
         value={selected}
         onChange={setSelected}
         options={[
-          { value: '', label: 'Выберите бренд' },
-          ...choices.map((value) => ({ value, label: value })),
-          { value: '__other', label: 'Другой бренд' },
+          { value: '', label: t('Выберите бренд') },
+          ...choices.map((value) => ({
+            value,
+            label: manufacturers.find((b) => b.value === value)?.name ?? value,
+          })),
+          { value: '__other', label: t('Другой бренд') },
         ]}
       />
       {selected === '__other' && (
         <Input
-          aria-label="Название бренда"
+          aria-label={t('Название бренда')}
           name="brand"
           maxLength={120}
-          placeholder="Введите название бренда"
+          placeholder={t('Введите название бренда')}
         />
       )}
     </div>
@@ -78,21 +88,22 @@ export function GearFields({
     materialChoices.push({ value: initial.gearMaterial, label: initial.gearMaterial });
   const manufacturers = (dictionaries.data?.brands ?? [])
     .filter((b) => kind && b.kinds.includes(kind))
-    .map((b) => b.name);
+    .map((b) => ({ ...b, value: b.value ?? b.name }));
   const legacy =
     !filter && !kind && (fields.gearMaterial || fields.gearSizes?.length || fields.gearSeason);
   return (
     <>
       <label className="grid gap-1.5 text-sm">
-        Вид экипировки{requireKind ? ' *' : ''}
+        {t('Вид экипировки')}
+        {requireKind ? ' *' : ''}
         <Select
-          aria-label="Вид экипировки"
+          aria-label={t('Вид экипировки')}
           name="gearKind"
           required={requireKind}
           value={kind ?? ''}
           onChange={(value) => setKind(kindFrom(value))}
           options={[
-            { value: '', label: filter ? 'Все виды' : 'Выберите вид' },
+            { value: '', label: filter ? t('Все виды') : t('Выберите вид') },
             ...kindValues.map((value) => ({ value, label: gearKinds[value].label })),
           ]}
         />
@@ -101,7 +112,7 @@ export function GearFields({
         (filter ? (
           <ListingBrandFilter
             key={'brand-' + kind}
-            manufacturers={manufacturers}
+            manufacturers={manufacturers.map((b) => ({ value: b.value, label: b.name }))}
             type="gear"
             gearKind={kind}
             brand={initial.brand ?? undefined}
@@ -111,18 +122,21 @@ export function GearFields({
         ))}
       {dictionaries.error && (
         <RequestError
-          message="Не удалось загрузить справочники экипировки."
+          message={t('Не удалось загрузить справочники экипировки.')}
           retry={dictionaries.retry}
         />
       )}
       {!kind && !initial.brand && <input type="hidden" name="brand" value="" />}
       <label className="grid gap-1.5 text-sm">
-        Пол
+        {t('Пол')}
         <Select
-          aria-label="Пол"
+          aria-label={t('Пол')}
           name="gearGender"
           defaultValue={fields.gearGender ?? ''}
-          options={[{ value: '', label: filter ? 'Любой' : 'Не указан' }, ...options(genderLabels)]}
+          options={[
+            { value: '', label: filter ? t('Любой') : t('Не указан') },
+            ...options(genderLabels),
+          ]}
         />
       </label>
       <div key={'details-' + kind} className="contents">
@@ -134,7 +148,7 @@ export function GearFields({
               aria-label={config.subtypeLabel}
               defaultValue={initial.gearSubtype ?? ''}
               options={[
-                { value: '', label: filter ? 'Любой' : 'Выберите вариант' },
+                { value: '', label: filter ? t('Любой') : t('Выберите вариант') },
                 ...options(config.subtypes as Record<string, string>),
               ]}
             />
@@ -150,27 +164,27 @@ export function GearFields({
                   aria-label="Сезон"
                   defaultValue={initial.gearSeason ?? ''}
                   options={[
-                    { value: '', label: filter ? 'Любой сезон' : 'Выберите сезон' },
+                    { value: '', label: filter ? t('Любой сезон') : t('Выберите сезон') },
                     ...options(seasonLabels),
                   ]}
                 />
               </label>
             )}
             <label className="grid gap-1.5 text-sm">
-              {kind === 'helmet' ? 'Материал оболочки' : 'Основной материал'}
+              {kind === 'helmet' ? t('Материал оболочки') : t('Основной материал')}
               <Select
                 name="gearMaterial"
-                aria-label="Материал"
+                aria-label={t('Материал')}
                 defaultValue={initial.gearMaterial ?? ''}
                 options={[
-                  { value: '', label: filter ? 'Любой материал' : 'Выберите материал' },
+                  { value: '', label: filter ? t('Любой материал') : t('Выберите материал') },
                   ...materialChoices,
                 ]}
               />
             </label>
             <fieldset className="col-span-full">
               <legend className="mb-2 text-sm">
-                {kind === 'boots' ? 'Размер обуви (EU)' : 'Размеры'}
+                {kind === 'boots' ? t('Размер обуви (EU)') : t('Размеры')}
               </legend>
               <div className="flex flex-wrap gap-2">
                 {sizesFor(kind).map((size) => (
@@ -205,7 +219,7 @@ export function GearSummary({ fields }: { fields: DraftFields }) {
       fields.gearKind &&
       gearKinds[fields.gearKind].subtypes[fields.gearSubtype],
     fields.gearGender && genderLabels[fields.gearGender],
-    fields.brand,
+    dictionaries.data?.brands.find((b) => b.value === fields.brand)?.name ?? fields.brand,
     fields.gearSeason && seasonLabels[fields.gearSeason],
     fields.gearMaterial &&
       (dictionaries.data?.materials.find((m) => m.id === fields.gearMaterial)?.name ??

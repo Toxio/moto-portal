@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ApiError } from '@/lib/api';
@@ -17,12 +18,12 @@ function RelatedListings({ brand, model }: { brand: string; model: string }) {
   });
   if (loading) return <Skeleton className="h-28" />;
   if (error)
-    return <RequestError message="Не удалось загрузить похожие объявления." retry={retry} />;
+    return <RequestError message={t('Не удалось загрузить похожие объявления.')} retry={retry} />;
   const listings = data?.items ?? [];
   if (!listings.length) return null;
   return (
     <>
-      <h2 className="mb-4 font-semibold">Объявления о продаже</h2>
+      <h2 className="mb-4 font-semibold">{t('Объявления о продаже')}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {Array.from(listings.values())
           .slice(0, 4)
@@ -48,13 +49,13 @@ export function JournalModelDetailPage() {
   if (error instanceof ApiError && error.status === 404)
     return (
       <section className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="text-2xl font-bold">Модель не найдена</h1>
+        <h1 className="text-2xl font-bold">{t('Модель не найдена')}</h1>
         <Link to="/journal?tab=models" className="text-accent mt-3 inline-block">
-          ← Все модели
+          {t('← Все модели')}
         </Link>
       </section>
     );
-  if (error) return <RequestError message="Не удалось открыть модель." retry={retry} />;
+  if (error) return <RequestError message={t('Не удалось открыть модель.')} retry={retry} />;
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
@@ -65,7 +66,9 @@ export function JournalModelDetailPage() {
 
   if (!model) {
     return (
-      <div className="text-muted mx-auto max-w-4xl px-4 py-8 text-center">Модель не найдена</div>
+      <div className="text-muted mx-auto max-w-4xl px-4 py-8 text-center">
+        {t('Модель не найдена')}
+      </div>
     );
   }
 
@@ -82,7 +85,7 @@ export function JournalModelDetailPage() {
           to="/journal?tab=models"
           className="text-accent mb-4 inline-block text-sm hover:underline"
         >
-          ← Все модели
+          {t('← Все модели')}
         </Link>
 
         <div className="glass-panel overflow-hidden rounded-xl">
@@ -102,7 +105,7 @@ export function JournalModelDetailPage() {
                 size="sm"
                 onClick={() => toggleFavorite(model.id)}
               >
-                {favorites.includes(model.id) ? '❤️ В избранном' : '🤍 В избранное'}
+                {favorites.includes(model.id) ? t('❤️ В избранном') : t('🤍 В избранное')}
               </Button>
             </div>
             <p className="mb-6 max-w-prose leading-relaxed whitespace-pre-line text-zinc-300">
@@ -126,7 +129,7 @@ export function JournalModelDetailPage() {
 
             {failure && <p role="alert">{failure}</p>}
             {favError && (
-              <RequestError message="Не удалось загрузить избранное." retry={retryFav} />
+              <RequestError message={t('Не удалось загрузить избранное.')} retry={retryFav} />
             )}
             <RelatedListings brand={model.brand} model={model.model} />
           </div>

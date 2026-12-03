@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { paths } from '@/generated/api';
 import { ApiError, getJson, requestJson, type ResponseBody } from '@/lib/api';
@@ -17,17 +18,17 @@ function failed(command: Command, error: unknown): Failure {
     if (error.code === 'INVALID_SEARCH_MESSAGE') return { message: error.message };
     if (error.status === 409 || error.status === 401 || error.status === 403) {
       return {
-        message: 'Диалог изменился или срок сессии истёк. Загрузите текущий поиск.',
+        message: t('Диалог изменился или срок сессии истёк. Загрузите текущий поиск.'),
         retry: { kind: 'open' },
       };
     }
     if (error.status === 400 && command.kind === 'send')
       return {
-        message: 'Не удалось применить уточнение. Проверьте запрос или выберите другой вариант.',
+        message: t('Не удалось применить уточнение. Проверьте запрос или выберите другой вариант.'),
       };
   }
   return {
-    message: 'Не удалось обновить поиск. Проверьте соединение и повторите попытку.',
+    message: t('Не удалось обновить поиск. Проверьте соединение и повторите попытку.'),
     retry: command,
   };
 }

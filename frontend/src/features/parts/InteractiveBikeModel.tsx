@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBikeParts } from '@/hooks/useListings';
@@ -109,12 +110,13 @@ export function InteractiveBikeModel({
                   onClick={() => handlePartClick(highlightedPart.id)}
                   className="text-accent pointer-events-auto text-sm font-medium underline-offset-2 hover:underline"
                 >
-                  {highlightedPart.name} — нажмите для поиска
+                  {highlightedPart.name}
+                  {t(' — нажмите для поиска')}
                 </button>
               ) : (
                 <p className="text-accent text-sm font-medium">
                   {highlightedPart.name}
-                  {linkToListings && !onPartSelect && ' — кликните для поиска'}
+                  {linkToListings && !onPartSelect && t(' — кликните для поиска')}
                 </p>
               )}
               <p className="text-muted mt-0.5 text-xs">{highlightedPart.description}</p>
@@ -126,29 +128,33 @@ export function InteractiveBikeModel({
       {!compact && (
         <p className="text-muted mt-3 text-center text-sm">
           <span className="hidden sm:inline">
-            Наведите на деталь в модели или выберите кнопкой ниже
+            {t('Наведите на деталь в модели или выберите кнопкой ниже')}
           </span>
-          <span className="sm:hidden">Нажмите на деталь в модели или выберите кнопкой ниже</span>
+          <span className="sm:hidden">
+            {t('Нажмите на деталь в модели или выберите кнопкой ниже')}
+          </span>
         </p>
       )}
 
       {loading && (
         <p role="status" className="text-muted text-sm">
-          Загружаем детали…
+          {t('Загружаем детали…')}
         </p>
       )}
-      {error && <RequestError message="Не удалось загрузить справочник деталей." retry={retry} />}
+      {error && (
+        <RequestError message={t('Не удалось загрузить справочник деталей.')} retry={retry} />
+      )}
       {data?.items.length === 0 && (
-        <p className="text-muted text-sm">Справочник деталей пока пуст.</p>
+        <p className="text-muted text-sm">{t('Справочник деталей пока пуст.')}</p>
       )}
       {compact ? (
         bikeParts.length > 0 && (
           <div className="mt-3">
             <Select
-              aria-label="Найти объявления по детали"
+              aria-label={t('Найти объявления по детали')}
               value=""
               options={[
-                { value: '', label: 'Найти объявления по детали' },
+                { value: '', label: t('Найти объявления по детали') },
                 ...bikeParts.map((p) => ({ value: p.id, label: p.name })),
               ]}
               onChange={(id) => {

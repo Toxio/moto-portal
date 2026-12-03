@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError } from '@/lib/api';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -17,7 +18,7 @@ export function EventsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8">
       <Helmet>
-        <title>Мотособытия — La Moto</title>
+        <title>{t('Мотособытия — La Moto')}</title>
       </Helmet>
       <header className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
         <img
@@ -31,7 +32,9 @@ export function EventsPage() {
           className="absolute inset-0 -z-10 bg-linear-to-r from-black/80 via-black/35 to-transparent"
         />
         <div className="flex min-h-52 flex-col items-start justify-end px-5 py-6 sm:min-h-64 sm:px-9 sm:py-8">
-          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-6xl">Мотособытия</h1>
+          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-6xl">
+            {t('Мотособытия')}
+          </h1>
           <button
             type="button"
             aria-expanded={formOpen}
@@ -42,7 +45,7 @@ export function EventsPage() {
             <span aria-hidden="true" className="text-xl leading-none">
               {formOpen ? '−' : '+'}
             </span>
-            {formOpen ? 'Свернуть форму' : 'Предложить событие'}
+            {formOpen ? t('Свернуть форму') : t('Предложить событие')}
           </button>
         </div>
       </header>
@@ -51,7 +54,7 @@ export function EventsPage() {
       </div>
       <div
         role="group"
-        aria-label="Период событий"
+        aria-label={t('Период событий')}
         className="mt-6 flex gap-5 border-b border-white/10 sm:gap-8"
       >
         {(['upcoming', 'past'] as const).map((value) => (
@@ -67,14 +70,14 @@ export function EventsPage() {
                 : 'border-transparent text-zinc-400 hover:text-white')
             }
           >
-            {value === 'upcoming' ? 'Предстоящие и текущие' : 'Прошедшие'}
+            {value === 'upcoming' ? t('Предстоящие и текущие') : t('Прошедшие')}
           </button>
         ))}
       </div>
       {error ? (
-        <RequestError message="Не удалось загрузить афишу." retry={retry} />
+        <RequestError message={t('Не удалось загрузить афишу.')} retry={retry} />
       ) : loading ? (
-        <p role="status">Загружаем события…</p>
+        <p role="status">{t('Загружаем события…')}</p>
       ) : !events.length ? (
         <div className="my-6 flex flex-col items-center gap-3 rounded-xl border border-white/10 bg-zinc-900/60 px-5 py-9 text-center">
           <svg
@@ -92,7 +95,7 @@ export function EventsPage() {
             <path d="M7 3v4m10-4v4M3 11h18m-12 5h6" />
           </svg>
           <h2 className="text-xl font-semibold text-zinc-200">
-            {period === 'past' ? 'Прошедших событий пока нет' : 'Ближайших событий пока нет'}
+            {period === 'past' ? t('Прошедших событий пока нет') : t('Ближайших событий пока нет')}
           </h2>
         </div>
       ) : (
@@ -114,14 +117,14 @@ export function EventDetailPage() {
   return (
     <section className="mx-auto max-w-3xl px-4 py-8">
       <Link to="/events" className="text-accent mb-4 inline-block">
-        ← Все события
+        {t('← Все события')}
       </Link>
       {error instanceof ApiError && error.status === 404 ? (
-        <h1>Событие недоступно</h1>
+        <h1>{t('Событие недоступно')}</h1>
       ) : error ? (
-        <RequestError message="Не удалось открыть событие." retry={retry} />
+        <RequestError message={t('Не удалось открыть событие.')} retry={retry} />
       ) : loading ? (
-        <p role="status">Загружаем событие…</p>
+        <p role="status">{t('Загружаем событие…')}</p>
       ) : (
         data && (
           <>

@@ -1,3 +1,4 @@
+import { locale } from '@/lib/language';
 import type { paths } from '@/generated/api';
 import { getJson, requestJson, type ResponseBody } from '@/lib/api';
 
@@ -44,7 +45,7 @@ export function sendMessage(id: string, input: MessageInput) {
 }
 
 export const conversationUrl = (id: string) => '/profile/messages/' + encodeURIComponent(id);
-export const messageDate = new Intl.DateTimeFormat('ru', {
+export const messageDate = new Intl.DateTimeFormat(locale, {
   day: 'numeric',
   month: 'short',
   hour: '2-digit',

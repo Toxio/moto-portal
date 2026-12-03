@@ -1,3 +1,4 @@
+import { locale, t } from '@/lib/language';
 import {
   CAR_FRAMES,
   HOLE_FRAMES,
@@ -137,7 +138,12 @@ export class MotoGameEngine {
       lives: this.lives,
       multiplier: this.multiplier,
       highScore: this.highScore,
-      message: this.clock < this.levelFlashUntil ? `УРОВЕНЬ ${this.level}` : this.toast,
+      message:
+        this.clock < this.levelFlashUntil
+          ? locale === 'uk'
+            ? `РІВЕНЬ ${this.level}`
+            : `УРОВЕНЬ ${this.level}`
+          : this.toast,
     };
   }
 
@@ -221,7 +227,7 @@ export class MotoGameEngine {
       this.level = nextLevel;
       this.speed = START_SPEED + (MAX_SPEED - START_SPEED) * this.difficulty;
       this.levelFlashUntil = now + 1400;
-      this.showToast(`УРОВЕНЬ ${this.level}`, 1200);
+      this.showToast(locale === 'uk' ? `РІВЕНЬ ${this.level}` : `УРОВЕНЬ ${this.level}`, 1200);
     }
 
     if (this.multUntil && now > this.multUntil) {
@@ -271,7 +277,7 @@ export class MotoGameEngine {
       if (this.balance >= 1) {
         this.wheelieBlocked = true;
         this.crash(this.clock);
-        this.showToast('ПЕРЕБОР! ОТПУСКАЙ ВИЛЛИ РАНЬШЕ', 1400);
+        this.showToast(t('ПЕРЕБОР! ОТПУСКАЙ ВИЛЛИ РАНЬШЕ'), 1400);
       }
     } else {
       this.balance = Math.max(0, this.balance - dt * 0.65);
@@ -283,7 +289,12 @@ export class MotoGameEngine {
       const bonus = Math.round(this.wheelieBank);
       this.score += bonus;
       if (this.wheelieMs >= 1800) this.bumpMult();
-      this.showToast(`ВИЛЛИ +${bonus} · x${this.multiplier}`, 1200);
+      this.showToast(
+        locale === 'uk'
+          ? `ВІЛЛІ +${bonus} · x${this.multiplier}`
+          : `ВИЛЛИ +${bonus} · x${this.multiplier}`,
+        1200,
+      );
     }
     this.wheelieMs = 0;
     this.wheelieBank = 0;
@@ -391,11 +402,13 @@ export class MotoGameEngine {
           } else if (actor.kind === 'star') {
             this.score += 220 * this.multiplier;
             this.invulnUntil = now + 4000;
-            this.showToast('ЩИТ · 4 СЕКУНДЫ');
+            this.showToast(t('ЩИТ · 4 СЕКУНДЫ'));
           } else {
             this.bumpMult();
             this.score += 250 * this.multiplier;
-            this.showToast(`МНОЖИТЕЛЬ x${this.multiplier}`);
+            this.showToast(
+              locale === 'uk' ? `МНОЖНИК x${this.multiplier}` : `МНОЖИТЕЛЬ x${this.multiplier}`,
+            );
           }
         }
         continue;
@@ -411,7 +424,7 @@ export class MotoGameEngine {
         if (actor.lane !== this.lane || clearHeight) {
           this.score += 120 * this.multiplier;
           if (actor.lane === this.lane) {
-            this.showToast('ЧИСТЫЙ ПРОЕЗД');
+            this.showToast(t('ЧИСТЫЙ ПРОЕЗД'));
             if (Math.random() < 0.4) this.bumpMult();
           }
         }
@@ -448,7 +461,7 @@ export class MotoGameEngine {
     this.wheelie = false;
     this.invulnUntil = now + INVULN_MS;
     this.multiplier = 1;
-    this.showToast('АВАРИЯ!', 700);
+    this.showToast(t('АВАРИЯ!'), 700);
     if (this.lives <= 0) {
       this.lives = 0;
 

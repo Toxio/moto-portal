@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from './AuthContext';
@@ -22,11 +23,11 @@ export function SignOutButton({ disabled = false }: { disabled?: boolean }) {
   return (
     <div>
       <Button variant="ghost" size="sm" disabled={disabled || busy} onClick={() => void signOut()}>
-        Выйти
+        {t('Выйти')}
       </Button>
       {failed && (
         <p role="alert" className="text-xs text-red-300">
-          Не удалось выйти. Повторите попытку.
+          {t('Не удалось выйти. Повторите попытку.')}
         </p>
       )}
     </div>

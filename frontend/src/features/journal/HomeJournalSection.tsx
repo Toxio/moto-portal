@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { Link } from 'react-router-dom';
 import { RequestError } from '@/components/ui/RequestError';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -25,7 +26,7 @@ export function HomeJournalSection() {
       url: '/journal/' + encodeURIComponent(model.id),
       image: model.imageUrl,
       title: model.brand + ' ' + model.model,
-      detail: model.year + ' · ' + model.engineVolume + ' см³ · ' + model.power + ' л.с.',
+      detail: model.year + ' · ' + model.engineVolume + ' см³ · ' + model.power + t(' л.с.'),
       video: false,
     })),
   ];
@@ -39,7 +40,7 @@ export function HomeJournalSection() {
           Журнал
         </h2>
         <Link to="/journal" className="text-accent text-sm hover:underline">
-          Весь журнал →
+          {t('Весь журнал →')}
         </Link>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -74,7 +75,7 @@ export function HomeJournalSection() {
             </div>
             <div className="min-w-0 self-center px-3 py-3 sm:self-start sm:px-4">
               <p className="text-xs font-medium text-zinc-400">
-                {card.video ? 'Видео · YouTube ↗' : 'Обзор модели'}
+                {card.video ? t('Видео · YouTube ↗') : t('Обзор модели')}
               </p>
               <h3 className="mt-1 line-clamp-2 text-lg leading-tight font-semibold">
                 {card.title}
@@ -85,10 +86,10 @@ export function HomeJournalSection() {
         ))}
       </div>
       {videos.error && (
-        <RequestError message="Не удалось загрузить видео журнала." retry={videos.retry} />
+        <RequestError message={t('Не удалось загрузить видео журнала.')} retry={videos.retry} />
       )}
       {models.error && (
-        <RequestError message="Не удалось загрузить обзоры моделей." retry={models.retry} />
+        <RequestError message={t('Не удалось загрузить обзоры моделей.')} retry={models.retry} />
       )}
     </section>
   );

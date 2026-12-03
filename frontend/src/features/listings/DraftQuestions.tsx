@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { GearFields } from './GearFields';
 import { sizesFor, kindFrom } from './gearOptions';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -59,7 +60,7 @@ export function DraftConversation({
               type="button"
               disabled={disabled}
               onClick={() => onEdit(q)}
-              aria-label={'Изменить ответ: ' + answer}
+              aria-label={t('Изменить ответ: ') + answer}
               className="bg-accent/10 hover:bg-accent/20 self-end rounded-xl rounded-br-sm px-3.5 py-2 text-left text-sm wrap-anywhere"
             >
               {answer}
@@ -85,12 +86,14 @@ function PartField({ partId }: { partId?: string }) {
           name="partId"
           defaultValue={partId ?? ''}
           options={[
-            { value: '', label: parts.loading ? 'Загружаем детали…' : 'Выберите деталь' },
+            { value: '', label: parts.loading ? t('Загружаем детали…') : t('Выберите деталь') },
             ...(parts.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
           ]}
         />
       </Field>
-      {parts.error && <RequestError message="Не удалось загрузить детали." retry={parts.retry} />}
+      {parts.error && (
+        <RequestError message={t('Не удалось загрузить детали.')} retry={parts.retry} />
+      )}
     </>
   );
 }
@@ -137,7 +140,7 @@ export function DraftQuestionForm({
   step,
   fields,
   onAnswer,
-  submitLabel = 'Сохранить и продолжить',
+  submitLabel = t('Сохранить и продолжить'),
 }: {
   step: Question | 'edit';
   fields: DraftFields;
@@ -216,17 +219,19 @@ export function DraftQuestionForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {fields.type === 'motorcycle' && <p className="text-muted text-sm">* Обязательные поля</p>}
+      {fields.type === 'motorcycle' && (
+        <p className="text-muted text-sm">{t('* Обязательные поля')}</p>
+      )}
       {(step === 'specifics' || (step === 'edit' && fields.type !== 'gear')) &&
         (fields.type === 'part' ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <PartField partId={fields.partId} />
             <BrandField fields={fields} />
             <ChoiceGroup
-              label="Тип запчасти"
+              label={t('Тип запчасти')}
               name="partKind"
               choices={[
-                ['original', 'Оригинал'],
+                ['original', t('Оригинал')],
                 ['aftermarket', 'Аналог'],
               ]}
               initial={fields.partKind}
@@ -239,7 +244,7 @@ export function DraftQuestionForm({
               <Field name="Модель *">
                 <Input name="model" required maxLength={120} defaultValue={fields.model} />
               </Field>
-              <Field name="Год выпуска *">
+              <Field name={t('Год выпуска *')}>
                 <Input
                   name="year"
                   type="number"
@@ -249,11 +254,11 @@ export function DraftQuestionForm({
                   defaultValue={fields.year}
                 />
               </Field>
-              <Field name="Пробег *">
+              <Field name={t('Пробег *')}>
                 <span className="relative">
                   <Input
                     name="mileageKm"
-                    aria-label="Пробег, км"
+                    aria-label={t('Пробег, км')}
                     inputMode="numeric"
                     className="pr-12 tabular-nums"
                     required
@@ -282,10 +287,10 @@ export function DraftQuestionForm({
               <GearFields fields={fields} requireKind={step === 'description'} />
             </div>
           )}
-          <Field name="Название *">
+          <Field name={t('Название *')}>
             <Input name="title" required maxLength={160} defaultValue={fields.title} />
           </Field>
-          <Field name="Описание *">
+          <Field name={t('Описание *')}>
             <textarea
               className="bg-secondary/50 focus:border-accent w-full rounded-lg border border-white/10 px-4 py-2.5 outline-none"
               name="description"
@@ -301,12 +306,12 @@ export function DraftQuestionForm({
         <div className="grid gap-3 sm:grid-cols-2">
           {part && (
             <ChoiceGroup
-              label="Способ сделки"
+              label={t('Способ сделки')}
               name="dealMode"
               choices={[
-                ['sale', 'Продать'],
-                ['exchange', 'Обмен'],
-                ['free', 'Бесплатно'],
+                ['sale', t('Продать')],
+                ['exchange', t('Обмен')],
+                ['free', t('Бесплатно')],
               ]}
               initial={fields.dealMode ?? 'sale'}
               onChange={setDealMode}
@@ -314,7 +319,7 @@ export function DraftQuestionForm({
           )}
           {priced && (
             <>
-              <Field name={part ? 'Цена за 1 шт. *' : 'Цена *'}>
+              <Field name={part ? t('Цена за 1 шт. *') : t('Цена *')}>
                 <Input
                   name="price"
                   type="number"
@@ -339,7 +344,7 @@ export function DraftQuestionForm({
           )}
           {(fields.type === 'motorcycle' || (part && priced)) && (
             <label className="bg-secondary/50 has-checked:border-accent/45 has-checked:bg-accent/5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium hover:border-white/25 sm:col-span-2">
-              Возможен торг
+              {t('Возможен торг')}
               <input
                 type="checkbox"
                 role="switch"
@@ -355,7 +360,7 @@ export function DraftQuestionForm({
           )}
           {part ? (
             <ChoiceGroup
-              label="Состояние *"
+              label={t('Состояние *')}
               name="condition"
               choices={conditionOptions
                 .filter((o) => o.value !== 'for-parts' || fields.condition === 'for-parts')
@@ -363,16 +368,16 @@ export function DraftQuestionForm({
               initial={fields.condition ?? 'used'}
             />
           ) : (
-            <Field name="Состояние">
+            <Field name={t('Состояние')}>
               <Select
-                aria-label="Состояние"
+                aria-label={t('Состояние')}
                 name="condition"
                 defaultValue={fields.condition ?? 'used'}
                 options={conditionOptions}
               />
             </Field>
           )}
-          <Field name="Город">
+          <Field name={t('Город')}>
             <Input
               name="city"
               required={fields.type !== 'motorcycle'}

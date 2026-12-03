@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { Form, Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Card } from '@/components/ui/Card';
@@ -14,11 +15,14 @@ function Results({ query }: { query: string }) {
     <>
       {listings.loading && !listings.data && (
         <p className="text-muted my-4 text-sm" role="status">
-          Ищем на портале…
+          {t('Ищем на портале…')}
         </p>
       )}
       {listings.error && (
-        <RequestError message="Не удалось загрузить результаты поиска." retry={listings.retry} />
+        <RequestError
+          message={t('Не удалось загрузить результаты поиска.')}
+          retry={listings.retry}
+        />
       )}
       {!!listings.data?.related?.length && (
         <ul className="mb-4 space-y-2">
@@ -26,7 +30,7 @@ function Results({ query }: { query: string }) {
             <li key={r.url}>
               <Link to={r.url}>
                 <Card>
-                  <span className="text-accent text-xs">{r.type}</span>
+                  <span className="text-accent text-xs">{t(r.type)}</span>
                   <h2>{r.title}</h2>
                 </Card>
               </Link>
@@ -44,7 +48,7 @@ function Results({ query }: { query: string }) {
                     <h2 className="font-medium">{r.title}</h2>
                     <p className="text-muted text-sm">{r.subtitle}</p>
                   </div>
-                  <span className="text-accent text-xs">Объявление</span>
+                  <span className="text-accent text-xs">{t('Объявление')}</span>
                 </Card>
               </Link>
             </li>
@@ -53,7 +57,7 @@ function Results({ query }: { query: string }) {
       )}
       {listings.data && !listings.data.related?.length && results.length === 0 && (
         <p role="status" className="text-muted">
-          Ничего не найдено
+          {t('Ничего не найдено')}
         </p>
       )}
       {listings.data && (
@@ -77,35 +81,35 @@ export function SearchPage() {
   return (
     <>
       <Helmet>
-        <title>{query ? 'Поиск: ' + query : 'Поиск'} — La Moto</title>
+        <title>{query ? t('Поиск: ') + query : t('Поиск')} — La Moto</title>
       </Helmet>
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-4 text-2xl font-bold">Поиск по порталу</h1>
+        <h1 className="mb-4 text-2xl font-bold">{t('Поиск по порталу')}</h1>
         <Form
           key={query}
           action="/search"
           method="get"
           role="search"
-          aria-label="Поиск по порталу"
+          aria-label={t('Поиск по порталу')}
           className="mb-3 flex items-center gap-2"
         >
           <Input
-            aria-label="Поисковый запрос"
+            aria-label={t('Поисковый запрос')}
             name="q"
             type="search"
             defaultValue={query}
             required
             maxLength={200}
-            placeholder="Объявление, модель или событие"
+            placeholder={t('Объявление, модель или событие')}
           />
-          <Button type="submit">Найти</Button>
+          <Button type="submit">{t('Найти')}</Button>
         </Form>
         <Link className="text-accent mb-6 inline-block text-sm hover:underline" to={dialogLink}>
-          Подобрать объявление в диалоге →
+          {t('Подобрать объявление в диалоге →')}
         </Link>
         {query.length > 200 ? (
           <p role="alert" className="text-muted">
-            Сократите запрос до 200 символов.
+            {t('Сократите запрос до 200 символов.')}
           </p>
         ) : (
           query && <Results key={query} query={query} />

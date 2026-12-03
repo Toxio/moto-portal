@@ -1,3 +1,5 @@
+import { useApiGet } from '@/hooks/useApiGet';
+import { t } from '@/lib/language';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
@@ -11,6 +13,10 @@ import { RequestError } from '@/components/ui/RequestError';
 import { useListing } from '@/hooks/useListings';
 import { formatDate, formatMileage, listingPrice } from '@/lib/utils';
 
+function BrandName({ name }: { name: string }) {
+  const { data } = useApiGet('/api/v1/motorcycle-brands');
+  return data?.options?.find((option) => option.value === name)?.label ?? name;
+}
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -34,9 +40,9 @@ export function ListingDetailPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 text-center">
         {error && !notFound ? (
-          <RequestError message="Не удалось загрузить объявление." retry={retry} />
+          <RequestError message={t('Не удалось загрузить объявление.')} retry={retry} />
         ) : (
-          <p className="text-muted">Объявление не найдено</p>
+          <p className="text-muted">{t('Объявление не найдено')}</p>
         )}
         <Link to="/listings" className="text-accent mt-4 inline-block">
           ← Назад
@@ -53,7 +59,7 @@ export function ListingDetailPage() {
 
       <div className="mx-auto max-w-4xl px-4 py-8">
         <Link to="/listings" className="text-accent mb-4 inline-block text-sm hover:underline">
-          ← Все объявления
+          {t('← Все объявления')}
         </Link>
 
         <div className="glass-panel overflow-hidden rounded-xl">
@@ -72,7 +78,8 @@ export function ListingDetailPage() {
             <p className="text-accent mb-4 text-3xl font-bold">{listingPrice(listing)}</p>
             {listing.type === 'part' && listing.partKind && (
               <p className="text-muted mb-3 text-sm">
-                Тип запчасти · {listing.partKind === 'original' ? 'Оригинал' : 'Аналог'}
+                {t('Тип запчасти · ')}
+                {listing.partKind === 'original' ? t('Оригинал') : 'Аналог'}
               </p>
             )}
             {listing.type === 'gear' && <GearSummary fields={listing} />}
@@ -83,7 +90,9 @@ export function ListingDetailPage() {
               {listing.brand && listing.type !== 'gear' && (
                 <div>
                   <span className="text-muted">Марка</span>
-                  <p className="font-medium">{listing.brand}</p>
+                  <p className="font-medium">
+                    <BrandName name={listing.brand} />
+                  </p>
                 </div>
               )}
               {listing.model && (
@@ -94,33 +103,36 @@ export function ListingDetailPage() {
               )}
               {listing.year && (
                 <div>
-                  <span className="text-muted">Год</span>
+                  <span className="text-muted">{t('Год')}</span>
                   <p className="font-medium">{listing.year}</p>
                 </div>
               )}
               {listing.type === 'motorcycle' && listing.mileageKm != null && (
                 <div>
-                  <span className="text-muted">Пробег</span>
+                  <span className="text-muted">{t('Пробег')}</span>
                   <p className="font-medium">{formatMileage(listing.mileageKm)}</p>
                 </div>
               )}
               <div>
-                <span className="text-muted">Город</span>
+                <span className="text-muted">{t('Город')}</span>
                 <p className="font-medium">{listing.city}</p>
               </div>
             </div>
 
-            <p className="text-muted mb-6 text-xs">Опубликовано: {formatDate(listing.createdAt)}</p>
+            <p className="text-muted mb-6 text-xs">
+              {t('Опубликовано: ')}
+              {formatDate(listing.createdAt)}
+            </p>
             {user?.id === listing.sellerId ? (
               <Link className="text-accent text-sm hover:underline" to="/profile/messages">
-                Переписки с покупателями
+                {t('Переписки с покупателями')}
               </Link>
             ) : (
               <Link
                 className="bg-accent hover:bg-accent-hover inline-flex rounded-lg px-4 py-2 font-medium text-white"
                 to={'/listings/' + encodeURIComponent(listing.id) + '/contact'}
               >
-                Написать продавцу
+                {t('Написать продавцу')}
               </Link>
             )}
           </div>
@@ -136,13 +148,13 @@ function ListingGallery({ title, urls }: { title: string; urls: string[] }) {
     <>
       <ListingPhoto src={urls[index] ?? urls[0]} alt={title} />
       {urls.length > 1 && (
-        <div className="flex flex-wrap gap-2 p-3" aria-label="Фотографии объявления">
+        <div className="flex flex-wrap gap-2 p-3" aria-label={t('Фотографии объявления')}>
           {urls.map((url, i) => (
             <button
               key={url}
               type="button"
               onClick={() => setIndex(i)}
-              aria-label={'Показать фото ' + (i + 1)}
+              aria-label={t('Показать фото ') + (i + 1)}
               aria-pressed={i === index}
               className={
                 'overflow-hidden rounded border-2 ' +

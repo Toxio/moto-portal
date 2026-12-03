@@ -1,3 +1,4 @@
+import { locale, t } from './language';
 import type { paths } from '@/generated/api';
 
 type JsonGet<Body> = { get: { responses: { 200: { content: { 'application/json': Body } } } } };
@@ -52,6 +53,7 @@ export async function getJson<Path extends GetPath>(
 export async function requestApi(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
+  headers.set('Accept-Language', locale);
   const tokenAtStart = csrfToken;
   const apiRequest = url.startsWith('/api/v1/');
   if (tokenAtStart && apiRequest && !['GET', 'HEAD'].includes(init.method ?? 'GET')) {
@@ -78,7 +80,7 @@ export async function requestApi(url: string, init: RequestInit = {}): Promise<R
       body?.code ?? 'REQUEST_FAILED',
       body?.requestId,
       body?.fields,
-      typeof body?.message === 'string' ? body.message : undefined,
+      typeof body?.message === 'string' ? t(body.message) : undefined,
     );
   }
   return response;

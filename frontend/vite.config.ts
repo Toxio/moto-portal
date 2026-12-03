@@ -22,13 +22,13 @@ export default defineConfig({
       manifest: {
         name: 'La Moto — Мотобарахолка',
         short_name: 'La Moto',
-        description: 'Мотообъявления и подбор запчастей по 3D-модели',
+        description: 'Мотооголошення та підбір запчастин за 3D-моделлю',
         theme_color: '#0a0a0a',
         background_color: '#0a0a0a',
         display: 'standalone',
         scope: '/',
         start_url: '/',
-        lang: 'ru',
+        lang: 'uk',
         orientation: 'portrait-primary',
         icons: [
           {

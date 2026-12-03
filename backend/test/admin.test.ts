@@ -611,15 +611,30 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     const record = base + '/records/' + id;
     const entries = async () => (await app.inject('/api/v1/gear-dictionaries')).json()[key];
     try {
-      expect(await entries()).toContainEqual({ id, name, kinds: ['boots', 'gloves'] });
+      expect(await entries()).toContainEqual({ id, name, value: name, kinds: ['boots', 'gloves'] });
       const edit = await app.inject({
         method: 'POST',
         url: record + '/edit',
         headers,
-        payload: { name: name + '!', 'kinds.0': 'helmet' },
+        payload: { name: name + '!', nameUk: 'Переклад', 'kinds.0': 'helmet' },
       });
       expect(edit.json().notice.type, edit.body).toBe('success');
-      expect(await entries()).toContainEqual({ id, name: name + '!', kinds: ['helmet'] });
+      expect(await entries()).toContainEqual({
+        id,
+        name: 'Переклад',
+        value: name + '!',
+        kinds: ['helmet'],
+      });
+      const russian = await app.inject({
+        url: '/api/v1/gear-dictionaries',
+        headers: { 'accept-language': 'ru-RU, uk;q=0.8' },
+      });
+      expect(russian.json()[key]).toContainEqual({
+        id,
+        name: name + '!',
+        value: name + '!',
+        kinds: ['helmet'],
+      });
       expect(
         (
           await app.inject({

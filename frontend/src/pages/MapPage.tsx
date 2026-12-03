@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useSearchParams, Link, useLocation } from 'react-router-dom';
 import { ContactRiderPage } from './ConversationPage';
 import { Helmet } from 'react-helmet-async';
@@ -16,21 +17,21 @@ export function MapPage() {
   return (
     <>
       <Helmet>
-        <title>Карта байкеров — La Moto</title>
+        <title>{t('Карта байкеров — La Moto')}</title>
       </Helmet>
 
       <div className="mx-auto max-w-7xl px-4 py-8">
-        <h1 className="mb-4 text-3xl font-bold">Карта байкеров</h1>
+        <h1 className="mb-4 text-3xl font-bold">{t('Карта байкеров')}</h1>
         {riderId ? (
           <div className="space-y-4">
             <nav className="flex flex-wrap gap-4 text-sm">
               {chatUrl && (
                 <Link className="text-accent hover:underline" to={chatUrl}>
-                  ← В диалог
+                  {t('← В диалог')}
                 </Link>
               )}
               <Link to="/map" className="text-zinc-300 hover:underline">
-                Все байкеры
+                {t('Все байкеры')}
               </Link>
             </nav>
             <FocusedRiderMap key={riderId} riderId={riderId} chatUrl={chatUrl} />

@@ -1,3 +1,4 @@
+import { contentLanguage, translated } from './language.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 export const motorcycleSchema = {
@@ -73,9 +74,38 @@ export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient
     required: ['items'],
     properties: { items: { type: 'array', items } },
   });
-  app.get('/api/v1/motorcycle-brands', { schema: { response: { 200: list(text) } } }, async () => ({
-    items: (await db.motorcycleBrand.findMany({ orderBy: { name: 'asc' } })).map((b) => b.name),
-  }));
+  app.get(
+    '/api/v1/motorcycle-brands',
+    {
+      schema: {
+        response: {
+          200: {
+            type: 'object',
+            required: ['items', 'options'],
+            properties: {
+              items: { type: 'array', items: text },
+              options: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['value', 'label'],
+                  properties: { value: text, label: text },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const lang = contentLanguage(request, reply);
+      const brands = await db.motorcycleBrand.findMany({ orderBy: { name: 'asc' } });
+      return {
+        items: brands.map((b) => b.name),
+        options: brands.map((b) => ({ value: b.name, label: translated(lang, b.name, b.nameUk) })),
+      };
+    },
+  );
   for (const withImages of [false, true]) {
     const properties = withImages
       ? { id: text, label: text, imageUrl: text }
@@ -89,12 +119,16 @@ export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient
           },
         },
       },
-      async () => ({
-        items: await db.motorcycleType.findMany({
-          select: { id: true, label: true, imageUrl: withImages },
+      async (request, reply) => {
+        const lang = contentLanguage(request, reply);
+        const rows = await db.motorcycleType.findMany({
+          select: { id: true, label: true, labelUk: true, imageUrl: withImages },
           orderBy: { label: 'asc' },
-        }),
-      }),
+        });
+        return {
+          items: rows.map((row) => ({ ...row, label: translated(lang, row.label, row.labelUk) })),
+        };
+      },
     );
   }
 }

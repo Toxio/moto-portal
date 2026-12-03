@@ -7,6 +7,16 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const dir = await mkdtemp(join(tmpdir(), 'la-moto-test-'));
 try {
+  const languageSource = await readFile(new URL('../src/lib/language.ts', import.meta.url), 'utf8');
+  const translations = await readFile(new URL('../src/lib/uk.json', import.meta.url), 'utf8');
+  await writeFile(join(dir, 'uk.json'), translations);
+  await writeFile(
+    join(dir, 'language.mjs'),
+    ts.transpileModule(
+      languageSource.replace("from './uk.json'", "from './uk.json' with { type: 'json' }"),
+      { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } },
+    ).outputText,
+  );
   for (const file of ['constants', 'types', 'assetFrames', 'draw', 'bikeSprite', 'engine']) {
     const source = await readFile(new URL(`../src/game/${file}.ts`, import.meta.url), 'utf8');
     const output = ts.transpileModule(source, {
@@ -14,7 +24,9 @@ try {
     }).outputText;
     await writeFile(
       join(dir, `${file}.mjs`),
-      output.replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'"),
+      output
+        .replace("from '@/lib/language'", "from './language'")
+        .replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'"),
     );
   }
   await writeFile(

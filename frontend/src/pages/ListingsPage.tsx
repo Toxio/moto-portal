@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { ListingBrandFilter } from '@/features/listings/ListingBrandFilter';
 import { GearFields } from '@/features/listings/GearFields';
 import {
@@ -30,23 +31,23 @@ const InteractiveBikeModel = lazy(() =>
 );
 
 const TABS = [
-  { id: 'motorcycle', label: 'Мотоциклы' },
-  { id: 'parts', label: 'Запчасти' },
-  { id: 'gear', label: 'Экипировка' },
+  { id: 'motorcycle', label: t('Мотоциклы') },
+  { id: 'parts', label: t('Запчасти') },
+  { id: 'gear', label: t('Экипировка') },
 ];
 
 const CONDITIONS = [
-  { value: 'new', label: 'Новое' },
-  { value: 'used', label: 'Б/у' },
-  { value: 'for-parts', label: 'На запчасти' },
+  { value: 'new', label: t('Новое') },
+  { value: 'used', label: t('Б/у') },
+  { value: 'for-parts', label: t('На запчасти') },
 ] as const;
 const DEAL_MODES = [
-  { value: 'sale', label: 'Продажа' },
-  { value: 'exchange', label: 'Обмен' },
-  { value: 'free', label: 'Бесплатно' },
+  { value: 'sale', label: t('Продажа') },
+  { value: 'exchange', label: t('Обмен') },
+  { value: 'free', label: t('Бесплатно') },
 ] as const;
 const PART_KINDS = [
-  { value: 'original', label: 'Оригинал' },
+  { value: 'original', label: t('Оригинал') },
   { value: 'aftermarket', label: 'Аналог' },
 ] as const;
 const CURRENCIES = ['UAH', 'EUR', 'USD'] as const;
@@ -142,7 +143,7 @@ export function ListingsPage() {
       Number(next.get('minPrice')) > Number(next.get('maxPrice'))
     ) {
       const field = event.currentTarget.elements.namedItem('maxPrice') as HTMLInputElement;
-      field.setCustomValidity('Максимальная цена должна быть не ниже минимальной');
+      field.setCustomValidity(t('Максимальная цена должна быть не ниже минимальной'));
       field.reportValidity();
       field.setCustomValidity('');
       return;
@@ -153,21 +154,21 @@ export function ListingsPage() {
   return (
     <>
       <Helmet>
-        <title>Объявления — La Moto</title>
+        <title>{t('Объявления — La Moto')}</title>
       </Helmet>
 
       <div className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold">Объявления</h1>
+          <h1 className="text-3xl font-bold">{t('Объявления')}</h1>
           <div className="flex flex-wrap items-center gap-4">
             <Link className="text-accent text-sm hover:underline" to="/search/dialog">
-              Подобрать в диалоге
+              {t('Подобрать в диалоге')}
             </Link>
             <Link
               className="bg-accent hover:bg-accent-hover rounded-lg px-4 py-2 text-sm font-medium text-white"
               to="/listings/new"
             >
-              + Добавить объявление
+              {t('+ Добавить объявление')}
             </Link>
           </div>
         </div>
@@ -176,7 +177,7 @@ export function ListingsPage() {
 
         {tab === 'parts' && (
           <div className="glass-panel mt-6 rounded-xl p-4 md:p-6">
-            <h2 className="mb-4 text-lg font-semibold">Поиск по 3D-схеме</h2>
+            <h2 className="mb-4 text-lg font-semibold">{t('Поиск по 3D-схеме')}</h2>
             <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
               <InteractiveBikeModel
                 activePart={query.partId}
@@ -190,7 +191,7 @@ export function ListingsPage() {
             {query.partId && (
               <div className="mt-4 flex justify-center">
                 <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
-                  Сбросить выбранную деталь
+                  {t('Сбросить выбранную деталь')}
                 </Button>
               </div>
             )}
@@ -223,19 +224,19 @@ export function ListingsPage() {
                 />
                 <Input
                   name="year"
-                  aria-label="Год выпуска"
+                  aria-label={t('Год выпуска')}
                   type="number"
                   min="1800"
                   max="9999"
-                  placeholder="Год выпуска"
+                  placeholder={t('Год выпуска')}
                   defaultValue={query.year}
                 />
               </>
             )}
             <Input
               name="city"
-              aria-label="Город"
-              placeholder="Город"
+              aria-label={t('Город')}
+              placeholder={t('Город')}
               maxLength={200}
               defaultValue={query.city}
             />
@@ -243,19 +244,19 @@ export function ListingsPage() {
               <Select
                 key={String(types.loading)}
                 name="category"
-                aria-label="Категория"
+                aria-label={t('Категория')}
                 defaultValue={query.category || ''}
                 options={[
-                  { value: '', label: 'Все категории' },
+                  { value: '', label: t('Все категории') },
                   ...(types.data?.items ?? []).map((c) => ({ value: c.id, label: c.label })),
                 ]}
               />
             )}
             <Select
               name="condition"
-              aria-label="Состояние"
+              aria-label={t('Состояние')}
               defaultValue={query.condition || ''}
-              options={[{ value: '', label: 'Любое состояние' }, ...conditions]}
+              options={[{ value: '', label: t('Любое состояние') }, ...conditions]}
             />
 
             {parts ? (
@@ -265,11 +266,11 @@ export function ListingsPage() {
             )}
             {tab === 'motorcycle' && (
               <label className="min-w-0">
-                <span className="text-muted mb-1.5 block text-sm">Пробег до, км</span>
+                <span className="text-muted mb-1.5 block text-sm">{t('Пробег до, км')}</span>
                 <Input
                   type="number"
                   name="maxMileageKm"
-                  placeholder="Любой"
+                  placeholder={t('Любой')}
                   min={0}
                   max={9999999}
                   step={1}
@@ -280,10 +281,10 @@ export function ListingsPage() {
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="submit" size="sm">
-              Применить
+              {t('Применить')}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={() => setParams({ tab })}>
-              Сбросить
+              {t('Сбросить')}
             </Button>
           </div>
         </form>
@@ -306,12 +307,12 @@ function ListingResults({ query }: { query: string }) {
       </div>
       {error && (
         <RequestError
-          message="Не удалось загрузить объявления. Проверьте фильтры или повторите попытку."
+          message={t('Не удалось загрузить объявления. Проверьте фильтры или повторите попытку.')}
           retry={retry}
         />
       )}
       {data?.items.length === 0 && (
-        <p className="text-muted mt-8 text-center">Объявления не найдены</p>
+        <p className="text-muted mt-8 text-center">{t('Объявления не найдены')}</p>
       )}
       {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
     </>
@@ -330,14 +331,14 @@ function PriceRange({
   return (
     <fieldset className="min-w-0 sm:col-span-2">
       <legend className="text-muted mb-1.5 text-sm">
-        {parts ? 'Цена за 1 шт.' : 'Цена'}, {priceCurrency}
+        {parts ? t('Цена за 1 шт.') : t('Цена')}, {priceCurrency}
       </legend>
       <div className="grid grid-cols-2 gap-3">
         <Input
           type="number"
           name="minPrice"
-          placeholder="От"
-          aria-label={'Цена от, ' + priceCurrency}
+          placeholder={t('От')}
+          aria-label={t('Цена от, ') + priceCurrency}
           min={0}
           max={9999999999.99}
           step={0.01}
@@ -347,7 +348,7 @@ function PriceRange({
           type="number"
           name="maxPrice"
           placeholder="До"
-          aria-label={'Цена до, ' + priceCurrency}
+          aria-label={t('Цена до, ') + priceCurrency}
           min={0}
           max={9999999999.99}
           step={0.01}
@@ -367,19 +368,21 @@ function PartFields({ query }: { query: ListingQuery }) {
         aria-label="Деталь"
         defaultValue={query.partId}
         options={[
-          { value: '', label: 'Все детали' },
+          { value: '', label: t('Все детали') },
           ...(parts.data?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
           ...(query.partId && !parts.data
-            ? [{ value: query.partId, label: 'Выбранная деталь' }]
+            ? [{ value: query.partId, label: t('Выбранная деталь') }]
             : []),
         ]}
       />
-      {parts.error && <RequestError message="Не удалось загрузить детали." retry={parts.retry} />}
+      {parts.error && (
+        <RequestError message={t('Не удалось загрузить детали.')} retry={parts.retry} />
+      )}
       <Select
         name="partKind"
-        aria-label="Тип запчасти"
+        aria-label={t('Тип запчасти')}
         defaultValue={query.partKind}
-        options={[{ value: '', label: 'Любой тип запчасти' }, ...PART_KINDS]}
+        options={[{ value: '', label: t('Любой тип запчасти') }, ...PART_KINDS]}
       />
     </>
   );
@@ -392,19 +395,19 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
     <>
       <Select
         name="dealMode"
-        aria-label="Способ сделки"
+        aria-label={t('Способ сделки')}
         value={mode}
         onChange={setMode}
-        options={[{ value: '', label: 'Любой способ сделки' }, ...DEAL_MODES]}
+        options={[{ value: '', label: t('Любой способ сделки') }, ...DEAL_MODES]}
       />
       {(!mode || mode === 'sale') && (
         <>
           <PriceRange query={query} priceCurrency={currency} parts />
           <label>
-            <span className="text-muted mb-1.5 block text-sm">Валюта цены</span>
+            <span className="text-muted mb-1.5 block text-sm">{t('Валюта цены')}</span>
             <Select
               name="currency"
-              aria-label="Валюта цены"
+              aria-label={t('Валюта цены')}
               value={currency}
               onChange={setCurrency}
               options={CURRENCIES.map((value) => ({ value, label: value }))}
@@ -418,7 +421,7 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
               value="true"
               defaultChecked={query.negotiable}
             />
-            Возможен торг
+            {t('Возможен торг')}
           </label>
         </>
       )}

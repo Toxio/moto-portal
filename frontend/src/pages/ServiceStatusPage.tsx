@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
@@ -11,14 +12,16 @@ export function ServiceStatusPage() {
     const controller = new AbortController();
     getJson('/api/v1/health/ready', controller.signal)
       .then(({ status }) => {
-        setMessage(status === 'ready' ? 'Сервис доступен.' : 'Получен неожиданный ответ сервиса.');
+        setMessage(
+          status === 'ready' ? t('Сервис доступен.') : t('Получен неожиданный ответ сервиса.'),
+        );
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiError && error.code === 'DATABASE_UNAVAILABLE') {
-          setMessage('База данных временно недоступна.');
+          setMessage(t('База данных временно недоступна.'));
         } else {
-          setMessage('Не удалось связаться с сервисом.');
+          setMessage(t('Не удалось связаться с сервисом.'));
         }
       });
     return () => controller.abort();
@@ -27,12 +30,12 @@ export function ServiceStatusPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8">
       <Helmet>
-        <title>Состояние сервиса — La Moto</title>
+        <title>{t('Состояние сервиса — La Moto')}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <h1 className="text-3xl font-bold">Состояние сервиса</h1>
+      <h1 className="text-3xl font-bold">{t('Состояние сервиса')}</h1>
       <p role="status" className="text-muted my-4">
-        {message ?? 'Проверяем соединение…'}
+        {message ?? t('Проверяем соединение…')}
       </p>
       <Button
         variant="secondary"
@@ -42,7 +45,7 @@ export function ServiceStatusPage() {
           setAttempt((previous) => previous + 1);
         }}
       >
-        Проверить снова
+        {t('Проверить снова')}
       </Button>
     </section>
   );

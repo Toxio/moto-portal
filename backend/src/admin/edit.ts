@@ -44,11 +44,11 @@ export const editable = {
     'imageUrls',
   ],
   User: ['nickname', 'email', 'city', 'bikeIcon', 'role'],
-  MotorcycleBrand: ['name'],
-  MotorcycleType: ['label', 'imageUrl'],
-  BikePart: ['name', 'description'],
-  GearBrand: ['name', 'kinds'],
-  GearMaterial: ['name', 'kinds'],
+  MotorcycleBrand: ['name', 'nameUk'],
+  MotorcycleType: ['label', 'labelUk', 'imageUrl'],
+  BikePart: ['name', 'nameUk', 'description', 'descriptionUk'],
+  GearBrand: ['name', 'nameUk', 'kinds'],
+  GearMaterial: ['name', 'nameUk', 'kinds'],
 };
 export type ResourceId = keyof typeof editable;
 export const newUserFields = ['nickname', 'email', 'role', 'password'];
@@ -64,6 +64,11 @@ function text(fields: Fields, key: string, max: number, allowEmpty = false) {
   if (typeof value !== 'string' || value.trim().length > max || (!allowEmpty && !value.trim()))
     invalid(key, 'Введите текст длиной до ' + max + ' символов.');
   return value.trim();
+}
+
+function ukField(fields: Fields, key: string, max: number) {
+  if (!(key in fields)) return undefined;
+  return fields[key] == null ? null : text(fields, key, max, true) || null;
 }
 
 function option<T extends string>(fields: Fields, key: string, choices: readonly T[]): T {
@@ -292,7 +297,7 @@ async function saveGearEntry(
     kinds.some((k) => typeof k !== 'string' || !Object.hasOwn(gearKinds, k))
   )
     invalid('kinds', 'Выберите хотя бы один вид экипировки.');
-  const data = { name, kinds: [...new Set<string>(kinds)] };
+  const data = { name, nameUk: ukField(fields, 'nameUk', 120), kinds: [...new Set<string>(kinds)] };
   if (!previous) return brand ? tx.gearBrand.create({ data }) : tx.gearMaterial.create({ data });
   const saved = brand
     ? await tx.gearBrand.update({ where: { id }, data })
@@ -419,16 +424,24 @@ export function newRecord(db: PrismaClient, resource: ResourceId) {
       else if (resource === 'Listing') saved = await createListing(tx, actorId, fields);
       else if (gearDictionary(resource)) saved = await saveGearEntry(tx, resource, fields);
       else if (resource === 'MotorcycleBrand')
-        saved = await tx.motorcycleBrand.create({ data: { name: text(fields, 'name', 120) } });
+        saved = await tx.motorcycleBrand.create({
+          data: { name: text(fields, 'name', 120), nameUk: ukField(fields, 'nameUk', 120) },
+        });
       else if (resource === 'MotorcycleType')
         saved = await tx.motorcycleType.create({
-          data: { label: text(fields, 'label', 120), imageUrl: dictionaryPhoto(fields) },
+          data: {
+            labelUk: ukField(fields, 'labelUk', 120),
+            label: text(fields, 'label', 120),
+            imageUrl: dictionaryPhoto(fields),
+          },
         });
       else
         saved = await tx.bikePart.create({
           data: {
             id: randomUUID(),
             name: text(fields, 'name', 160),
+            nameUk: ukField(fields, 'nameUk', 160),
+            descriptionUk: ukField(fields, 'descriptionUk', 4000),
             description: text(fields, 'description', 4000),
           },
         });
@@ -486,8 +499,11 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
         saved = await saveGearEntry(tx, resource, fields, recordId);
       else if (resource === 'MotorcycleBrand') {
         const previous = await tx.motorcycleBrand.findUniqueOrThrow({ where: { id: recordId } });
-        const name = text(fields, 'name', 120);
-        saved = await tx.motorcycleBrand.update({ where: { id: recordId }, data: { name } });
+        const name = 'name' in fields ? text(fields, 'name', 120) : previous.name;
+        saved = await tx.motorcycleBrand.update({
+          where: { id: recordId },
+          data: { name, nameUk: ukField(fields, 'nameUk', 120) },
+        });
         if (name !== previous.name) {
           await tx.listing.updateMany({
             where: { brand: previous.name, type: { not: 'gear' } },
@@ -499,6 +515,7 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
         saved = await tx.motorcycleType.update({
           where: { id: recordId },
           data: {
+            labelUk: ukField(fields, 'labelUk', 120),
             label: 'label' in fields ? text(fields, 'label', 120) : undefined,
             imageUrl: 'imageUrl' in fields ? dictionaryPhoto(fields) : undefined,
           },
@@ -508,6 +525,8 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
           where: { id: recordId },
           data: {
             name: 'name' in fields ? text(fields, 'name', 160) : undefined,
+            nameUk: ukField(fields, 'nameUk', 160),
+            descriptionUk: ukField(fields, 'descriptionUk', 4000),
             description: 'description' in fields ? text(fields, 'description', 4000) : undefined,
           },
         });

@@ -12,16 +12,48 @@ if (seedTestListings && url !== databaseUrl(process.env.TEST_DATABASE_URL)) {
 }
 const { prisma } = connectDatabase(url);
 const parts = [
-  { id: 'seat', name: 'Сиденье', description: 'Сиденье и обивка' },
-  { id: 'brakes', name: 'Тормоза', description: 'Диски, колодки, суппорты, ABS' },
+  {
+    id: 'seat',
+    nameUk: 'Сидіння',
+    descriptionUk: 'Сидіння й оббивка',
+    name: 'Сиденье',
+    description: 'Сиденье и обивка',
+  },
+  {
+    id: 'brakes',
+    nameUk: 'Гальма',
+    descriptionUk: 'Диски, колодки, супорти, ABS',
+    name: 'Тормоза',
+    description: 'Диски, колодки, суппорты, ABS',
+  },
   {
     id: 'front-wheel',
+    nameUk: 'Переднє колесо',
+    descriptionUk: 'Передній диск, шина, гальмівний диск',
     name: 'Переднее колесо',
     description: 'Передний диск, шина, тормозной диск',
   },
-  { id: 'rear-wheel', name: 'Заднее колесо', description: 'Задний диск, шина, тормозной диск' },
-  { id: 'exhaust', name: 'Выхлоп', description: 'Глушитель и коллектор' },
-  { id: 'handlebar', name: 'Руль', description: 'Руль, грипсы, переключатели' },
+  {
+    id: 'rear-wheel',
+    nameUk: 'Заднє колесо',
+    descriptionUk: 'Задній диск, шина, гальмівний диск',
+    name: 'Заднее колесо',
+    description: 'Задний диск, шина, тормозной диск',
+  },
+  {
+    id: 'exhaust',
+    nameUk: 'Вихлоп',
+    descriptionUk: 'Глушник і колектор',
+    name: 'Выхлоп',
+    description: 'Глушитель и коллектор',
+  },
+  {
+    id: 'handlebar',
+    nameUk: 'Кермо',
+    descriptionUk: 'Кермо, гріпси, перемикачі',
+    name: 'Руль',
+    description: 'Руль, грипсы, переключатели',
+  },
 ];
 try {
   await prisma.$transaction(async (tx) => {

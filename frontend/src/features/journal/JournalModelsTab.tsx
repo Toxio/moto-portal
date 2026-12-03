@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useAuth } from '@/features/auth/AuthContext';
 import { LegacyFavorites } from './LegacyFavorites';
 import { useMemo, useState } from 'react';
@@ -11,12 +12,12 @@ import { RequestError } from '@/components/ui/RequestError';
 import { useJournal, useModelFavorites } from '@/hooks/useJournal';
 
 const TYPES = [
-  { value: '', label: 'Все типы' },
+  { value: '', label: t('Все типы') },
   { value: 'sport', label: 'Спорт' },
-  { value: 'chopper', label: 'Чоппер' },
+  { value: 'chopper', label: t('Чоппер') },
   { value: 'touring', label: 'Турист' },
-  { value: 'cruiser', label: 'Круизер' },
-  { value: 'enduro', label: 'Эндуро' },
+  { value: 'cruiser', label: t('Круизер') },
+  { value: 'enduro', label: t('Эндуро') },
   { value: 'retro', label: 'Ретро' },
 ];
 
@@ -60,14 +61,15 @@ export function JournalModelsTab() {
           size="sm"
           onClick={() => (user ? setShowFavorites(!showFavorites) : openAuthModal())}
         >
-          ❤️ Избранное ({favorites.length})
+          {t('❤️ Избранное (')}
+          {favorites.length})
         </Button>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-3">
         <Select
           options={[
-            { value: '', label: 'Все бренды' },
+            { value: '', label: t('Все бренды') },
             ...brands.map((b) => ({ value: b, label: b })),
           ]}
           aria-label="Марка"
@@ -77,21 +79,21 @@ export function JournalModelsTab() {
         <Select options={TYPES} aria-label="Тип" value={type} onChange={setType} />
         <Input
           type="number"
-          placeholder="Мин. объём см³"
+          placeholder={t('Мин. объём см³')}
           value={minVolume}
           onChange={(e) => setMinVolume(e.target.value)}
           className="w-40"
         />
       </div>
 
-      {error && <RequestError message="Не удалось загрузить модели." retry={retry} />}
+      {error && <RequestError message={t('Не удалось загрузить модели.')} retry={retry} />}
       {favoriteError && (
-        <RequestError message="Не удалось загрузить избранное." retry={retryFavorites} />
+        <RequestError message={t('Не удалось загрузить избранное.')} retry={retryFavorites} />
       )}
       {failure && <p role="alert">{failure}</p>}
       {!loading && !error && !filtered.length && (
         <p role="status">
-          {showFavorites ? 'Подходящих моделей в избранном нет.' : 'Модели не найдены.'}
+          {showFavorites ? t('Подходящих моделей в избранном нет.') : t('Модели не найдены.')}
         </p>
       )}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -116,7 +118,7 @@ export function JournalModelsTab() {
                     </Link>
                     <button
                       disabled={busy}
-                      aria-label="Избранное"
+                      aria-label={t('Избранное')}
                       aria-pressed={favorites.includes(model.id)}
                       onClick={() => toggleFavorite(model.id)}
                       className="text-lg"
@@ -125,7 +127,9 @@ export function JournalModelsTab() {
                     </button>
                   </div>
                   <p className="text-muted text-sm">
-                    {model.engineVolume} см³ · {model.power} л.с. · {model.country}
+                    {model.engineVolume} см³ · {model.power}
+                    {t(' л.с. · ')}
+                    {model.country}
                   </p>
                 </div>
               </Card>

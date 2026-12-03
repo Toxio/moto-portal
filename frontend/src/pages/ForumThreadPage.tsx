@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -63,12 +64,12 @@ export function ForumThreadPage() {
 
         <div className="glass-panel rounded-xl p-4">
           <Input
-            placeholder="Ваш ответ..."
+            placeholder={t('Ваш ответ...')}
             value={reply}
             onChange={(e) => setReply(e.target.value)}
           />
           <Button className="mt-3" size="sm" onClick={handleReply}>
-            Ответить
+            {t('Ответить')}
           </Button>
         </div>
       </div>

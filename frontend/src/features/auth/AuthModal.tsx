@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -9,14 +10,14 @@ import { PasswordAuthForm } from './PasswordAuthForm';
 
 const providerNames = { google: 'Google', telegram: 'Telegram', facebook: 'Facebook' };
 const localAccounts = {
-  'dev-a': 'Войти как Райдер A',
-  'dev-b': 'Войти как Райдер B',
-  'dev-admin': 'Войти как администратор',
+  'dev-a': t('Войти как Райдер A'),
+  'dev-b': t('Войти как Райдер B'),
+  'dev-admin': t('Войти как администратор'),
 } satisfies Record<DevPersona, string>;
 const callbackErrors: Record<string, string> = {
-  cancelled: 'Вход отменён. Вы можете попробовать ещё раз.',
-  expired: 'Время для входа истекло. Начните вход заново.',
-  failed: 'Не удалось подтвердить вход. Попробуйте ещё раз.',
+  cancelled: t('Вход отменён. Вы можете попробовать ещё раз.'),
+  expired: t('Время для входа истекло. Начните вход заново.'),
+  failed: t('Не удалось подтвердить вход. Попробуйте ещё раз.'),
 };
 
 function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: () => void }) {
@@ -39,11 +40,11 @@ function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: 
   if (loading)
     return (
       <p role="status" className="text-muted text-sm">
-        Загружаем другие способы входа…
+        {t('Загружаем другие способы входа…')}
       </p>
     );
   if (error || !data)
-    return <RequestError message="Не удалось загрузить другие способы входа." retry={retry} />;
+    return <RequestError message={t('Не удалось загрузить другие способы входа.')} retry={retry} />;
   if (!data.providers.length && !data.devLogin) return null;
   return (
     <div className="space-y-4">
@@ -53,12 +54,13 @@ function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: 
           key={provider}
           href={'/api/v1/auth/' + provider + '/start?' + new URLSearchParams({ returnTo })}
         >
-          Войти через {providerNames[provider]}
+          {t('Войти через ')}
+          {providerNames[provider]}
         </a>
       ))}
       {data.devLogin && (
         <fieldset disabled={busy} className="grid gap-2">
-          <legend className="text-muted mb-2 text-sm">Локальные тестовые аккаунты</legend>
+          <legend className="text-muted mb-2 text-sm">{t('Локальные тестовые аккаунты')}</legend>
           {(Object.keys(localAccounts) as DevPersona[]).map((persona) => (
             <Button key={persona} variant="secondary" onClick={() => void localLogin(persona)}>
               {localAccounts[persona]}
@@ -68,7 +70,7 @@ function LoginOptions({ returnTo, onSignedIn }: { returnTo: string; onSignedIn: 
       )}
       {failed && (
         <p role="alert" className="text-sm text-red-300">
-          Не удалось войти. Попробуйте ещё раз.
+          {t('Не удалось войти. Попробуйте ещё раз.')}
         </p>
       )}
     </div>
@@ -86,7 +88,11 @@ function AuthDialog({
 }) {
   const [registering, setRegistering] = useState(false);
   return (
-    <Modal open onClose={close} title={registering ? 'Регистрация в La Moto' : 'Вход в La Moto'}>
+    <Modal
+      open
+      onClose={close}
+      title={registering ? t('Регистрация в La Moto') : t('Вход в La Moto')}
+    >
       {errorCode && !registering && (
         <p role="alert" className="mb-4 text-sm text-red-300">
           {Object.hasOwn(callbackErrors, errorCode)

@@ -1,5 +1,7 @@
+import { t } from '@/lib/language';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
+import { useApiGet } from '@/hooks/useApiGet';
 import { useListingFacets, type ListingQuery } from '@/hooks/useListings';
 
 export function ListingBrandFilter({
@@ -7,39 +9,48 @@ export function ListingBrandFilter({
   gearKind,
   brand,
   manufacturers = [],
-}: Pick<ListingQuery, 'type' | 'gearKind' | 'brand'> & { manufacturers?: string[] }) {
+}: Pick<ListingQuery, 'type' | 'gearKind' | 'brand'> & {
+  manufacturers?: { value: string; label: string }[];
+}) {
+  const bikes = useApiGet('/api/v1/motorcycle-brands', '', undefined, type !== 'gear');
+  const labels = type === 'gear' ? manufacturers : bikes.data?.options;
   const facets = useListingFacets(type, gearKind);
   return (
     <>
       <label className="grid content-start gap-1.5 text-sm">
-        {type === 'gear' ? 'Бренд производителя' : 'Марка'}
+        {type === 'gear' ? t('Бренд производителя') : 'Марка'}
         <Select
           name="brand"
-          aria-label={type === 'gear' ? 'Бренд производителя' : 'Марка'}
+          aria-label={type === 'gear' ? t('Бренд производителя') : 'Марка'}
           defaultValue={brand ?? ''}
           options={[
             {
               value: '',
               label:
                 facets.loading && !manufacturers.length
-                  ? 'Загружаем…'
+                  ? t('Загружаем…')
                   : type === 'gear'
-                    ? 'Все бренды'
-                    : 'Все марки',
+                    ? t('Все бренды')
+                    : t('Все марки'),
             },
             ...Array.from(
               new Set([
-                ...manufacturers,
+                ...manufacturers.map((b) => b.value),
                 ...(facets.data?.brands ?? []),
                 ...(brand ? [brand] : []),
               ]),
             )
               .sort((a, b) => a.localeCompare(b))
-              .map((value) => ({ value, label: value })),
+              .map((value) => ({
+                value,
+                label: labels?.find((b) => b.value === value)?.label ?? value,
+              })),
           ]}
         />
       </label>
-      {facets.error && <RequestError message="Не удалось загрузить марки." retry={facets.retry} />}
+      {facets.error && (
+        <RequestError message={t('Не удалось загрузить марки.')} retry={facets.retry} />
+      )}
     </>
   );
 }

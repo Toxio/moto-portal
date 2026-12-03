@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 
@@ -31,11 +32,13 @@ export function ListingProgress({ page, loading, failed, more }: Props) {
   return (
     <div ref={sentinel} className="mt-5 space-y-2 text-center">
       <p role="status" className="text-muted text-sm">
-        Показано {page.items.length} из {page.total}
+        Показано {page.items.length}
+        {t(' из ')}
+        {page.total}
       </p>
       {page.nextCursor && !failed && (
         <Button variant="secondary" size="sm" disabled={loading} onClick={more}>
-          {loading ? 'Загружаем…' : 'Показать ещё'}
+          {loading ? t('Загружаем…') : t('Показать ещё')}
         </Button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useRef, useState } from 'react';
 import { useApiGet } from './useApiGet';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -29,7 +30,7 @@ export function useModelFavorites() {
       });
       retry();
     } catch {
-      setFailure('Не удалось изменить избранное. Попробуйте ещё раз.');
+      setFailure(t('Не удалось изменить избранное. Попробуйте ещё раз.'));
     } finally {
       active.current = false;
       setSaving(false);

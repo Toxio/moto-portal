@@ -1,3 +1,4 @@
+import { t, locale } from '@/lib/language';
 import { useEffect, useRef, useState } from 'react';
 import { GAME_H, GAME_W, HUD_H, START_SPEED } from './constants';
 import { MotoGameEngine } from './engine';
@@ -50,8 +51,8 @@ export function MotoRideGame() {
     const boot = async () => {
       await Promise.all([
         loadSprites(),
-        document.fonts.load('16px "Pixel Ultima"', 'Счёт Вилли ЁЇЄҐ 0123456789').catch(() => []),
-        document.fonts.load('700 32px "Pixel Ultima"', 'СЧЁТ ВИЛЛИ').catch(() => []),
+        document.fonts.load('16px "Pixel Ultima"', t('Счёт Вилли ЁЇЄҐ 0123456789')).catch(() => []),
+        document.fonts.load('700 32px "Pixel Ultima"', t('СЧЁТ ВИЛЛИ')).catch(() => []),
       ]);
       if (cancelled || !canvasRef.current || !shellRef.current) return;
 
@@ -133,28 +134,33 @@ export function MotoRideGame() {
         ref={arenaRef}
         className="game-arena w-full overflow-hidden rounded-xl border border-white/15 bg-[#0d1018] shadow-[0_24px_100px_#0009]"
       >
-        <div className="game-hud" aria-label="Статистика заезда">
+        <div className="game-hud" aria-label={t('Статистика заезда')}>
           <div>
-            <span>СЧЁТ</span>
+            <span>{t('СЧЁТ')}</span>
             <strong>{String(panel.score).padStart(7, '0')}</strong>
           </div>
           <div>
-            <span>ПУТЬ</span>
+            <span>{t('ПУТЬ')}</span>
             <strong>
               {panel.distance}
               <small> км</small>
             </strong>
           </div>
           <div>
-            <span>ВРЕМЯ</span>
+            <span>{t('ВРЕМЯ')}</span>
             <strong>
               {String(panel.time).padStart(2, '0')}
               <small> с</small>
             </strong>
           </div>
           <div>
-            <span>ЖИЗНИ</span>
-            <strong aria-label={`${panel.lives} из 3 жизней`} className="game-hearts">
+            <span>{t('ЖИЗНИ')}</span>
+            <strong
+              aria-label={
+                locale === 'uk' ? `${panel.lives} із 3 життів` : `${panel.lives} из 3 жизней`
+              }
+              className="game-hearts"
+            >
               {Array.from({ length: 3 }, (_, i) => (
                 <BonusIcon key={i} kind="heart" className={i < panel.lives ? 'is-alive' : ''} />
               ))}
@@ -177,7 +183,9 @@ export function MotoRideGame() {
               canvasRef.current?.focus();
               engineRef.current?.tapStart();
             }}
-            aria-label="La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W для вилли. P — пауза."
+            aria-label={t(
+              'La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W для вилли. P — пауза.',
+            )}
           />
           {panel.status !== 'playing' && (
             <div className={panel.status === 'title' ? 'game-title-screen' : 'game-overlay'}>
@@ -191,15 +199,17 @@ export function MotoRideGame() {
                   ) : panel.status === 'paused' ? (
                     'ПАУЗА'
                   ) : panel.score > 0 && panel.score >= panel.highScore ? (
-                    'НОВЫЙ РЕКОРД!'
+                    t('НОВЫЙ РЕКОРД!')
                   ) : (
-                    'ЗАЕЗД ОКОНЧЕН'
+                    t('ЗАЕЗД ОКОНЧЕН')
                   )}
                 </h2>
                 {(panel.status !== 'title' || panel.highScore > 0) && (
                   <p>
                     {panel.status === 'over'
-                      ? `Счёт ${panel.score} · Рекорд ${panel.highScore}`
+                      ? locale === 'uk'
+                        ? `Рахунок ${panel.score} · Рекорд ${panel.highScore}`
+                        : `Счёт ${panel.score} · Рекорд ${panel.highScore}`
                       : `Рекорд ${panel.highScore}`}
                   </p>
                 )}
@@ -213,14 +223,16 @@ export function MotoRideGame() {
                   }}
                 >
                   {!ready
-                    ? 'Загрузка трассы…'
+                    ? t('Загрузка трассы…')
                     : panel.status === 'title'
-                      ? 'Начать заезд'
+                      ? t('Начать заезд')
                       : panel.status === 'paused'
-                        ? 'Продолжить'
-                        : 'Ещё раз'}
+                        ? t('Продолжить')
+                        : t('Ещё раз')}
                 </button>
-                {panel.status !== 'title' && <p className="game-start-hint">Пробел или касание</p>}
+                {panel.status !== 'title' && (
+                  <p className="game-start-hint">{t('Пробел или касание')}</p>
+                )}
               </div>
             </div>
           )}
@@ -231,23 +243,23 @@ export function MotoRideGame() {
           )}
         </div>
         <section
-          aria-label="Игровая панель"
+          aria-label={t('Игровая панель')}
           className="border-t border-white/15 text-sm leading-relaxed text-slate-200"
         >
           <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1.3fr_1fr_1fr]">
             <div className="game-controls" onContextMenu={(event) => event.preventDefault()}>
               <div className="grid grid-cols-2 gap-3">
-                <div role="group" aria-label="Смена полосы" className="grid gap-2">
-                  <h2 className="game-controls-title">Полоса</h2>
+                <div role="group" aria-label={t('Смена полосы')} className="grid gap-2">
+                  <h2 className="game-controls-title">{t('Полоса')}</h2>
                   <TouchBtn
-                    label="На полосу выше"
-                    text="Выше"
+                    label={t('На полосу выше')}
+                    text={t('Выше')}
                     arrow="↑"
                     onHold={(v) => hold('left', v)}
                   />
                   <TouchBtn
-                    label="На полосу ниже"
-                    text="Ниже"
+                    label={t('На полосу ниже')}
+                    text={t('Ниже')}
                     arrow="↓"
                     onHold={(v) => hold('right', v)}
                   />
@@ -255,23 +267,23 @@ export function MotoRideGame() {
                 <div role="group" aria-label="Трюки" className="grid gap-2">
                   <h2 className="game-controls-title">Трюки</h2>
                   <TouchBtn
-                    label="Прыжок"
-                    text="Прыжок"
+                    label={t('Прыжок')}
+                    text={t('Прыжок')}
                     onHold={(v) => {
                       if (v) engineRef.current?.tapStart();
                       hold('jump', v);
                     }}
                   />
                   <TouchBtn
-                    label="Вилли (удерживать)"
-                    text="Вилли"
-                    hint="держать"
+                    label={t('Вилли (удерживать)')}
+                    text={t('Вилли')}
+                    hint={t('держать')}
                     onHold={(v) => hold('wheelie', v)}
                   />
                 </div>
               </div>
               <p className="game-key-hint mt-2 text-xs text-slate-400">
-                ↑ / ↓ — полосы · W — вилли · Пробел — прыжок
+                {t('↑ / ↓ — полосы · W — вилли · Пробел — прыжок')}
               </p>
             </div>
             <div>
@@ -288,19 +300,20 @@ export function MotoRideGame() {
                 />
                 <div>
                   <p className="text-2xl font-bold tabular-nums">
-                    {panel.speed} <span className="text-xs font-normal text-slate-400">км/ч</span>
+                    {panel.speed}{' '}
+                    <span className="text-xs font-normal text-slate-400">{t('км/ч')}</span>
                   </p>
                   <p
                     className={`text-xs font-semibold ${panel.balance > 75 ? 'text-red-400' : 'text-amber-300'}`}
                   >
-                    {panel.balance > 75 ? 'Опусти колесо!' : 'Баланс вилли'}
+                    {panel.balance > 75 ? 'Опусти колесо!' : t('Баланс вилли')}
                   </p>
                 </div>
               </div>
               <div
                 className="mt-3 flex gap-1"
                 role="meter"
-                aria-label="Баланс вилли"
+                aria-label={t('Баланс вилли')}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={panel.balance}
@@ -324,41 +337,43 @@ export function MotoRideGame() {
               </div>
               <p className="mt-2 text-xs text-slate-400">
                 {panel.bank > 0
-                  ? `Опусти колесо: +${panel.bank} очков`
-                  : 'Опусти колесо до заполнения шкалы.'}
+                  ? locale === 'uk'
+                    ? `Опусти колесо: +${panel.bank} очок`
+                    : `Опусти колесо: +${panel.bank} очков`
+                  : t('Опусти колесо до заполнения шкалы.')}
               </p>
             </div>
             <div>
               <h2 className="mb-3 [font-family:inherit] text-xs font-semibold tracking-wide text-amber-300">
-                БОНУСЫ
+                {t('БОНУСЫ')}
               </h2>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div>
                   <BonusIcon kind="coin" className="mx-auto mb-2" />
-                  <p>Монеты</p>
+                  <p>{t('Монеты')}</p>
                   <p className="text-slate-400">+80 ×{panel.multiplier}</p>
                 </div>
                 <div>
                   <BonusIcon kind="mult" className="mx-auto mb-2" />
-                  <p>Вилли</p>
+                  <p>{t('Вилли')}</p>
                   <p className="text-slate-400">бонус 8 с</p>
                 </div>
                 <div>
                   <BonusIcon kind="star" className="mx-auto mb-2" />
                   <p>Щит</p>
-                  <p className="text-slate-400">защита 4 с</p>
+                  <p className="text-slate-400">{t('защита 4 с')}</p>
                 </div>
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs sm:px-5">
-            <p className="text-slate-400">3 жизни · Рекорд сохраняется в браузере</p>
+            <p className="text-slate-400">{t('3 жизни · Рекорд сохраняется в браузере')}</p>
             <button
               type="button"
               onClick={() => engineRef.current?.togglePause()}
               className="rounded-md border border-white/15 px-3 py-2 font-medium hover:bg-white/10"
             >
-              {panel.status === 'paused' ? 'Продолжить' : 'Пауза'}{' '}
+              {panel.status === 'paused' ? t('Продолжить') : 'Пауза'}{' '}
               <span className="ml-2 text-slate-400">P / Esc</span>
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { useApiGet } from '@/hooks/useApiGet';
 import { RequestError } from '@/components/ui/RequestError';
 import type { ResponseBody } from '@/lib/api';
@@ -28,7 +29,7 @@ function VideoCard({ video }: { video: JournalVideo }) {
           rel="noopener noreferrer"
           className="text-accent mt-4 inline-block text-sm font-medium hover:underline"
         >
-          Смотреть на YouTube →
+          {t('Смотреть на YouTube →')}
         </a>
       </div>
     </article>
@@ -37,9 +38,9 @@ function VideoCard({ video }: { video: JournalVideo }) {
 
 export function JournalVideosTab() {
   const { data, loading, error, retry } = useApiGet('/api/v1/journal/videos');
-  if (error) return <RequestError message="Не удалось загрузить видео." retry={retry} />;
-  if (loading) return <p role="status">Загружаем видео…</p>;
-  if (!data?.items.length) return <p>Видео пока нет.</p>;
+  if (error) return <RequestError message={t('Не удалось загрузить видео.')} retry={retry} />;
+  if (loading) return <p role="status">{t('Загружаем видео…')}</p>;
+  if (!data?.items.length) return <p>{t('Видео пока нет.')}</p>;
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {data.items.map((video) => (

@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import '@/features/home/home-promos.css';
 import { HomeJournalSection } from '@/features/journal/HomeJournalSection';
 import { HomeEventsSection } from '@/features/events/HomeEventsSection';
@@ -33,7 +34,7 @@ export function HomePage() {
     <>
       <Helmet>
         <title>La Moto — Мотобарахолка</title>
-        <meta name="description" content="Мотобарахолка для байкеров Украины и Европы" />
+        <meta name="description" content={t('Мотобарахолка для байкеров Украины и Европы')} />
       </Helmet>
 
       <section className="relative isolate overflow-hidden pb-8 md:max-h-[980px] md:min-h-[max(640px,100svh)] md:pb-0">
@@ -62,7 +63,7 @@ export function HomePage() {
             <div className="mb-5 flex items-center justify-center gap-3">
               <span className="bg-accent h-px w-6 sm:w-10" aria-hidden />
               <p className="text-accent max-w-xs text-sm font-medium tracking-wide sm:max-w-none md:text-base">
-                Больше чем просто мотобарахолка
+                {t('Больше чем просто мотобарахолка')}
               </p>
               <span className="bg-accent h-px w-6 sm:w-10" aria-hidden />
             </div>
@@ -73,7 +74,7 @@ export function HomePage() {
             </h1>
 
             <p className="mx-auto mb-6 max-w-lg text-sm leading-relaxed font-light text-white/75 md:mb-9 md:text-lg">
-              Мотоциклы, запчасти и экипировка от байкеров Украины и Европы
+              {t('Мотоциклы, запчасти и экипировка от байкеров Украины и Европы')}
             </p>
 
             <div className="mx-auto grid w-full max-w-72 auto-rows-fr gap-3 sm:flex sm:max-w-none sm:justify-center sm:gap-4">
@@ -81,20 +82,20 @@ export function HomePage() {
                 to="/listings"
                 className="bg-accent hover:bg-accent-hover shadow-accent/20 inline-flex items-center justify-center rounded-full border border-transparent px-7 py-3 font-semibold text-white shadow-lg"
               >
-                Смотреть объявления
+                {t('Смотреть объявления')}
               </Link>
               <Link
                 to="/listings/new"
                 className="border-accent text-accent hover:bg-accent/10 inline-flex items-center justify-center rounded-full border px-7 py-3 font-semibold"
               >
-                Подать объявление
+                {t('Подать объявление')}
               </Link>
             </div>
             <Link
               to="/search/dialog"
               className="mt-5 inline-block text-sm text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
             >
-              Подобрать объявление в диалоге →
+              {t('Подобрать объявление в диалоге →')}
             </Link>
           </div>
         </div>
@@ -102,9 +103,9 @@ export function HomePage() {
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-12 md:gap-14 md:pb-16">
         <section>
-          <h2 className="mb-4 text-2xl font-bold">Категории</h2>
+          <h2 className="mb-4 text-2xl font-bold">{t('Категории')}</h2>
           {types.error && (
-            <RequestError message="Не удалось загрузить типы мотоциклов" retry={types.retry} />
+            <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
           )}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {categories.map((cat) => (
@@ -128,9 +129,9 @@ export function HomePage() {
 
         <section>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="text-2xl font-bold">Premium объявления</h2>
+            <h2 className="text-2xl font-bold">{t('Premium объявления')}</h2>
             <Link to="/listings" className="text-accent text-sm hover:underline">
-              Все объявления →
+              {t('Все объявления →')}
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -142,9 +143,11 @@ export function HomePage() {
           </div>
           {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
           {error && (
-            <RequestError message="Не удалось загрузить премиум-объявления." retry={retry} />
+            <RequestError message={t('Не удалось загрузить премиум-объявления.')} retry={retry} />
           )}
-          {data?.items.length === 0 && <p className="text-muted">Премиум-объявлений пока нет.</p>}
+          {data?.items.length === 0 && (
+            <p className="text-muted">{t('Премиум-объявлений пока нет.')}</p>
+          )}
         </section>
         <HomeEventsSection />
         <GameTeaser />

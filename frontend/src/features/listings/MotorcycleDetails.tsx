@@ -1,3 +1,4 @@
+import { t } from '@/lib/language';
 import { groups, multiple } from './motorcycleFields';
 import { useApiGet } from '@/hooks/useApiGet';
 import { Input } from '@/components/ui/Input';
@@ -25,14 +26,19 @@ export function BrandField({
           key={String(brands.loading)}
           defaultValue={fields.brand ?? ''}
           options={[
-            { value: '', label: brands.loading ? 'Загрузка…' : 'Выберите марку' },
+            { value: '', label: brands.loading ? t('Загрузка…') : t('Выберите марку') },
             ...Array.from(
               new Set([...(brands.data?.items ?? []), ...(fields.brand ? [fields.brand] : [])]),
-            ).map((value) => ({ value, label: value })),
+            ).map((value) => ({
+              value,
+              label: brands.data?.options?.find((b) => b.value === value)?.label ?? value,
+            })),
           ]}
         />
       </label>
-      {brands.error && <RequestError message="Не удалось загрузить марки" retry={brands.retry} />}
+      {brands.error && (
+        <RequestError message={t('Не удалось загрузить марки')} retry={brands.retry} />
+      )}
     </>
   );
 }
@@ -49,12 +55,12 @@ export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
           key={String(types.loading)}
           defaultValue={fields.category ?? ''}
           options={[
-            { value: '', label: 'Выберите тип' },
+            { value: '', label: t('Выберите тип') },
             ...(types.data?.items ?? []).map((t) => ({ value: t.id, label: t.label })),
           ]}
         />
       </label>
-      {types.error && <RequestError message="Не удалось загрузить типы" retry={types.retry} />}
+      {types.error && <RequestError message={t('Не удалось загрузить типы')} retry={types.retry} />}
     </>
   );
 }
@@ -74,7 +80,7 @@ export function MotorcycleDetails({
         const selected = d[key as keyof typeof d];
         return (
           <fieldset key={key}>
-            <legend className="mb-2 font-semibold">{label}</legend>
+            <legend className="mb-2 font-semibold">{t(label)}</legend>
             <input type="hidden" name={'group.' + key} value="1" />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {options.map((option) => (
@@ -93,7 +99,7 @@ export function MotorcycleDetails({
                         : option === (selected ?? (key === 'deal' ? 'Продажа' : ''))
                     }
                   />
-                  {option}
+                  {t(option)}
                 </label>
               ))}
             </div>
@@ -102,15 +108,15 @@ export function MotorcycleDetails({
       })}
       {section === 'specifics' && (
         <label className="grid gap-1">
-          Объём двигателя, см³
+          {t('Объём двигателя, см³')}
           <Input type="number" name="moto.engine" min={1} max={20000} defaultValue={d.engine} />
         </label>
       )}
       {section === 'sale' && (
         <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-2 font-semibold">Контакты для покупателей</legend>
+          <legend className="mb-2 font-semibold">{t('Контакты для покупателей')}</legend>
           <label className="grid gap-1">
-            Контактное лицо
+            {t('Контактное лицо')}
             <Input name="moto.contact" maxLength={100} defaultValue={d.contact ?? user?.nickname} />
           </label>
           <label className="grid gap-1">
@@ -118,7 +124,7 @@ export function MotorcycleDetails({
             <Input type="tel" name="moto.phone" maxLength={32} defaultValue={d.phone} />
           </label>
           <label className="grid gap-1">
-            Публичный email
+            {t('Публичный email')}
             <Input type="email" name="moto.email" maxLength={254} defaultValue={d.email} />
           </label>
         </fieldset>
@@ -130,11 +136,11 @@ export function MotorcycleSummary({ details }: { details: DraftFields['motorcycl
   if (!details) return null;
   const labels: Record<string, string> = {
     ...Object.fromEntries(Object.entries(groups).map(([k, [v]]) => [k, v])),
-    engine: 'Объём, см³',
-    contact: 'Контактное лицо',
+    engine: t('Объём, см³'),
+    contact: t('Контактное лицо'),
     phone: 'Телефон',
     email: 'Email',
-    negotiable: 'Возможен торг',
+    negotiable: t('Возможен торг'),
   };
   return (
     <dl className="my-4 grid gap-2 text-sm">
@@ -142,8 +148,16 @@ export function MotorcycleSummary({ details }: { details: DraftFields['motorcycl
         .filter(([, v]) => Boolean(v))
         .map(([k, v]) => (
           <div key={k}>
-            <dt className="text-muted">{labels[k]}</dt>
-            <dd>{Array.isArray(v) ? v.join(' · ') : v === true ? 'Да' : v}</dd>
+            <dt className="text-muted">{t(labels[k])}</dt>
+            <dd>
+              {Array.isArray(v)
+                ? v.map(t).join(' · ')
+                : v === true
+                  ? t('Да')
+                  : typeof v === 'string' && k in groups
+                    ? t(v)
+                    : v}
+            </dd>
           </div>
         ))}
     </dl>

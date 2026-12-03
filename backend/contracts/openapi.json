@@ -1280,10 +1280,11 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["id", "name", "kinds"],
+                        "required": ["id", "name", "kinds", "value"],
                         "properties": {
                           "id": { "type": "string" },
                           "name": { "type": "string" },
+                          "value": { "type": "string" },
                           "kinds": { "type": "array", "items": { "type": "string" } }
                         }
                       }
@@ -1292,10 +1293,11 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["id", "name", "kinds"],
+                        "required": ["id", "name", "kinds", "value"],
                         "properties": {
                           "id": { "type": "string" },
                           "name": { "type": "string" },
+                          "value": { "type": "string" },
                           "kinds": { "type": "array", "items": { "type": "string" } }
                         }
                       }
@@ -1317,8 +1319,21 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["items"],
-                  "properties": { "items": { "type": "array", "items": { "type": "string" } } }
+                  "required": ["items", "options"],
+                  "properties": {
+                    "items": { "type": "array", "items": { "type": "string" } },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["value", "label"],
+                        "properties": {
+                          "value": { "type": "string" },
+                          "label": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

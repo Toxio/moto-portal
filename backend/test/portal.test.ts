@@ -229,6 +229,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         model: 'QA' + randomUUID(),
         type: 'sport',
         country: 'Япония',
+        countryUk: 'Японія',
+        descriptionUk: 'Дорожній мотоцикл',
         year: 2025,
         power: 75,
         engineVolume: 649,
@@ -241,6 +243,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       models.push(id);
       const api = '/api/v1/journal/models',
         fav = '/api/v1/me/favorites/models';
+      const ukrainian = await app.inject(api + '/' + id);
+      expect(ukrainian.headers['content-language']).toBe('uk');
+      expect(ukrainian.headers.vary).toContain('Accept-Language');
+      expect(ukrainian.json()).toMatchObject({
+        id,
+        country: data.countryUk,
+        description: data.descriptionUk,
+      });
+      const russian = await app.inject({
+        url: api + '/' + id,
+        headers: { 'accept-language': 'ru' },
+      });
+      expect(russian.json()).toMatchObject({
+        id,
+        country: data.country,
+        description: data.description,
+      });
       expect(
         (await app.inject(api + '?type=sport&brand=Honda&minVolume=600'))
           .json()
