@@ -205,7 +205,11 @@ export function PlaceSubmission() {
   const { user, openAuthModal, loading } = useAuth();
   const [open, setOpen] = useState(false);
   return (
-    <Disclosure title={t('Добавить место на карту')} onToggle={setOpen}>
+    <Disclosure
+      title={t('Добавить место на карту')}
+      className="w-fit max-w-full text-sm open:w-full open:max-w-3xl"
+      onToggle={setOpen}
+    >
       {user ? (
         <PlaceForm key={user.id} user={user} open={open} />
       ) : (

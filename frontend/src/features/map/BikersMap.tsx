@@ -113,7 +113,6 @@ export function BikersMap({
               </Button>
             )}
           </Disclosure>
-          <PlaceSubmission />
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52">
               <p className="mb-1 text-sm text-zinc-300">{t('Регион карты')}</p>
@@ -189,6 +188,7 @@ export function BikersMap({
                 : t('В этой области пока нет видимых байкеров.')}
         </p>
       )}
+      {showControls && <PlaceSubmission />}
     </div>
   );
 }
