@@ -48,7 +48,7 @@ function summary(chat: Chat, userId: string) {
     id: chat.id,
     listing: chat.listing,
     otherUser: { id: other.id, nickname: other.nickname },
-    canSendMessages: !!chat.listing || other.allowMapMessages,
+    canSendMessages: !!chat.listing || chat.messages.length > 0 || other.allowMapMessages,
     updatedAt: chat.updatedAt,
     lastMessage: chat.messages[0] ?? null,
   };
@@ -58,7 +58,7 @@ function membership(userId: string): Prisma.ListingChatWhereInput {
   return { OR: [{ buyerId: userId }, { sellerId: userId, messageCount: { gt: 0 } }] };
 }
 function messagesDisabled() {
-  return new DraftError(403, 'MAP_MESSAGES_DISABLED', 'Байкер отключил сообщения с карты.');
+  return new DraftError(403, 'MAP_MESSAGES_DISABLED', 'Байкер отключил новые чаты с карты.');
 }
 function missingChat() {
   return new DraftError(404, 'NOT_FOUND', 'Переписка не найдена.');
@@ -98,7 +98,7 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
     // Serialize this sender across conversations and API processes for one rate window.
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
     const [chat] = await tx.$queryRaw<{ messageCount: number; canSend: boolean }[]>`
-      SELECT c."messageCount", (c."listingId" IS NOT NULL OR recipient."allowMapMessages") AS "canSend"
+      SELECT c."messageCount", (c."listingId" IS NOT NULL OR c."messageCount" > 0 OR recipient."allowMapMessages") AS "canSend"
       FROM listing_chats c JOIN users recipient
         ON recipient.id = CASE WHEN c."buyerId" = ${senderId} THEN c."sellerId" ELSE c."buyerId" END
       WHERE c.id = ${id}
@@ -235,14 +235,15 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
           SELECT u."allowMapMessages" FROM map_presence p JOIN users u ON u.id = p."userId"
           WHERE p."userId" = ${bikerId} AND p."seenAt" > ${visibleSince(false)} FOR SHARE OF p`;
         if (!visible) throw new DraftError(404, 'NOT_FOUND', 'Байкер уже скрыл отметку.');
-        if (!visible.allowMapMessages) throw messagesDisabled();
-        await tx.listingChat.createMany({
-          data: [{ buyerId: userId, sellerId: bikerId }],
-          skipDuplicates: true,
-        });
-        const chat = await tx.listingChat.findFirstOrThrow({
+        if (visible.allowMapMessages)
+          await tx.listingChat.createMany({
+            data: [{ buyerId: userId, sellerId: bikerId }],
+            skipDuplicates: true,
+          });
+        const chat = await tx.listingChat.findFirst({
           where: {
             listingId: null,
+            ...(!visible.allowMapMessages && { messageCount: { gt: 0 } }),
             OR: [
               { buyerId: userId, sellerId: bikerId },
               { buyerId: bikerId, sellerId: userId },
@@ -250,6 +251,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
           },
           select: chatFields,
         });
+        if (!chat) throw messagesDisabled();
         return summary(chat, userId);
       });
     },

@@ -82,8 +82,8 @@ function MapMessagePermission() {
         />
       </label>
       <p id="map-message-hint" className="mt-1 text-sm text-zinc-400">
-        Если выключить, байкеры больше не смогут писать вам с карты, в том числе в начатых личных
-        чатах.
+        Если выключить, только байкеры, с которыми вы уже переписывались, смогут написать вам с
+        карты.
       </p>
       {error && (
         <p role="alert" className="text-sm text-red-300">

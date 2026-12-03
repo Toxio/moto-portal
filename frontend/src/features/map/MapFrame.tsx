@@ -105,7 +105,7 @@ export function RiderMarker({
             {b.id === user?.id ? (
               <strong>Это вы</strong>
             ) : b.allowMapMessages === false ? (
-              <span>Сообщения с карты отключены</span>
+              <span>Новые чаты с карты отключены</span>
             ) : (
               <Link
                 to={chatUrl ?? '/map?' + new URLSearchParams({ contact: b.id })}

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient, MapPresence } from '@prisma/client';
 import { avatarUrl, mapRegions } from './auth/profile.js';
-import { requireSession } from './auth/session.js';
+import { getSession, requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
 
 const own = '/api/v1/me/map-presence';
@@ -123,9 +123,28 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
         orderBy: [{ seenAt: 'desc' }, { userId: 'asc' }],
         take: 301,
       });
+      const page = rows.slice(0, 300);
+      const closed = page.filter((r) => !r.user.allowMapMessages).map((r) => r.userId);
+      const viewer = closed.length ? await getSession(db, req) : null;
+      const chats = viewer
+        ? await db.listingChat.findMany({
+            where: {
+              listingId: null,
+              messageCount: { gt: 0 },
+              OR: [
+                { buyerId: viewer.userId, sellerId: { in: closed } },
+                { sellerId: viewer.userId, buyerId: { in: closed } },
+              ],
+            },
+            select: { buyerId: true, sellerId: true },
+          })
+        : [];
+      const contacts = new Set(
+        chats.map((c) => (c.buyerId === viewer?.userId ? c.sellerId : c.buyerId)),
+      );
       const cutoff = visibleSince(true);
       return {
-        items: rows.slice(0, 300).map((r) => ({
+        items: page.map((r) => ({
           id: r.userId,
           nickname: r.user.nickname,
           bikeIcon: r.user.bikeIcon,
@@ -137,7 +156,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
           lat: r.lat,
           lng: r.lng,
           kmToday: kmToday(r),
-          allowMapMessages: r.user.allowMapMessages,
+          allowMapMessages: r.user.allowMapMessages || contacts.has(r.userId),
           isOnline: r.seenAt > cutoff,
         })),
         hasMore: rows.length > 300,
