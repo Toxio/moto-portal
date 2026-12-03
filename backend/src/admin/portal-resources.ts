@@ -9,9 +9,8 @@ import {
   type ActionRequest,
 } from 'adminjs';
 
-import { placeKinds } from '../map-places.js';
 import { mapRegions } from '../auth/profile.js';
-import type { MapPlaceKind, SubmissionState } from '@prisma/client';
+import type { SubmissionState } from '@prisma/client';
 
 const fields = {
   MapPlace: [
@@ -141,8 +140,9 @@ export function portalResources(
           if (!changed.count) invalid('state', 'Заявка уже рассмотрена.');
           saved = await tx.portalEvent.findUniqueOrThrow({ where: { id: recordId } });
         } else if (id === 'MapPlace') {
-          const kind = input.kind as MapPlaceKind;
-          if (!Object.hasOwn(placeKinds, kind)) invalid('kind', 'Выберите тип места.');
+          const kind = str('kind', 120);
+          if (!(await tx.mapPlaceType.findUnique({ where: { id: kind }, select: { id: true } })))
+            invalid('kind', 'Выберите тип места.');
           const region = str('region');
           if (!mapRegions.includes(region)) invalid('region', 'Выберите регион.');
           const state = (input.state || (recordId ? undefined : 'approved')) as SubmissionState;
@@ -265,12 +265,7 @@ export function portalResources(
         ...(id === 'MapPlace' && { sort: { sortBy: 'createdAt', direction: 'desc' as const } }),
         properties: {
           ...(id === 'MapPlace' && {
-            kind: {
-              availableValues: Object.entries(placeKinds).map(([value, label]) => ({
-                value,
-                label,
-              })),
-            },
+            kind: { reference: 'MapPlaceType' },
             region: { availableValues: mapRegions.map((value) => ({ value, label: value })) },
             lat: { type: 'float', props: { step: 'any', min: -85, max: 85 } },
             lng: { type: 'float', props: { step: 'any', min: -180, max: 180 } },

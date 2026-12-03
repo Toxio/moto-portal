@@ -3973,6 +3973,38 @@
         }
       }
     },
+    "/api/v1/map/place-types": {
+      "get": {
+        "operationId": "listMapPlaceTypes",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": { "type": "string" },
+                          "label": { "type": "string" },
+                          "icon": { "type": "string" }
+                        },
+                        "required": ["value", "label", "icon"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/map/places": {
       "get": {
         "operationId": "listMapPlaces",
@@ -4011,7 +4043,7 @@
             "required": false
           },
           {
-            "schema": { "type": "string", "enum": ["workshop", "shop", "meetup"] },
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120 },
             "in": "query",
             "name": "kind",
             "required": false
@@ -4032,7 +4064,9 @@
                         "type": "object",
                         "properties": {
                           "id": { "type": "string" },
-                          "kind": { "type": "string", "enum": ["workshop", "shop", "meetup"] },
+                          "kindLabel": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "kind": { "type": "string", "minLength": 1, "maxLength": 120 },
                           "title": {
                             "type": "string",
                             "minLength": 1,
@@ -4061,6 +4095,8 @@
                         },
                         "required": [
                           "id",
+                          "kindLabel",
+                          "icon",
                           "kind",
                           "title",
                           "address",
@@ -4148,7 +4184,7 @@
                   "contactEmail"
                 ],
                 "properties": {
-                  "kind": { "type": "string", "enum": ["workshop", "shop", "meetup"] },
+                  "kind": { "type": "string", "minLength": 1, "maxLength": 120 },
                   "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
                   "address": {
                     "type": "string",

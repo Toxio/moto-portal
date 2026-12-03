@@ -174,6 +174,72 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(await visible()).not.toContainEqual(expect.objectContaining({ id: direct }));
       }
     });
+    it('uses the live type dictionary in both languages and keeps referenced types', async () => {
+      const payload = { name: 'Мотоклуб', nameUk: 'Мотоклуб UA', icon: '🎸' };
+      const created = await manage('MapPlaceType/actions/new', payload);
+      expect(created.json().record?.errors, created.body).toEqual({});
+      const id = created.json().record.id;
+      let placeId: string | undefined;
+      const nearby = '/api/v1/map/places?west=30&east=31&south=50&north=51&kind=' + id;
+      try {
+        const types = async (lang: string) =>
+          (
+            await app.inject({
+              url: '/api/v1/map/place-types',
+              headers: { 'accept-language': lang },
+            })
+          ).json().items;
+        expect(await types('ru')).toContainEqual({ value: id, label: payload.name, icon: '🎸' });
+        expect(await types('uk')).toContainEqual({ value: id, label: payload.nameUk, icon: '🎸' });
+        const data = {
+          title: 'Клуб',
+          kind: id,
+          region: 'Киев и область',
+          address: 'Київ, 12',
+          lat: 50.46,
+          lng: 30.55,
+          requestKey: randomUUID(),
+          contactEmail: 'test@example.test',
+        };
+        const submit = (kind: string) =>
+          app.inject({
+            method: 'POST',
+            url: '/api/v1/me/map-places',
+            headers: author.headers,
+            payload: { ...data, kind },
+          });
+        expect((await submit('no-such-type')).statusCode).toBe(400);
+        const row = await submit(id);
+        expect(row.statusCode, row.body).toBe(201);
+        placeId = row.json().id;
+        expect(
+          (await manage('MapPlaceType/records/' + id + '/delete', {})).json().notice.type,
+        ).toBe('error');
+        const approved = await manage('MapPlace/records/' + placeId + '/edit', {
+          ...data,
+          state: 'approved',
+        });
+        expect(approved.json().record.errors).toEqual({});
+        const edit = await manage('MapPlaceType/records/' + id + '/edit', {
+          nameUk: 'Мотоклуб Києва',
+          icon: '🎵',
+        });
+        expect(edit.json().record.errors, edit.body).toEqual({});
+        expect((await app.inject(nearby)).json().items[0]).toMatchObject({
+          kind: id,
+          kindLabel: 'Мотоклуб Києва',
+          icon: '🎵',
+        });
+        await manage('MapPlace/records/' + placeId + '/delete', {});
+        expect(
+          (await manage('MapPlaceType/records/' + id + '/delete', {})).json().notice.type,
+        ).toBe('success');
+        expect(await types('uk')).not.toContainEqual(expect.objectContaining({ value: id }));
+      } finally {
+        if (placeId) await db.prisma.mapPlace.deleteMany({ where: { id: placeId } });
+        await db.prisma.mapPlaceType.deleteMany({ where: { id } });
+      }
+    });
     it('keeps pending events private and publishes once, including across the end boundary', async () => {
       const url = '/api/v1/event-submissions',
         payload = {

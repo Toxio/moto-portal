@@ -1041,6 +1041,22 @@ export interface paths {
     patch: operations['refreshMapPresence'];
     trace?: never;
   };
+  '/api/v1/map/place-types': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listMapPlaceTypes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/map/places': {
     parameters: {
       query?: never;
@@ -4288,6 +4304,32 @@ export interface operations {
       };
     };
   };
+  listMapPlaceTypes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: {
+              value: string;
+              label: string;
+              icon: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
   listMapPlaces: {
     parameters: {
       query: {
@@ -4296,7 +4338,7 @@ export interface operations {
         south: number;
         north: number;
         region?: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
-        kind?: 'workshop' | 'shop' | 'meetup';
+        kind?: string;
       };
       header?: never;
       path?: never;
@@ -4313,8 +4355,9 @@ export interface operations {
           'application/json': {
             items: {
               id: string;
-              /** @enum {string} */
-              kind: 'workshop' | 'shop' | 'meetup';
+              kindLabel: string;
+              icon: string;
+              kind: string;
               title: string;
               address: string;
               description: string;
@@ -4386,8 +4429,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
-          /** @enum {string} */
-          kind: 'workshop' | 'shop' | 'meetup';
+          kind: string;
           title: string;
           address: string;
           description?: string;

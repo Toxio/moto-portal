@@ -44,6 +44,7 @@ export const editable = {
     'imageUrls',
   ],
   User: ['nickname', 'email', 'city', 'bikeIcon', 'role'],
+  MapPlaceType: ['name', 'nameUk', 'icon'],
   MotorcycleBrand: ['name', 'nameUk'],
   MotorcycleType: ['label', 'labelUk', 'imageUrl'],
   BikePart: ['name', 'nameUk', 'description', 'descriptionUk'],
@@ -312,8 +313,32 @@ async function saveGearEntry(
   return saved;
 }
 
+async function savePlaceType(tx: Prisma.TransactionClient, fields: Fields, id?: string) {
+  const name = text(fields, 'name', 120),
+    nameUk = text(fields, 'nameUk', 120);
+  const icon = text(fields, 'icon', 32).normalize('NFC');
+  if (
+    Array.from(new Intl.Segmenter().segment(icon)).length !== 1 ||
+    !/\p{Extended_Pictographic}/u.test(icon)
+  )
+    invalid('icon', 'Введите один эмодзи для метки.');
+  try {
+    const data = { name, nameUk, icon };
+    return id
+      ? await tx.mapPlaceType.update({ where: { id }, data })
+      : await tx.mapPlaceType.create({ data });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      const field = Array.isArray(e.meta?.target) ? String(e.meta.target[0]) : 'name';
+      invalid(field, 'Это значение уже используется другим типом места.');
+    }
+    throw e;
+  }
+}
+
 const readRecord = (db: PrismaClient, id: string, resource: ResourceId) => {
   const where = { id };
+  if (resource === 'MapPlaceType') return db.mapPlaceType.findUniqueOrThrow({ where });
   if (resource === 'GearBrand') return db.gearBrand.findUniqueOrThrow({ where });
   if (resource === 'GearMaterial') return db.gearMaterial.findUniqueOrThrow({ where });
   if (resource === 'Listing')
@@ -422,6 +447,7 @@ export function newRecord(db: PrismaClient, resource: ResourceId) {
       let saved;
       if (resource === 'User') saved = await createUser(tx, fields);
       else if (resource === 'Listing') saved = await createListing(tx, actorId, fields);
+      else if (resource === 'MapPlaceType') saved = await savePlaceType(tx, fields);
       else if (gearDictionary(resource)) saved = await saveGearEntry(tx, resource, fields);
       else if (resource === 'MotorcycleBrand')
         saved = await tx.motorcycleBrand.create({
@@ -495,7 +521,10 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
           where: { id: recordId },
           data: userChanges(fields, actorId === recordId),
         });
-      else if (gearDictionary(resource))
+      else if (resource === 'MapPlaceType') {
+        const previous = await tx.mapPlaceType.findUniqueOrThrow({ where: { id: recordId } });
+        saved = await savePlaceType(tx, { ...previous, ...fields }, recordId);
+      } else if (gearDictionary(resource))
         saved = await saveGearEntry(tx, resource, fields, recordId);
       else if (resource === 'MotorcycleBrand') {
         const previous = await tx.motorcycleBrand.findUniqueOrThrow({ where: { id: recordId } });

@@ -29,6 +29,7 @@ import { passwordLimits } from '../auth/password.js';
 type ReadAction = 'list' | 'show' | 'search';
 
 const dictionaries = [
+  'MapPlaceType',
   'BikePart',
   'MotorcycleBrand',
   'MotorcycleType',
@@ -45,6 +46,10 @@ async function deleteDictionaryItem(
   resource: Dictionary,
   id: string,
 ) {
+  if (resource === 'MapPlaceType') {
+    // Includes pending and rejected applications, which also retain their type.
+    return (await tx.mapPlaceType.deleteMany({ where: { id, places: { none: {} } } })).count === 1;
+  }
   const field =
     resource === 'GearMaterial'
       ? 'gearMaterial'
@@ -268,7 +273,10 @@ export function adminResources(
                   type: 'success',
                 }
               : {
-                  message: 'Элемент используется в объявлении или активном черновике.',
+                  message:
+                    id === 'MapPlaceType'
+                      ? 'Тип используется в месте или заявке.'
+                      : 'Элемент используется в объявлении или активном черновике.',
                   type: 'error',
                 },
           };
@@ -321,6 +329,12 @@ export function adminResources(
                 },
               }
             : {
+                ...(id === 'MapPlaceType' && {
+                  icon: {
+                    description:
+                      'Один эмодзи для маркера, например 🔧. У каждого типа свой значок.',
+                  },
+                }),
                 ...(gearDictionary(id) && {
                   kinds: {
                     components: { list: dictionaryValues },
@@ -393,6 +407,13 @@ export function adminResources(
         sort: { sortBy: 'name', direction: 'asc' },
       }),
     ),
+    configure('MapPlaceType', {
+      titleProperty: 'name',
+      listProperties: ['icon', 'name', 'nameUk'],
+      showProperties: ['id', 'icon', 'name', 'nameUk'],
+      filterProperties: ['name', 'nameUk'],
+      sort: { sortBy: 'name', direction: 'asc' },
+    }),
     configure('MotorcycleBrand', {
       titleProperty: 'name',
       listProperties: ['name'],

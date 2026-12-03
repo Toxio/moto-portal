@@ -1,41 +1,35 @@
 import { Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
-import { categories, type Place, type PlaceKind } from './placeCategories';
+import type { ResponseBody } from '@/lib/api';
+import { useMemo } from 'react';
 import { t } from '@/lib/language';
 
-const icons = new Map<PlaceKind, L.DivIcon>();
-function placeIcon(kind: PlaceKind) {
-  const cached = icons.get(kind);
-  if (cached) return cached;
-  const { color, icon } = categories[kind];
-  const marker = L.divIcon({
-    className: '',
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-    popupAnchor: [0, -15],
-    html:
-      '<span class="grid size-8 place-items-center rounded-lg border-2 border-white text-base shadow-lg ' +
-      color +
-      '">' +
-      icon +
-      '</span>',
-  });
-  icons.set(kind, marker);
-  return marker;
-}
+type Place = ResponseBody<'/api/v1/map/places'>['items'][number];
 export function PlaceMarker({ place }: { place: Place }) {
-  const label = t(categories[place.kind].label);
+  const icon = useMemo(() => {
+    const glyph = document.createElement('span');
+    glyph.className =
+      'grid size-9 place-items-center rounded-lg border-2 border-white bg-zinc-900 text-xl shadow-lg';
+    glyph.textContent = place.icon;
+    return L.divIcon({
+      className: '',
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+      popupAnchor: [0, -17],
+      html: glyph.outerHTML,
+    });
+  }, [place.icon]);
   return (
     <Marker
       position={[place.lat, place.lng]}
-      icon={placeIcon(place.kind)}
+      icon={icon}
       title={place.title}
-      alt={label + ' · ' + place.title}
+      alt={place.kindLabel + ' · ' + place.title}
     >
       <Popup maxHeight={220}>
         <div className="grid min-w-36 gap-1.5 wrap-anywhere">
           <span className="text-xs text-zinc-600">
-            {label}
+            {place.kindLabel}
             {place.paymentConfirmed && ' · ' + t('Партнёрское размещение')}
           </span>
           <strong className="text-base">{place.title}</strong>

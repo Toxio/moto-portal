@@ -1,16 +1,16 @@
 import type { FastifyInstance } from 'fastify';
-import type { MapPlaceKind, PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { contentLanguage } from './language.js';
 import { mapRegions } from './auth/profile.js';
 import { requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
 
-export const placeKinds = { workshop: 'Мастерская', shop: 'Магазин', meetup: 'Место встречи' };
 const text = { type: 'string' };
 const region = { type: 'string', enum: mapRegions };
 const lng = { type: 'number', minimum: -180, maximum: 180 };
 const lat = { type: 'number', minimum: -85, maximum: 85 };
 const fields = {
-  kind: { type: 'string', enum: Object.keys(placeKinds) },
+  kind: { type: 'string', minLength: 1, maxLength: 120 },
   title: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
   address: { type: 'string', minLength: 1, maxLength: 240, pattern: '\\S' },
   description: { type: 'string', maxLength: 1200 },
@@ -18,7 +18,13 @@ const fields = {
   lat,
   lng,
 };
-const publicFields = { id: text, ...fields, paymentConfirmed: { type: 'boolean' } };
+const publicFields = {
+  id: text,
+  kindLabel: text,
+  icon: text,
+  ...fields,
+  paymentConfirmed: { type: 'boolean' },
+};
 const ownFields = {
   id: text,
   title: text,
@@ -33,7 +39,7 @@ const error = { $ref: 'ApiError#' };
 type Submission = {
   requestKey: string;
   title: string;
-  kind: MapPlaceKind;
+  kind: string;
   address: string;
   region: string;
   description?: string;
@@ -44,13 +50,41 @@ type Submission = {
 const own = '/api/v1/me/map-places';
 
 export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
+  app.get(
+    '/api/v1/map/place-types',
+    {
+      schema: {
+        operationId: 'listMapPlaceTypes',
+        response: {
+          200: {
+            type: 'object',
+            required: ['items'],
+            properties: { items: list({ value: text, label: text, icon: text }) },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const lang = contentLanguage(req, reply);
+      const rows = await db.mapPlaceType.findMany({
+        orderBy: lang === 'uk' ? { nameUk: 'asc' } : { name: 'asc' },
+      });
+      return {
+        items: rows.map((r) => ({
+          value: r.id,
+          label: lang === 'uk' ? r.nameUk : r.name,
+          icon: r.icon,
+        })),
+      };
+    },
+  );
   app.get<{
     Querystring: {
       west: number;
       east: number;
       south: number;
       north: number;
-      kind?: MapPlaceKind;
+      kind?: string;
       region?: string;
     };
   }>(
@@ -80,7 +114,8 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
         },
       },
     },
-    async (req) => {
+    async (req, reply) => {
+      const lang = contentLanguage(req, reply);
       const { west, east, south, north, region, kind } = req.query;
       if (west > east || south > north)
         throw new DraftError(400, 'INVALID_BOUNDS', 'Некорректная область карты.');
@@ -96,6 +131,7 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
           id: true,
           title: true,
           kind: true,
+          placeType: { select: { name: true, nameUk: true, icon: true } },
           address: true,
           description: true,
           region: true,
@@ -106,7 +142,16 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
         orderBy: { id: 'asc' },
         take: 301,
       });
-      return { items: rows.slice(0, 300), hasMore: rows.length > 300 };
+      return {
+        items: rows
+          .slice(0, 300)
+          .map(({ placeType, ...place }) => ({
+            ...place,
+            icon: placeType.icon,
+            kindLabel: lang === 'uk' ? placeType.nameUk : placeType.name,
+          })),
+        hasMore: rows.length > 300,
+      };
     },
   );
   app.get(
@@ -170,6 +215,12 @@ export function registerMapPlaces(app: FastifyInstance, db: PrismaClient) {
       const { requestKey, kind, region, title, address, description, contactEmail, lat, lng } =
         req.body;
       const row = await db.$transaction(async (tx) => {
+        const type = await tx.mapPlaceType.findUnique({
+          where: { id: kind },
+          select: { id: true },
+        });
+        if (!type)
+          throw new DraftError(400, 'INVALID_PLACE_TYPE', 'Выберите тип места из справочника.');
         await tx.mapPlace.createMany({
           data: {
             authorId: userId,

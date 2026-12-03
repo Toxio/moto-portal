@@ -10,7 +10,7 @@ import { useApiGet } from '@/hooks/useApiGet';
 import { requestApi } from '@/lib/api';
 import { t } from '@/lib/language';
 import { MapFrame } from './MapFrame';
-import { placeOptions } from './placeCategories';
+import { placeOptions, type PlaceType } from './placeCategories';
 import { getSharingRegions, profileMapRegion } from './mapDefaults';
 import { getRegionCenter } from './mapUtils';
 
@@ -20,9 +20,10 @@ function PickLocation({ pick }: { pick: (lat: number, lng: number) => void }) {
   useMapEvents({ click: ({ latlng }) => pick(latlng.lat, latlng.lng) });
   return null;
 }
-function PlaceForm({ user, open }: { user: Account; open: boolean }) {
+function PlaceForm({ user, open, types }: { user: Account; open: boolean; types: PlaceType[] }) {
   const [region, setRegion] = useState(profileMapRegion(user));
-  const [kind, setKind] = useState('workshop');
+  const [selection, setKind] = useState('workshop');
+  const kind = types.some((type) => type.value === selection) ? selection : (types[0]?.value ?? '');
   const [lat, setLat] = useState(''),
     [lng, setLng] = useState('');
   const [requestKey, setKey] = useState(() => crypto.randomUUID());
@@ -34,7 +35,7 @@ function PlaceForm({ user, open }: { user: Account; open: boolean }) {
     lat !== '' && lng !== '' && Math.abs(Number(lat)) <= 85 && Math.abs(Number(lng)) <= 180;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !pointValid) return;
+    if (busy || !pointValid || !kind) return;
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
     setBusy(true);
@@ -78,7 +79,7 @@ function PlaceForm({ user, open }: { user: Account; open: boolean }) {
             <p className="mb-1 text-sm">{t('Тип места')}</p>
             <Select
               aria-label={t('Тип места')}
-              options={placeOptions()}
+              options={placeOptions(types)}
               value={kind}
               onChange={setKind}
             />
@@ -173,7 +174,7 @@ function PlaceForm({ user, open }: { user: Account; open: boolean }) {
             <span className="text-xs text-zinc-400">{t('Виден только администрации.')}</span>
           </label>
         </fieldset>
-        <Button disabled={busy}>{t(busy ? 'Отправляем…' : 'Отправить заявку')}</Button>
+        <Button disabled={busy || !kind}>{t(busy ? 'Отправляем…' : 'Отправить заявку')}</Button>
         {success && <p role="status">{t('Заявка отправлена на рассмотрение.')}</p>}
         {error && (
           <p role="alert" className="text-red-300">
@@ -201,7 +202,7 @@ function PlaceForm({ user, open }: { user: Account; open: boolean }) {
     </div>
   );
 }
-export function PlaceSubmission() {
+export function PlaceSubmission({ types }: { types: PlaceType[] }) {
   const { user, openAuthModal, loading } = useAuth();
   const [open, setOpen] = useState(false);
   return (
@@ -211,7 +212,7 @@ export function PlaceSubmission() {
       onToggle={setOpen}
     >
       {user ? (
-        <PlaceForm key={user.id} user={user} open={open} />
+        <PlaceForm key={user.id} user={user} open={open} types={types} />
       ) : (
         <Button disabled={loading} onClick={openAuthModal}>
           {t('Войти и предложить место')}

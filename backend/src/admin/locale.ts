@@ -6,6 +6,15 @@ export const adminLocale: Locale = {
   translations: {
     ru: {
       resources: {
+        MapPlaceType: {
+          properties: { icon: 'Значок на карте', name: 'Название (РУС)', nameUk: 'Название (УКР)' },
+          actions: {
+            list: 'Типы мест на карте',
+            new: 'Добавить тип места',
+            edit: 'Редактировать тип места',
+            delete: 'Удалить тип места',
+          },
+        },
         MapPlace: {
           actions: {
             list: 'Места на карте',
@@ -120,6 +129,7 @@ export const adminLocale: Locale = {
       },
       labels: {
         MapPlace: 'Места на карте',
+        MapPlaceType: 'Типы мест на карте',
         PortalEvent: 'События',
         Journal: 'Журнал',
         JournalModel: 'Модели журнала',

@@ -67,6 +67,7 @@ export function BikersMap({
   query.set('mode', onlineOnly ? 'online' : mode);
   if (view.region !== 'Все регионы') query.set('region', view.region);
   const { data, error, refresh } = useMapBikers(bounds ? query.toString() : '');
+  const types = useApiGet('/api/v1/map/place-types', '', undefined, showControls);
   const placeQuery = new URLSearchParams(bounds);
   if (view.region !== 'Все регионы') placeQuery.set('region', view.region);
   const [category, setCategory] = useState('');
@@ -128,7 +129,10 @@ export function BikersMap({
               <Select
                 aria-label={t('Места на карте')}
                 value={category}
-                options={[{ value: '', label: t('Все места') }, ...placeOptions()]}
+                options={[
+                  { value: '', label: t('Все места') },
+                  ...placeOptions(types.data?.items ?? []),
+                ]}
                 onChange={setCategory}
               />
             </div>
@@ -167,6 +171,9 @@ export function BikersMap({
           <RiderMarker key={key} riders={riders} />
         ))}
       </MapFrame>
+      {types.error && (
+        <RequestError message={t('Не удалось загрузить типы мест.')} retry={types.retry} />
+      )}
       {places.error && (
         <RequestError message={t('Не удалось загрузить места.')} retry={places.retry} />
       )}
@@ -188,7 +195,7 @@ export function BikersMap({
                 : t('В этой области пока нет видимых байкеров.')}
         </p>
       )}
-      {showControls && <PlaceSubmission />}
+      {showControls && <PlaceSubmission types={types.data?.items ?? []} />}
     </div>
   );
 }
