@@ -1,3 +1,4 @@
+import { bilingualDescriptions } from './description-fields.js';
 import { getModelByName, Resource } from '@adminjs/prisma';
 import type { PrismaClient } from '@prisma/client';
 import {
@@ -201,7 +202,7 @@ export function portalResources(
             ? ['brand', 'type']
             : ['channel'],
         properties: {
-          descriptionUk: { type: 'textarea' },
+          ...(!event && bilingualDescriptions),
           ...(event && {
             reason: {
               type: 'textarea',

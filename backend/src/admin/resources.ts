@@ -1,3 +1,4 @@
+import { bilingualDescriptions } from './description-fields.js';
 import { canManagePortal, portalResources } from './portal-resources.js';
 import { Resource, getModelByName } from '@adminjs/prisma';
 import { Prisma, type PrismaClient, type UserRole } from '@prisma/client';
@@ -330,8 +331,9 @@ export function adminResources(
                     })),
                   },
                 }),
-                description: { type: 'textarea' },
+                ...(id === 'BikePart' && bilingualDescriptions),
                 ...(id === 'Listing' && {
+                  description: { type: 'textarea' },
                   partId: { reference: 'BikePart' },
                   price: { props: { step: '0.01', min: 0 } },
                   imageUrls: {
