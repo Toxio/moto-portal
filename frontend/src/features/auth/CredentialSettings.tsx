@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
+import { PasswordField } from './PasswordField';
 import { Button } from '@/components/ui/Button';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Input } from '@/components/ui/Input';
@@ -18,17 +19,19 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
   const [password, setPassword] = useState('');
   const [current, setCurrent] = useState('');
   const [busy, setBusy] = useState(false);
-  const [shown, setShown] = useState(false);
+  const [savedRevision, setSavedRevision] = useState(0);
   const [reauth, setReauth] = useState(false);
   const [feedback, setFeedback] = useState('');
-  const mismatch = normalizeEmail(email) !== normalizeEmail(confirmation);
+  const mismatch = changingEmail
+    ? normalizeEmail(email) !== normalizeEmail(confirmation)
+    : password !== confirmation;
   const showMismatch = checkConfirmation && !!confirmation && mismatch;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (changingEmail && mismatch) {
+    if (mismatch) {
       setCheckConfirmation(true);
-      event.currentTarget.querySelector<HTMLInputElement>('[name="confirmEmail"]')?.focus();
+      event.currentTarget.querySelector<HTMLInputElement>('[name="confirmation"]')?.focus();
       return;
     }
     setBusy(true);
@@ -48,7 +51,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
       setCheckConfirmation(false);
       setPassword('');
       setCurrent('');
-      setShown(false);
+      setSavedRevision((n) => n + 1);
       await refresh();
       setFeedback(changingEmail ? 'Почта обновлена.' : 'Пароль сохранён.');
     } catch (err) {
@@ -68,7 +71,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
   }
   return (
     <form onSubmit={save} method="post" className="space-y-3" onChange={() => setFeedback('')}>
-      <fieldset disabled={busy} className="grid max-w-lg min-w-0 gap-3">
+      <fieldset key={savedRevision} disabled={busy} className="grid max-w-lg min-w-0 gap-3">
         {changingEmail && (
           <>
             <div className="text-sm">
@@ -91,7 +94,7 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
             <label className="grid gap-1 text-sm">
               Повторите новую почту
               <Input
-                name="confirmEmail"
+                name="confirmation"
                 type="email"
                 autoComplete="off"
                 autoCapitalize="none"
@@ -113,45 +116,49 @@ function CredentialForm({ user, field }: { user: Account; field: 'email' | 'pass
           </>
         )}
         {user.loginEmail && (
-          <label className="grid gap-1 text-sm">
-            Текущий пароль
-            <Input
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={128}
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-            />
-          </label>
+          <PasswordField
+            label="Текущий пароль"
+            toggleLabel="Показывать текущий пароль"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
         )}
         {!changingEmail && (
           <>
-            <label className="grid gap-1 text-sm">
-              Новый пароль
-              <Input
-                type={shown ? 'text' : 'password'}
-                autoComplete="new-password"
-                required
-                minLength={12}
-                maxLength={128}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-describedby="new-password-help"
-              />
-            </label>
+            <PasswordField
+              label="Новый пароль"
+              toggleLabel="Показывать новый пароль"
+              autoComplete="new-password"
+              required
+              minLength={12}
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-describedby="new-password-help"
+            />
             <p className="text-muted text-xs" id="new-password-help">
               От 12 до 128 символов.
             </p>
-            {password && (
-              <button
-                className="justify-self-start text-sm underline"
-                type="button"
-                aria-pressed={shown}
-                onClick={() => setShown(!shown)}
-              >
-                {shown ? 'Скрыть новый пароль' : 'Показать новый пароль'}
-              </button>
+            <PasswordField
+              label="Повторите новый пароль"
+              toggleLabel="Показывать повторно введённый пароль"
+              name="confirmation"
+              autoComplete="new-password"
+              required
+              maxLength={128}
+              value={confirmation}
+              onChange={(e) => setConfirmation(e.target.value)}
+              onBlur={() => setCheckConfirmation(true)}
+              aria-invalid={showMismatch || undefined}
+              aria-describedby={showMismatch ? mismatchId : undefined}
+            />
+            {showMismatch && (
+              <p id={mismatchId} role="alert" className="text-sm text-red-300">
+                Пароли не совпадают. Введите новый пароль ещё раз.
+              </p>
             )}
           </>
         )}
