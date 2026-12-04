@@ -162,6 +162,7 @@ export default function SearchDialogPage() {
           <>
             {chips.length > 0 && (
               <Disclosure
+                preferenceKey="la-moto-dialog-filters"
                 title={t('Применённые фильтры') + ' (' + chips.length + ')'}
                 className="mt-6"
                 initiallyOpen

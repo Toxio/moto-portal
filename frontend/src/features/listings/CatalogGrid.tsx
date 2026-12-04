@@ -5,6 +5,7 @@ import {
   type Range,
   type VirtualItem,
 } from '@tanstack/react-virtual';
+import { useLocation } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
 import { ListingCard } from './ListingCard';
 
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
+  const { search } = useLocation();
   const grid = useRef<HTMLDivElement>(null);
   const pendingAnchor = useRef(anchor);
   const restoreFrame = useRef<() => void>();
@@ -145,7 +147,7 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
                     });
                 }}
               >
-                <ListingCard listing={listing} />
+                <ListingCard listing={listing} catalogSearch={search} />
               </div>
             );
           })}

@@ -7,13 +7,17 @@ import { Card } from '@/components/ui/Card';
 
 interface ListingCardProps {
   compact?: boolean;
+  catalogSearch?: string;
   listing: ResponseBody<'/api/v1/listings'>['items'][number];
 }
 
-export function ListingCard({ listing, compact = false }: ListingCardProps) {
+export function ListingCard({ listing, compact = false, catalogSearch }: ListingCardProps) {
   const language = useLanguage();
   return (
-    <Link to={`/listings/${listing.id}`}>
+    <Link
+      to={`/listings/${listing.id}`}
+      state={catalogSearch === undefined ? undefined : { catalogSearch }}
+    >
       <Card
         className={cn(
           'overflow-hidden p-0',

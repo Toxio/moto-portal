@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Disclosure({
@@ -7,17 +7,41 @@ export function Disclosure({
   className,
   initiallyOpen,
   onToggle,
+  preferenceKey,
 }: {
   title: string;
   children: ReactNode;
   className?: string;
   initiallyOpen?: boolean;
+  preferenceKey?: string;
   onToggle?: (open: boolean) => void;
 }) {
+  const [open, setOpen] = useState(() => {
+    if (preferenceKey) {
+      try {
+        const saved = localStorage.getItem(preferenceKey);
+        if (saved !== null) return saved === 'open';
+      } catch {
+        // Storage can be unavailable in private browsing.
+      }
+    }
+    return initiallyOpen ?? false;
+  });
   return (
     <details
-      open={initiallyOpen}
-      onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}
+      open={preferenceKey ? open : initiallyOpen}
+      onToggle={(event) => {
+        const next = event.currentTarget.open;
+        if (preferenceKey) {
+          setOpen(next);
+          try {
+            localStorage.setItem(preferenceKey, next ? 'open' : 'closed');
+          } catch {
+            // The native disclosure still works without persistent storage.
+          }
+        }
+        onToggle?.(next);
+      }}
       className={cn('group/disclosure glass-panel rounded-xl', className)}
     >
       <summary className="focus-visible:outline-accent flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-4 py-3 font-semibold transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden">

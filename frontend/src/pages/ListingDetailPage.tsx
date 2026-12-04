@@ -5,7 +5,7 @@ import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
 import { useLayoutEffect, useState } from 'react';
-import { Link, useNavigationType, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -19,6 +19,33 @@ function BrandName({ name }: { name: string }) {
   const { data } = useApiGet('/api/v1/motorcycle-brands');
   return data?.options?.find((option) => option.value === name)?.label ?? name;
 }
+function CatalogBackLink({ className }: { className: string }) {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const fromCatalog = typeof state?.catalogSearch === 'string';
+  return (
+    <Link
+      to={'/listings' + (fromCatalog ? state.catalogSearch : '')}
+      className={className}
+      onClick={(event) => {
+        if (
+          fromCatalog &&
+          event.button === 0 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey &&
+          !event.shiftKey
+        ) {
+          event.preventDefault();
+          void navigate(-1);
+        }
+      }}
+    >
+      {t('← Все объявления')}
+    </Link>
+  );
+}
+
 export function ListingDetailPage() {
   const language = useLanguage();
   const { id } = useParams<{ id: string }>();
@@ -47,9 +74,7 @@ export function ListingDetailPage() {
         ) : (
           <p className="text-muted">{t('Объявление не найдено')}</p>
         )}
-        <Link to="/listings" className="text-accent mt-4 inline-block">
-          ← Назад
-        </Link>
+        <CatalogBackLink className="text-accent mt-4 inline-block" />
       </div>
     );
   }
@@ -61,9 +86,7 @@ export function ListingDetailPage() {
       </Helmet>
 
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <Link to="/listings" className="text-accent mb-4 inline-block text-sm hover:underline">
-          {t('← Все объявления')}
-        </Link>
+        <CatalogBackLink className="text-accent mb-4 inline-block text-sm hover:underline" />
 
         <div className="glass-panel overflow-hidden rounded-xl">
           <ListingGallery

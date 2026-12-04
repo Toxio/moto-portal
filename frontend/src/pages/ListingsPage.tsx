@@ -185,7 +185,12 @@ export function ListingsPage() {
         <Tabs tabs={TABS} active={tab} onChange={(newTab) => setParams({ tab: newTab })} />
 
         {tab === 'parts' && (
-          <Disclosure title={t('Поиск по 3D-схеме')} className="mt-5" initiallyOpen>
+          <Disclosure
+            preferenceKey="la-moto-catalog-model"
+            title={t('Поиск по 3D-схеме')}
+            className="mt-5"
+            initiallyOpen
+          >
             <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
               <InteractiveBikeModel
                 activePart={query.partId}
@@ -206,7 +211,12 @@ export function ListingsPage() {
           </Disclosure>
         )}
 
-        <Disclosure title={t('Фильтры')} className="mt-5" initiallyOpen>
+        <Disclosure
+          preferenceKey="la-moto-catalog-filters"
+          title={t('Фильтры')}
+          className="mt-5"
+          initiallyOpen
+        >
           <form
             key={params.toString()}
             onSubmit={applyFilters}
@@ -308,25 +318,14 @@ export function ListingsPage() {
   );
 }
 
-// Keep only the most recently opened public catalog in memory for Back navigation.
-let lastCatalog:
-  | {
-      key: string;
-      savedAt: number;
-      page: ListingPage<CatalogItem>;
-      anchor: CatalogAnchor;
-    }
-  | undefined;
+// History entries with identical URLs can have different loaded pages and scroll positions.
+const recentCatalogs = new Map<string, { page: ListingPage<CatalogItem>; anchor: CatalogAnchor }>();
 
 function ListingResults({ query }: { query: string }) {
   const language = useLanguage();
   const key = useLocation().key + ':' + language + ':' + query;
   const navigation = useNavigationType();
-  const [saved] = useState(() =>
-    navigation === 'POP' && lastCatalog?.key === key && Date.now() - lastCatalog.savedAt < 600_000
-      ? lastCatalog
-      : undefined,
-  );
+  const [saved] = useState(() => (navigation === 'POP' ? recentCatalogs.get(key) : undefined));
   const { data, loading, error, retry, more } = useListingPages(
     '/api/v1/listings',
     query,
@@ -347,7 +346,9 @@ function ListingResults({ query }: { query: string }) {
           total={data.total}
           anchor={saved?.anchor}
           onOpen={(anchor) => {
-            lastCatalog = { key, savedAt: Date.now(), page: data, anchor };
+            recentCatalogs.delete(key);
+            recentCatalogs.set(key, { page: data, anchor });
+            if (recentCatalogs.size > 4) recentCatalogs.delete(recentCatalogs.keys().next().value!);
           }}
         />
       )}
