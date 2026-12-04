@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { RequestError } from '@/components/ui/RequestError';
+import type { ResponseBody } from '@/lib/api';
 import { useListing } from '@/hooks/useListings';
 import { formatDate, formatMileage, listingPrice } from '@/lib/utils';
 
@@ -70,7 +71,7 @@ export function ListingDetailPage() {
             title={listing.title}
             urls={listing.imageUrls?.length ? listing.imageUrls : [listing.imageUrl]}
           />
-          <div className="p-6">
+          <div className="px-4 py-5 sm:p-6">
             <div className="mb-2 flex flex-wrap gap-2">
               {listing.isPremium && <Badge variant="premium">Premium</Badge>}
               {listing.sourceLabel && (
@@ -123,79 +124,143 @@ export function ListingDetailPage() {
               </div>
             </div>
 
-            <p className="text-muted mb-6 text-xs">
+            <p className="text-xs text-zinc-400">
               {t('Опубликовано: ')}
               {formatDate(listing.createdAt)}
             </p>
-            {(listing.contactName || listing.phone || listing.publicEmail) && (
-              <h2 className="mb-2 font-semibold">{t('Контакты для покупателей')}</h2>
-            )}
-            {listing.contactName && <p className="mb-2 wrap-anywhere">{listing.contactName}</p>}
-            {listing.publicEmail && (
-              <a
-                className="mb-3 block w-fit wrap-anywhere underline"
-                href={'mailto:' + listing.publicEmail}
-              >
-                {listing.publicEmail}
-              </a>
-            )}
-            <div className="flex flex-wrap items-center gap-3">
-              {listing.phone && (
-                <div className="flex max-w-full items-center gap-2">
-                  <a
-                    href={'tel:' + listing.phone}
-                    className="inline-flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0 rounded-lg border border-white/20 px-4 py-2 font-medium hover:bg-white/10"
-                  >
-                    {t('Позвонить')} <span dir="ltr">{listing.phone}</span>
-                  </a>
-                  {listing.viberChatUrl && (
-                    <a
-                      href={listing.viberChatUrl}
-                      aria-label={t('Написать продавцу в Viber')}
-                      title={t('Написать продавцу в Viber')}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#6651ad] text-white hover:bg-[#7963bf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="size-6"
-                      >
-                        <path d="M7.1 19.8 6.8 23l4-3c3.4.3 6.4 0 8.3-1.6 2.8-2.2 2.9-10.9.4-13.6C17.3 2.4 7.6 2 4.7 4.7 2 7.2 2 15.8 4.2 18c.8.8 1.8 1.4 2.9 1.8Z" />
-                        <path
-                          fill="currentColor"
-                          stroke="none"
-                          d="M7 6.9c-.9.4-1.1 1.1-.9 2.2.7 3.8 5.1 8 8.8 8.3 1 .1 2.1-.8 2.2-1.8.1-.5-.4-.8-1-1.2l-1.6-1c-.4-.2-.8-.1-1.1.3l-.5.6c-.2.2-.5.2-.8.1-1.7-.7-3-2-3.7-3.5-.1-.4-.1-.6.2-.8l.6-.6c.4-.3.4-.8.1-1.2l-1.1-1.7c-.4-.5-.8-.3-1.2-.1Z"
-                        />
-                        <path d="M12.4 6.2a5.6 5.6 0 0 1 5.5 5.5m-5.3-3.1a3 3 0 0 1 2.9 2.9" />
-                      </svg>
-                    </a>
-                  )}
-                </div>
-              )}
-              {listing.sellerId &&
-                !listing.sourceLabel &&
-                (user?.id === listing.sellerId ? (
-                  <Link className="text-accent text-sm hover:underline" to="/profile/messages">
-                    {t('Переписки с покупателями')}
-                  </Link>
-                ) : (
-                  <Link
-                    className="bg-accent hover:bg-accent-hover inline-flex rounded-lg px-4 py-2 font-medium text-white"
-                    to={'/listings/' + encodeURIComponent(listing.id) + '/contact'}
-                  >
-                    {t('Написать продавцу')}
-                  </Link>
-                ))}
-            </div>
           </div>
+          <SellerContacts listing={listing} own={user?.id === listing.sellerId} />
         </div>
       </div>
     </>
+  );
+}
+
+const contactAction =
+  'inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:flex-none sm:px-4';
+
+function SellerContacts({
+  listing,
+  own,
+}: {
+  listing: ResponseBody<'/api/v1/listings/{id}'>;
+  own: boolean;
+}) {
+  const { contactName, phone, publicEmail, viberChatUrl } = listing;
+  const hasChat = !!listing.sellerId && !listing.sourceLabel;
+  if (!contactName && !phone && !publicEmail && !hasChat) return null;
+  const displayPhone = phone?.replace(/^(\+380)(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5');
+  return (
+    <section
+      aria-labelledby="seller-contacts-title"
+      className="relative border-t border-white/10 bg-[#18181b] px-4 py-5 sm:px-6 sm:py-6"
+    >
+      <div
+        aria-hidden="true"
+        className="bg-accent absolute -top-px left-4 h-0.5 w-10 rounded-full sm:left-6"
+      />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <h2 id="seller-contacts-title" className="font-sans text-sm font-medium text-zinc-300">
+            {t('Контакты продавца')}
+          </h2>
+          {contactName && <p className="mt-1 text-lg font-semibold wrap-anywhere">{contactName}</p>}
+          {phone && (
+            <p
+              dir="ltr"
+              className="mt-1 text-xl font-semibold tracking-tight text-white tabular-nums sm:text-2xl"
+            >
+              {displayPhone}
+            </p>
+          )}
+          {publicEmail && (
+            <a
+              className="mt-1 block w-fit text-sm wrap-anywhere text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white"
+              href={'mailto:' + publicEmail}
+            >
+              {publicEmail}
+            </a>
+          )}
+        </div>
+        {(phone || hasChat) && (
+          <div
+            className={
+              viberChatUrl
+                ? 'grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 sm:flex sm:shrink-0'
+                : 'flex flex-wrap gap-2 sm:shrink-0'
+            }
+          >
+            {phone && (
+              <a
+                href={'tel:' + phone}
+                className={contactAction + ' bg-accent hover:bg-accent-hover text-white'}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4 shrink-0"
+                >
+                  <path d="M7.4 3.5H4.8c-.9 0-1.6.7-1.5 1.6.6 8.3 7.3 15 15.6 15.6.9.1 1.6-.6 1.6-1.5v-2.6c0-.6-.4-1.2-1-1.4l-3.1-1.1c-.5-.2-1.1 0-1.5.4l-1.3 1.3a14.6 14.6 0 0 1-5.4-5.4l1.3-1.3c.4-.4.6-1 .4-1.5L8.8 4.5c-.2-.6-.8-1-1.4-1Z" />
+                </svg>
+                {t('Позвонить')}
+              </a>
+            )}
+            {phone && viberChatUrl && (
+              <a
+                href={viberChatUrl}
+                aria-label={t('Написать продавцу в Viber')}
+                className={
+                  contactAction +
+                  ' border border-[#a58bfa]/35 bg-[#30273e] text-[#ded2ff] hover:bg-[#443453]'
+                }
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-5 shrink-0"
+                >
+                  <path d="M7.1 19.8 6.8 23l4-3c3.4.3 6.4 0 8.3-1.6 2.8-2.2 2.9-10.9.4-13.6C17.3 2.4 7.6 2 4.7 4.7 2 7.2 2 15.8 4.2 18c.8.8 1.8 1.4 2.9 1.8Z" />
+                  <path
+                    fill="currentColor"
+                    stroke="none"
+                    d="M7 6.9c-.9.4-1.1 1.1-.9 2.2.7 3.8 5.1 8 8.8 8.3 1 .1 2.1-.8 2.2-1.8.1-.5-.4-.8-1-1.2l-1.6-1c-.4-.2-.8-.1-1.1.3l-.5.6c-.2.2-.5.2-.8.1-1.7-.7-3-2-3.7-3.5-.1-.4-.1-.6.2-.8l.6-.6c.4-.3.4-.8.1-1.2l-1.1-1.7c-.4-.5-.8-.3-1.2-.1Z"
+                  />
+                  <path d="M12.4 6.2a5.6 5.6 0 0 1 5.5 5.5m-5.3-3.1a3 3 0 0 1 2.9 2.9" />
+                </svg>
+                Viber
+              </a>
+            )}
+            {hasChat && (
+              <Link
+                to={
+                  own
+                    ? '/profile/messages'
+                    : '/listings/' + encodeURIComponent(listing.id) + '/contact'
+                }
+                className={
+                  contactAction +
+                  (phone
+                    ? ' border border-white/15 bg-white/5 hover:bg-white/10'
+                    : ' bg-accent hover:bg-accent-hover text-white')
+                }
+              >
+                {own ? t('Мои переписки') : t('Написать продавцу')}
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
