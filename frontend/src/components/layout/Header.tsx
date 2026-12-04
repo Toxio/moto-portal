@@ -1,7 +1,7 @@
 import { t } from '@/lib/language';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { DISABLED_NAV_ITEMS, NAV_ITEMS } from '@/lib/types';
+import { NAV_ITEMS } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -9,20 +9,6 @@ import { AccountMenu } from './AccountMenu';
 import { useAuth } from '@/features/auth/AuthContext';
 
 import { LanguageSwitch } from './LanguageSwitch';
-
-function DisabledNavItems() {
-  return DISABLED_NAV_ITEMS.map(({ to, label }) => (
-    <span
-      key={to}
-      role="link"
-      aria-disabled="true"
-      title={t('Раздел в разработке')}
-      className="cursor-not-allowed rounded-lg px-3 py-2 text-sm text-white/40 md:px-1 md:max-lg:text-[13px] lg:px-2 xl:px-3"
-    >
-      {label}
-    </span>
-  ));
-}
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,7 +60,6 @@ export function Header() {
               {t(item.label)}
             </NavLink>
           ))}
-          <DisabledNavItems />
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
@@ -132,7 +117,6 @@ export function Header() {
                 {t(item.label)}
               </NavLink>
             ))}
-            <DisabledNavItems />
           </nav>
         </div>
       )}
