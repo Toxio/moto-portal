@@ -2,7 +2,7 @@ import { t } from '@/lib/language';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { EventPhotoPicker, type EventPhotoFile } from './EventPhotoPicker';
 import { Select } from '@/components/ui/Select';
-import { eventInstant } from './event-time';
+import { eventInstant, resolveEventZone } from './event-time';
 import { useMemo, useState, useRef, useEffect, type FormEvent } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -51,7 +51,8 @@ function SubmissionForm() {
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
     [version, setVersion] = useState(0);
-  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const localZone = deviceZone === 'Europe/Kiev' ? 'Europe/Kyiv' : deviceZone;
   const [zone, setZone] = useState(localZone);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -63,9 +64,16 @@ function SubmissionForm() {
   const endBeforeMinimum = Boolean(endTime && earliestEnd && endTime < earliestEnd);
   const zones = useMemo(
     () =>
-      Array.from(new Set([localZone, 'Europe/Kyiv', ...Intl.supportedValuesOf('timeZone')])).map(
-        (z) => ({ value: z, label: z }),
-      ),
+      Array.from(
+        new Set([
+          localZone,
+          ...(resolveEventZone('Europe/Kyiv') ? ['Europe/Kyiv'] : []),
+          'UTC',
+          ...(Intl.supportedValuesOf?.('timeZone') ?? []),
+        ]),
+      )
+        .filter((z) => z !== 'Europe/Kiev')
+        .map((z) => ({ value: z, label: z })),
     [localZone],
   );
   async function submit(event: FormEvent<HTMLFormElement>) {

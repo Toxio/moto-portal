@@ -3,18 +3,30 @@ import { Link } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
 import { Card } from '@/components/ui/Card';
 
+import { resolveEventZone } from './event-time';
+
 type Event = ResponseBody<'/api/v1/events'>['items'][number];
-function eventSchedule(event: Event) {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: event.timezone,
-  }).formatRange(new Date(event.date), new Date(event.endDate));
+function eventSchedule(event: Event, timeZone: string) {
+  const format = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  });
+  const start = new Date(event.date),
+    end = new Date(event.endDate);
+  return typeof format.formatRange === 'function'
+    ? format.formatRange(start, end)
+    : format.format(start) + ' – ' + format.format(end);
 }
 export function EventAgendaItem({ event }: { event: Event }) {
+  const zone = resolveEventZone(event.timezone);
+  const timeZone = zone ?? 'UTC';
   const start = new Date(event.date);
   const local = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...options, timeZone: event.timezone }).format(start);
+    new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(start);
 
   return (
     <Link
@@ -39,7 +51,7 @@ export function EventAgendaItem({ event }: { event: Event }) {
           {event.city} · {event.location}
         </p>
         <p className="mt-1 text-xs text-zinc-400">
-          {eventSchedule(event)} ({event.timezone})
+          {eventSchedule(event, timeZone)} ({zone ? event.timezone : 'UTC'})
         </p>
       </div>
       {event.imageUrl && (
@@ -61,9 +73,11 @@ export function EventAgendaItem({ event }: { event: Event }) {
 }
 
 export function EventCard({ event, expanded = false }: { event: Event; expanded?: boolean }) {
+  const zone = resolveEventZone(event.timezone);
+  const timeZone = zone ?? 'UTC';
   const start = new Date(event.date);
-  const dayFormat = new Intl.DateTimeFormat(locale, { day: '2-digit', timeZone: event.timezone });
-  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: event.timezone });
+  const dayFormat = new Intl.DateTimeFormat(locale, { day: '2-digit', timeZone });
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short', timeZone });
   const url = '/events/' + encodeURIComponent(event.id);
   const cover = event.imageUrl && (
     <img
@@ -118,7 +132,8 @@ export function EventCard({ event, expanded = false }: { event: Event; expanded?
           </div>
         </div>
         <p className="mt-4 text-sm text-zinc-300">
-          {eventSchedule(event)} <span className="text-zinc-400">({event.timezone})</span>
+          {eventSchedule(event, timeZone)}{' '}
+          <span className="text-zinc-400">({zone ? event.timezone : 'UTC'})</span>
         </p>
         {expanded ? (
           <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
