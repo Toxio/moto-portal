@@ -47,10 +47,19 @@ export function dismissInstallPrompt(): void {
   localStorage.setItem(DISMISS_KEY, String(Date.now()));
 }
 
+// Keep only the last confirmed count in memory so an iOS permission grant can
+// replay it immediately, even if the user goes Home before the next poll.
+let lastUnreadCount: number | undefined;
+
+export async function applyUnreadAppBadge() {
+  if (lastUnreadCount === undefined || typeof navigator.setAppBadge !== 'function') return;
+  if (lastUnreadCount === 0 && typeof navigator.clearAppBadge === 'function')
+    await navigator.clearAppBadge();
+  else await navigator.setAppBadge(lastUnreadCount);
+}
+
 export function syncUnreadAppBadge(count: number) {
-  if (typeof navigator.setAppBadge !== 'function' || typeof navigator.clearAppBadge !== 'function')
-    return;
-  const update = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
-  // OS badge settings must not interfere with the inbox or its polling.
-  void update.catch(() => {});
+  lastUnreadCount = count;
+  // A denied OS permission must not interrupt polling in the header.
+  void applyUnreadAppBadge().catch(() => {});
 }

@@ -38,6 +38,7 @@ export function Inbox({ userId }: { userId: string }) {
         active={kind}
         onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
       />
+      <BadgePermission />
       {composing && <RecipientPicker />}
       <ConversationList
         key={kind + ':' + cursor}
@@ -51,7 +52,6 @@ export function Inbox({ userId }: { userId: string }) {
           setParams(query);
         }}
       />
-      <BadgePermission />
     </section>
   );
 }
