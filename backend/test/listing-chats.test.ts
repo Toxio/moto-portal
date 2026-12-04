@@ -476,6 +476,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(await count(seller)).toBe(1);
       expect(await count(buyer)).toBe(1);
     });
+    it('locates unread messages by category and conversation across inbox pages', async () => {
+      const { buyer, seller, chat } = await setup();
+      const second = (await open(buyer, await listing(seller))).json();
+      const direct = (
+        await app.inject({
+          method: 'POST',
+          url: path + '/biker',
+          headers: seller.headers,
+          payload: { bikerId: buyer.id, source: 'directory' },
+        })
+      ).json();
+      await send(buyer, chat.id, 'По объявлению');
+      await send(seller, chat.id, 'Ответ');
+      await send(buyer, second.id, 'О втором объявлении');
+      await send(buyer, direct.id, 'Привет');
+      await send(buyer, direct.id, 'Ещё сообщение');
+      const first = (await inbox(seller, '?kind=listing&limit=1')).json();
+      expect(first).toMatchObject({ unread: { listing: 2, map: 2 }, items: [{ unreadCount: 1 }] });
+      const next = (await inbox(seller, '?kind=listing&limit=1&cursor=' + first.nextCursor)).json();
+      expect(next).toMatchObject({ unread: first.unread, items: [{ unreadCount: 1 }] });
+      expect(next.items[0].id).not.toBe(first.items[0].id);
+      expect((await inbox(seller, '?kind=map')).json().items).toMatchObject([
+        { id: direct.id, unreadCount: 2 },
+      ]);
+      await app.inject({
+        method: 'POST',
+        url: path + '/' + direct.id + '/read',
+        headers: seller.headers,
+        payload: { sequence: 2 },
+      });
+      expect((await inbox(seller, '?kind=map')).json()).toMatchObject({
+        unread: { listing: 2, map: 0 },
+        items: [{ id: direct.id, unreadCount: 0 }],
+      });
+      expect((await inbox(buyer)).json().unread).toEqual({ listing: 1, map: 0 });
+    });
     it('restricts access to the two participants and requires CSRF for mutations', async () => {
       const { buyer, seller, listingId, chat } = await setup();
       const third = await actor('Третий пользователь');

@@ -86,6 +86,12 @@ function summary(chat: Chat, userId: string) {
     lastMessage: chat.messages[0] ?? null,
   };
 }
+function unreadMessages(userId: string) {
+  return Prisma.sql`FROM listing_chats c JOIN chat_messages m ON m."chatId"=c.id
+      WHERE m."senderId" <> ${userId} AND (
+        (c."buyerId"=${userId} AND m.sequence > c."buyerReadThrough") OR
+        (c."sellerId"=${userId} AND m.sequence > c."sellerReadThrough"))`;
+}
 function membership(userId: string): Prisma.ListingChatWhereInput {
   // The seller sees an inquiry after its first message, even if the listing has since closed.
   return { OR: [{ buyerId: userId }, { sellerId: userId, messageCount: { gt: 0 } }] };
@@ -297,10 +303,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     async (request) => {
       const { userId } = await requireSession(db, request);
       const [result] = await db.$queryRaw<{ count: number }[]>`SELECT count(*)::int AS count
-      FROM listing_chats c JOIN chat_messages m ON m."chatId"=c.id
-      WHERE m."senderId" <> ${userId} AND (
-        (c."buyerId"=${userId} AND m.sequence > c."buyerReadThrough") OR
-        (c."sellerId"=${userId} AND m.sequence > c."sellerReadThrough"))`;
+      ${unreadMessages(userId)}`;
       return result;
     },
   );
@@ -423,29 +426,49 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       const { cursor, kind, limit = 30 } = request.query;
       const cutoff = cursor ? readCursor(cursor) : null;
       if (cursor && !cutoff) throw invalidCursor();
-      const chats = await db.listingChat.findMany({
-        where: {
-          ...membership(userId),
-          ...(kind && { listingId: kind === 'map' ? null : { not: null } }),
-          ...(cutoff && {
-            AND: [
-              {
-                OR: [
-                  { updatedAt: { lt: cutoff.at } },
-                  { updatedAt: cutoff.at, id: { lt: cutoff.id } },
+      const [chats, counts] = await db.$transaction(
+        [
+          db.listingChat.findMany({
+            where: {
+              ...membership(userId),
+              ...(kind && { listingId: kind === 'map' ? null : { not: null } }),
+              ...(cutoff && {
+                AND: [
+                  {
+                    OR: [
+                      { updatedAt: { lt: cutoff.at } },
+                      { updatedAt: cutoff.at, id: { lt: cutoff.id } },
+                    ],
+                  },
                 ],
-              },
-            ],
+              }),
+            },
+            select: chatFields,
+            orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+            take: limit + 1,
           }),
-        },
-        select: chatFields,
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-      });
+          db.$queryRaw<{ id: string; personal: boolean; count: number }[]>`
+          SELECT c.id, c."listingId" IS NULL AS personal, count(*)::int AS count
+          ${unreadMessages(userId)}
+          GROUP BY c.id
+        `,
+        ],
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      );
+      const unread = { listing: 0, map: 0 };
+      const byChat = new Map<string, number>();
+      for (const { id, personal, count } of counts) {
+        unread[personal ? 'map' : 'listing'] += count;
+        byChat.set(id, count);
+      }
       const page = chats.slice(0, limit);
       const last = page.at(-1);
       return {
-        items: page.map((chat) => summary(chat, userId)),
+        unread,
+        items: page.map((chat) => ({
+          ...summary(chat, userId),
+          unreadCount: byChat.get(chat.id) ?? 0,
+        })),
         nextCursor: last && chats.length > limit ? cursorFor(last.updatedAt, last.id) : null,
       };
     },

@@ -1912,6 +1912,7 @@ export interface components {
         /** @enum {string} */
         status: 'published' | 'sold' | 'archived';
       } | null;
+      unreadCount?: number;
       canSendMessages: boolean;
       otherUser: {
         id: string;
@@ -4067,6 +4068,10 @@ export interface operations {
           'application/json': {
             items: components['schemas']['def-8'][];
             nextCursor: string | null;
+            unread: {
+              listing: number;
+              map: number;
+            };
           };
         };
       };

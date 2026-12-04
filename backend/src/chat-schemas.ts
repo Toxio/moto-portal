@@ -47,6 +47,7 @@ export const chatSchema = {
         status: { type: 'string', enum: ['published', 'sold', 'archived'] },
       },
     },
+    unreadCount: { type: 'integer', minimum: 0 },
     canSendMessages: { type: 'boolean' },
     otherUser: riderSchema,
     onMap: { type: 'boolean' },
@@ -71,8 +72,16 @@ export const messagesQuery = {
 const nextCursor = { type: 'string', nullable: true };
 export const chatListSchema = {
   type: 'object',
-  required: ['items', 'nextCursor'],
-  properties: { items: { type: 'array', items: chatRef }, nextCursor },
+  required: ['items', 'nextCursor', 'unread'],
+  properties: {
+    items: { type: 'array', items: chatRef },
+    nextCursor,
+    unread: {
+      type: 'object',
+      required: ['listing', 'map'],
+      properties: { listing: { type: 'integer' }, map: { type: 'integer' } },
+    },
+  },
 } as const;
 export const historySchema = {
   type: 'object',

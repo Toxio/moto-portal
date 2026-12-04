@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -30,20 +31,13 @@ export function Inbox({ userId }: { userId: string }) {
           {composing ? t('Закрыть') : t('Новый чат')}
         </Button>
       </div>
-      <Tabs
-        tabs={[
-          { id: 'listing', label: t('По объявлениям') },
-          { id: 'map', label: t('Общение') },
-        ]}
-        active={kind}
-        onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
-      />
-      {composing && <RecipientPicker />}
       <ConversationList
         key={kind + ':' + cursor}
         kind={kind}
         cursor={cursor}
         userId={userId}
+        composing={composing}
+        changeKind={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
         changePage={(next) => {
           const query = new URLSearchParams(params);
           if (next) query.set('cursor', next);
@@ -55,15 +49,29 @@ export function Inbox({ userId }: { userId: string }) {
   );
 }
 
+function UnreadBadge({ count = 0 }: { count?: number }) {
+  if (!count) return null;
+  return (
+    <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-white px-1.5 text-xs leading-5 font-bold text-red-800">
+      <span className="sr-only">{t('Непрочитанных сообщений')} </span>
+      {count}
+    </span>
+  );
+}
+
 function ConversationList({
   kind,
   cursor,
   userId,
+  composing,
+  changeKind,
   changePage,
 }: {
   kind: InboxKind;
   cursor: string;
   userId: string;
+  composing: boolean;
+  changeKind: (id: string) => void;
   changePage: (cursor: string) => void;
 }) {
   const messageDate = new Intl.DateTimeFormat(locale, {
@@ -86,6 +94,20 @@ function ConversationList({
     return <p role="alert">{t('Переписки недоступны для этого аккаунта.')}</p>;
   return (
     <>
+      <Tabs
+        tabs={(['listing', 'map'] as const).map((id) => ({
+          id,
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              {id === 'listing' ? t('По объявлениям') : t('Общение')}
+              <UnreadBadge count={page?.unread?.[id]} />
+            </span>
+          ),
+        }))}
+        active={kind}
+        onChange={changeKind}
+      />
+      {composing && <RecipientPicker />}
       {!!error && <RequestError message={t('Не удалось обновить переписки.')} retry={refresh} />}
       {!page && !error && (
         <p className="text-muted" role="status">
@@ -95,47 +117,62 @@ function ConversationList({
       {page &&
         (page.items.length ? (
           <ul className="divide-y divide-white/10">
-            {page.items.map(({ id, listing, otherUser, lastMessage, updatedAt }) => (
-              <li key={id}>
-                <Link
-                  to={conversationUrl(id)}
-                  onClick={enableBadgeOnMessageNavigation}
-                  className="focus-visible:outline-accent flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/5"
-                >
-                  {listing ? (
-                    <ListingThumbnail listing={listing} />
-                  ) : (
-                    <RiderAvatar user={otherUser} />
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="font-semibold wrap-anywhere">
-                        {listing?.title ?? otherUser.nickname}
-                      </span>
-                      <time className="text-muted shrink-0 text-xs" dateTime={updatedAt}>
-                        {messageDate.format(new Date(updatedAt))}
-                      </time>
+            {page.items.map(
+              ({ id, listing, otherUser, lastMessage, updatedAt, unreadCount = 0 }) => (
+                <li key={id}>
+                  <Link
+                    to={conversationUrl(id)}
+                    onClick={enableBadgeOnMessageNavigation}
+                    className={cn(
+                      'focus-visible:outline-accent flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/5',
+                      unreadCount > 0 && 'bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)]',
+                    )}
+                  >
+                    {listing ? (
+                      <ListingThumbnail listing={listing} />
+                    ) : (
+                      <RiderAvatar user={otherUser} />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <span className="font-semibold wrap-anywhere">
+                          {listing?.title ?? otherUser.nickname}
+                        </span>
+                        <time className="text-muted shrink-0 text-xs" dateTime={updatedAt}>
+                          {messageDate.format(new Date(updatedAt))}
+                        </time>
+                      </div>
+                      <p
+                        className={
+                          listing
+                            ? 'truncate text-sm text-zinc-300'
+                            : 'truncate text-sm text-sky-200'
+                        }
+                      >
+                        {listing && <span className="mr-2">{otherUser.nickname}</span>}
+                        <RiderStatus online={otherUser.online} />
+                        {listing &&
+                          listing.status !== 'published' &&
+                          (listing.status === 'sold' ? ' · Продано' : t(' · Снято с публикации'))}
+                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className={cn(
+                            'truncate text-sm',
+                            unreadCount > 0 ? 'font-semibold text-white' : 'text-muted',
+                          )}
+                        >
+                          {lastMessage
+                            ? (lastMessage.senderId === userId ? t('Вы · ') : '') + lastMessage.text
+                            : t('Сообщений пока нет')}
+                        </p>
+                        <UnreadBadge count={unreadCount} />
+                      </div>
                     </div>
-                    <p
-                      className={
-                        listing ? 'truncate text-sm text-zinc-300' : 'truncate text-sm text-sky-200'
-                      }
-                    >
-                      {listing && <span className="mr-2">{otherUser.nickname}</span>}
-                      <RiderStatus online={otherUser.online} />
-                      {listing &&
-                        listing.status !== 'published' &&
-                        (listing.status === 'sold' ? ' · Продано' : t(' · Снято с публикации'))}
-                    </p>
-                    <p className="text-muted truncate text-sm">
-                      {lastMessage
-                        ? (lastMessage.senderId === userId ? t('Вы · ') : '') + lastMessage.text
-                        : t('Сообщений пока нет')}
-                    </p>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         ) : (
           <p className="text-muted">

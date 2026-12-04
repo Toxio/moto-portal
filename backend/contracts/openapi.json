@@ -841,6 +841,7 @@
               "status": { "type": "string", "enum": ["published", "sold", "archived"] }
             }
           },
+          "unreadCount": { "type": "integer", "minimum": 0 },
           "canSendMessages": { "type": "boolean" },
           "otherUser": {
             "type": "object",
@@ -3725,10 +3726,18 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["items", "nextCursor"],
+                  "required": ["items", "nextCursor", "unread"],
                   "properties": {
                     "items": { "type": "array", "items": { "$ref": "#/components/schemas/def-8" } },
-                    "nextCursor": { "type": "string", "nullable": true }
+                    "nextCursor": { "type": "string", "nullable": true },
+                    "unread": {
+                      "type": "object",
+                      "required": ["listing", "map"],
+                      "properties": {
+                        "listing": { "type": "integer" },
+                        "map": { "type": "integer" }
+                      }
+                    }
                   }
                 }
               }

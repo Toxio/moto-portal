@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 interface TabsProps {
-  tabs: { id: string; label: string }[];
+  tabs: { id: string; label: ReactNode }[];
   active: string;
   onChange: (id: string) => void;
 }
