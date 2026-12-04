@@ -21,7 +21,7 @@ export function ListingProgress({ page, loading, failed, more }: Props) {
           more();
         }
       },
-      { rootMargin: '160px' },
+      { rootMargin: '0px 0px 500px 0px' },
     );
     observer.observe(sentinel.current);
     return () => observer.disconnect();

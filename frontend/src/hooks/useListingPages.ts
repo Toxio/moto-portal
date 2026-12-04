@@ -7,18 +7,22 @@ type ItemsByPath = {
   '/api/v1/me/listings': ResponseBody<'/api/v1/me/listings'>['items'][number];
 };
 type PagePath = keyof ItemsByPath;
-type Page<Item> = {
+export type ListingPage<Item> = {
   related?: ResponseBody<'/api/v1/search'>['related'];
   items: Item[];
   total: number;
   nextCursor: string | null;
 };
 
-export function useListingPages<Path extends PagePath>(path: Path, query = '') {
+export function useListingPages<Path extends PagePath>(
+  path: Path,
+  query = '',
+  initialPage?: ListingPage<ItemsByPath[Path]>,
+) {
   type Item = ItemsByPath[Path];
-  const [data, setData] = useState<Page<Item>>();
+  const [data, setData] = useState(initialPage);
   const [error, setError] = useState<Error>();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialPage);
   const active = useRef<AbortController | null>(null);
 
   const load = useCallback(
@@ -31,7 +35,7 @@ export function useListingPages<Path extends PagePath>(path: Path, query = '') {
       try {
         const params = new URLSearchParams(query);
         if (cursor) params.set('cursor', cursor);
-        const page = await requestJson<Page<Item>>(apiUrl(path, params.toString()), {
+        const page = await requestJson<ListingPage<Item>>(apiUrl(path, params.toString()), {
           signal: controller.signal,
         });
         if (!controller.signal.aborted)
@@ -55,12 +59,12 @@ export function useListingPages<Path extends PagePath>(path: Path, query = '') {
   );
 
   useEffect(() => {
-    void load();
+    if (!initialPage) void load();
     return () => {
       active.current?.abort();
       active.current = null;
     };
-  }, [load]);
+  }, [load, initialPage]);
 
   const more = () => {
     if (data?.nextCursor) void load(data.nextCursor);

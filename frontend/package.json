@@ -15,6 +15,7 @@
     "test:game": "node scripts/test-game.mjs"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.14.32",
     "heic-to": "^1.6.7",
     "leaflet": "^1.9.4",
     "react": "^18.3.1",

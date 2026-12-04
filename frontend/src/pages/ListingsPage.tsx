@@ -11,9 +11,9 @@ import {
   seasonLabels,
 } from '@/features/listings/gearOptions';
 import { ListingProgress } from '@/features/listings/ListingProgress';
-import { useListingPages } from '@/hooks/useListingPages';
+import { useListingPages, type ListingPage } from '@/hooks/useListingPages';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ListingCard } from '@/features/listings/ListingCard';
+import { CatalogGrid, type CatalogItem, type CatalogAnchor } from '@/features/listings/CatalogGrid';
 import { useBikeParts, type ListingQuery } from '@/hooks/useListings';
 import { RequestError } from '@/components/ui/RequestError';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -33,7 +33,7 @@ const InteractiveBikeModel = lazy(() =>
 );
 
 const CURRENCIES = ['UAH', 'EUR', 'USD'] as const;
-const PAGE_SIZE = 3;
+const PAGE_SIZE = 18;
 
 const dealModes = () =>
   [
@@ -47,7 +47,8 @@ const partKinds = () =>
     { value: 'aftermarket', label: 'Аналог' },
   ] as const;
 export function ListingsPage() {
-  useLanguage();
+  const language = useLanguage();
+  const location = useLocation();
   const TABS = [
     { id: 'motorcycle', label: t('Мотоциклы') },
     { id: 'parts', label: t('Запчасти') },
@@ -298,23 +299,58 @@ export function ListingsPage() {
             </div>
           </form>
         </Disclosure>
-        <ListingResults key={search.toString()} query={search.toString()} />
+        <ListingResults
+          key={location.key + language + search.toString()}
+          query={search.toString()}
+        />
       </div>
     </>
   );
 }
 
+// Keep only the most recently opened public catalog in memory for Back navigation.
+let lastCatalog:
+  | {
+      key: string;
+      savedAt: number;
+      page: ListingPage<CatalogItem>;
+      anchor: CatalogAnchor;
+    }
+  | undefined;
+
 function ListingResults({ query }: { query: string }) {
-  const { data, loading, error, retry, more } = useListingPages('/api/v1/listings', query);
+  const language = useLanguage();
+  const key = useLocation().key + ':' + language + ':' + query;
+  const navigation = useNavigationType();
+  const [saved] = useState(() =>
+    navigation === 'POP' && lastCatalog?.key === key && Date.now() - lastCatalog.savedAt < 600_000
+      ? lastCatalog
+      : undefined,
+  );
+  const { data, loading, error, retry, more } = useListingPages(
+    '/api/v1/listings',
+    query,
+    saved?.page,
+  );
   return (
     <>
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {loading && !data
-          ? Array.from({ length: PAGE_SIZE }).map((_, i) => (
-              <Skeleton key={i} className="aspect-[4/3]" />
-            ))
-          : data?.items.map((item) => <ListingCard key={item.id} listing={item} />)}
-      </div>
+      {loading && !data && (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="aspect-[4/3]" />
+          ))}
+        </div>
+      )}
+      {!!data?.items.length && (
+        <CatalogGrid
+          items={data.items}
+          total={data.total}
+          anchor={saved?.anchor}
+          onOpen={(anchor) => {
+            lastCatalog = { key, savedAt: Date.now(), page: data, anchor };
+          }}
+        />
+      )}
       {error && (
         <RequestError
           message={t('Не удалось загрузить объявления. Проверьте фильтры или повторите попытку.')}
