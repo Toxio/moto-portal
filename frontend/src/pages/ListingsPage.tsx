@@ -183,30 +183,29 @@ export function ListingsPage() {
 
         <Tabs tabs={TABS} active={tab} onChange={(newTab) => setParams({ tab: newTab })} />
 
-        <Disclosure title={t('Фильтры')} className="mt-5" initiallyOpen>
-          {tab === 'parts' && (
-            <div className="mb-5 border-b border-white/10 pb-5">
-              <h2 className="mb-4 text-lg font-semibold">{t('Поиск по 3D-схеме')}</h2>
-              <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
-                <InteractiveBikeModel
-                  activePart={query.partId}
-                  onPartSelect={(partId) => updateParam('part', partId)}
-                  linkToListings={false}
-                  viewerHeight={360}
-                  cameraZoom={1.1}
-                  className="mx-auto max-w-2xl"
-                />
-              </Suspense>
-              {query.partId && (
-                <div className="mt-4 flex justify-center">
-                  <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
-                    {t('Сбросить выбранную деталь')}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
+        {tab === 'parts' && (
+          <Disclosure title={t('Поиск по 3D-схеме')} className="mt-5" initiallyOpen>
+            <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
+              <InteractiveBikeModel
+                activePart={query.partId}
+                onPartSelect={(partId) => updateParam('part', partId)}
+                linkToListings={false}
+                viewerHeight={360}
+                cameraZoom={1.1}
+                className="mx-auto max-w-2xl"
+              />
+            </Suspense>
+            {query.partId && (
+              <div className="mt-4 flex justify-center">
+                <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
+                  {t('Сбросить выбранную деталь')}
+                </Button>
+              </div>
+            )}
+          </Disclosure>
+        )}
 
+        <Disclosure title={t('Фильтры')} className="mt-5" initiallyOpen>
           <form
             key={params.toString()}
             onSubmit={applyFilters}
