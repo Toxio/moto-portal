@@ -76,7 +76,7 @@ export function BikersMap({
     '/api/v1/map/places',
     placeQuery.toString(),
     undefined,
-    showControls && !!bounds,
+    !!bounds,
     JSON.stringify([view.region, category]),
   );
   const groups = useMemo(() => {

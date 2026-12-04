@@ -28,8 +28,8 @@ export function HomeMapSection() {
   }, []);
   return (
     <HomePreviewPanel
-      title={t('Байкеры онлайн')}
-      description={t(region) + t(' · приблизительные позиции')}
+      title={t('Байкеры и мотоместа')}
+      description={t(region) + t(' · позиции байкеров приблизительные')}
       to="/map"
     >
       <div ref={ref}>
