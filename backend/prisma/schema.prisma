@@ -14,6 +14,7 @@ enum UserRole {
 
 model User {
   id           String             @id @default(cuid())
+  contactName  String?
   phone        String?
   nickname     String
   email        String?

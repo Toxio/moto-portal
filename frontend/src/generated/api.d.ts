@@ -1272,6 +1272,7 @@ export interface components {
         loginEmail: string | null;
         id: string;
         nickname: string;
+        contactName: string | null;
         phone: string | null;
         email: string | null;
         city: string;
@@ -2152,6 +2153,7 @@ export interface operations {
           allowMapMessages?: boolean;
           useAvatarOnMap?: boolean;
           phone?: string | null;
+          contactName?: string | null;
           city?: string;
           /** @enum {string} */
           bikeIcon?:

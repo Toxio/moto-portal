@@ -41,7 +41,7 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
     prefix,
     { schema: { operationId: 'startListingDraft', response: draftResponse } },
     async (request) => {
-      const { id: ownerId, phone } = (await requireSession(db, request)).user;
+      const { id: ownerId, contactName, phone } = (await requireSession(db, request)).user;
       return db.$transaction(async (tx) => {
         // Serialize concurrent opens even when there is no draft row to lock yet.
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${ownerId}))`;
@@ -51,7 +51,11 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
         const draft =
           active ??
           (await tx.listingDraft.create({
-            data: { ownerId, fields: phone ? { phone } : {}, conversation: { create: {} } },
+            data: {
+              ownerId,
+              fields: { ...(phone && { phone }), ...(contactName && { contactName }) },
+              conversation: { create: {} },
+            },
           }));
         return getDraftDto(tx, draft.id);
       });

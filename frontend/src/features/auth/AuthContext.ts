@@ -6,7 +6,14 @@ export type Account = NonNullable<ResponseBody<'/api/v1/me'>['user']>;
 export type ProfileUpdate = Partial<
   Pick<
     Account,
-    'phone' | 'city' | 'bikeIcon' | 'mapRegion' | 'bikeType' | 'useAvatarOnMap' | 'allowMapMessages'
+    | 'contactName'
+    | 'phone'
+    | 'city'
+    | 'bikeIcon'
+    | 'mapRegion'
+    | 'bikeType'
+    | 'useAvatarOnMap'
+    | 'allowMapMessages'
   >
 >;
 export type DevPersona =

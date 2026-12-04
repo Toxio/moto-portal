@@ -22,6 +22,7 @@ export function ProfileSettings() {
   useLanguage();
   const user = useOutletContext<Account>();
   const { updateProfile } = useAuth();
+  const [contactName, setContactName] = useState(user.contactName ?? '');
   const [phone, setPhone] = useState(user.phone ?? '');
   const [city, setCity] = useState(user.city);
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
@@ -37,6 +38,7 @@ export function ProfileSettings() {
     setFeedback('');
     try {
       await updateProfile({
+        contactName: contactName.trim() || null,
         phone: phone.trim() || null,
         city: city.trim(),
         bikeIcon,
@@ -45,6 +47,7 @@ export function ProfileSettings() {
         bikeType: bikeType.trim(),
       });
       setBikeType(bikeType.trim());
+      setContactName(contactName.trim());
       setCity(city.trim());
       setPhone(phone.trim().replace(/[ ()-]/g, ''));
       setFeedback(t('Профиль сохранён.'));
@@ -80,6 +83,22 @@ export function ProfileSettings() {
                   setFeedback('');
                 }}
               />
+            </label>
+            <label className="grid gap-1 text-sm">
+              {t('Контактное лицо')}
+              <Input
+                maxLength={100}
+                value={contactName}
+                placeholder={user.nickname}
+                autoComplete="name"
+                onChange={(e) => {
+                  setContactName(e.target.value);
+                  setFeedback('');
+                }}
+              />
+              <span className="text-muted text-xs">
+                {t('Имя для новых объявлений. Если поле пустое, подставится ваш ник.')}
+              </span>
             </label>
             <label className="grid gap-1 text-sm">
               {t('Телефон')}
@@ -146,6 +165,7 @@ export function ProfileSettings() {
             <Button
               type="submit"
               disabled={
+                (user.contactName ?? '') === contactName.trim() &&
                 (user.phone ?? '') === phone.trim() &&
                 user.city === city.trim() &&
                 user.bikeIcon === bikeIcon &&

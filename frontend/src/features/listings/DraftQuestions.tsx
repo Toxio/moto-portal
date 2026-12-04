@@ -401,7 +401,7 @@ export function DraftQuestionForm({
               maxLength={100}
               defaultValue={
                 fields.contactName === undefined && step === 'sale'
-                  ? user?.nickname
+                  ? (user?.contactName ?? user?.nickname)
                   : (fields.contactName ?? '')
               }
             />

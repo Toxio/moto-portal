@@ -66,6 +66,7 @@ function meResponse(
     user: {
       id,
       nickname,
+      contactName: user.contactName,
       phone: user.phone,
       email,
       city,
@@ -188,6 +189,7 @@ export async function updateProfile(
   fields: Partial<
     Pick<
       User,
+      | 'contactName'
       | 'phone'
       | 'city'
       | 'bikeIcon'
@@ -215,6 +217,8 @@ export async function updateProfile(
       data: {
         allowMapMessages: fields.allowMapMessages,
         useAvatarOnMap: fields.useAvatarOnMap,
+        contactName:
+          fields.contactName === undefined ? undefined : fields.contactName?.trim() || null,
         phone:
           fields.phone === undefined
             ? undefined

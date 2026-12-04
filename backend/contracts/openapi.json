@@ -32,6 +32,7 @@
             "required": [
               "id",
               "nickname",
+              "contactName",
               "phone",
               "email",
               "city",
@@ -52,6 +53,7 @@
               "loginEmail": { "type": "string", "nullable": true },
               "id": { "type": "string" },
               "nickname": { "type": "string" },
+              "contactName": { "type": "string", "maxLength": 100, "nullable": true },
               "phone": { "type": "string", "maxLength": 32, "nullable": true },
               "email": { "type": "string", "nullable": true },
               "city": { "type": "string" },
@@ -1091,6 +1093,7 @@
                   "enum": [
                     "city",
                     "phone",
+                    "contactName",
                     "bikeIcon",
                     "mapRegion",
                     "bikeType",
@@ -1102,6 +1105,7 @@
                   "allowMapMessages": { "type": "boolean" },
                   "useAvatarOnMap": { "type": "boolean" },
                   "phone": { "type": "string", "maxLength": 32, "nullable": true },
+                  "contactName": { "type": "string", "maxLength": 100, "nullable": true },
                   "city": { "type": "string", "maxLength": 120 },
                   "bikeIcon": {
                     "type": "string",

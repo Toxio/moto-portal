@@ -14,6 +14,7 @@ const localAccounts = {
 } as const;
 
 const text = { type: 'string' };
+const contactNameSchema = { type: 'string', maxLength: 100, nullable: true } as const;
 const icon = { type: 'string', enum: bikeIcons };
 const profileSchema = {
   $id: 'SessionProfile',
@@ -26,6 +27,7 @@ const profileSchema = {
       required: [
         'id',
         'nickname',
+        'contactName',
         'phone',
         'email',
         'city',
@@ -46,6 +48,7 @@ const profileSchema = {
         loginEmail: { type: 'string', nullable: true },
         id: text,
         nickname: text,
+        contactName: contactNameSchema,
         phone: phoneSchema,
         email: { type: 'string', nullable: true },
         city: text,
@@ -98,6 +101,7 @@ export function registerSessionRoutes(
   );
   app.patch<{
     Body: {
+      contactName?: string | null;
       phone?: string | null;
       city?: string;
       bikeIcon?: string;
@@ -119,6 +123,7 @@ export function registerSessionRoutes(
             enum: [
               'city',
               'phone',
+              'contactName',
               'bikeIcon',
               'mapRegion',
               'bikeType',
@@ -130,6 +135,7 @@ export function registerSessionRoutes(
             allowMapMessages: { type: 'boolean' },
             useAvatarOnMap: { type: 'boolean' },
             phone: phoneSchema,
+            contactName: contactNameSchema,
             city: { type: 'string', maxLength: 120 },
             bikeIcon: icon,
             mapRegion: { type: 'string', enum: ['', ...mapRegions] },

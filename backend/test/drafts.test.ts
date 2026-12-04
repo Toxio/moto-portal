@@ -140,17 +140,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     });
   }
 
-  it('copies the profile phone once and lets the owner change or remove the listing contact', async () => {
+  it('copies profile contact defaults once and lets the owner change or remove them per listing', async () => {
     const me = '/api/v1/me';
-    const original = (await seller.inject(me)).json().user.phone;
+    const original = (await seller.inject(me)).json().user;
+    const setName = (contactName: string | null) =>
+      seller.inject({ method: 'PATCH', url: me, payload: { contactName } });
     const profilePhone = (phone: string | null) =>
       seller.inject({ method: 'PATCH', url: me, payload: { phone } });
     try {
+      expect((await setName('x'.repeat(101))).statusCode).toBe(400);
+      expect((await setName('  Олена  ')).json().user.contactName).toBe('Олена');
+      expect((await seller.inject(me)).json().user.contactName).toBe('Олена');
       expect((await profilePhone('invalid')).statusCode).toBe(400);
       expect((await profilePhone('+380 (67) 000-00-01')).json().user.phone).toBe('+380670000001');
       const { draft, url } = await start();
       expect(draft.fields.phone).toBe('+380670000001');
+      expect(draft.fields.contactName).toBe('Олена');
       expect(draft.fields).not.toHaveProperty('publicEmail');
+      expect((await setName(null)).json().user.contactName).toBeNull();
+      expect((await start()).draft.fields.contactName).toBe('Олена');
       expect((await profilePhone(null)).json().user.phone).toBeNull();
       expect((await start()).draft.fields.phone).toBe('+380670000001');
 
@@ -201,7 +209,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       for (const key of ['phone', 'contactName', 'publicEmail'])
         expect(updated).not.toHaveProperty(key);
     } finally {
-      await profilePhone(original);
+      await profilePhone(original.phone);
+      await setName(original.contactName);
     }
   });
 
