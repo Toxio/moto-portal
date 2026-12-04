@@ -141,12 +141,41 @@ export function ListingDetailPage() {
             )}
             <div className="flex flex-wrap items-center gap-3">
               {listing.phone && (
-                <a
-                  href={'tel:' + listing.phone}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-4 py-2 font-medium hover:bg-white/10"
-                >
-                  {t('Позвонить')} <span dir="ltr">{listing.phone}</span>
-                </a>
+                <div className="flex max-w-full items-center gap-2">
+                  <a
+                    href={'tel:' + listing.phone}
+                    className="inline-flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0 rounded-lg border border-white/20 px-4 py-2 font-medium hover:bg-white/10"
+                  >
+                    {t('Позвонить')} <span dir="ltr">{listing.phone}</span>
+                  </a>
+                  {listing.viberChatUrl && (
+                    <a
+                      href={listing.viberChatUrl}
+                      aria-label={t('Написать продавцу в Viber')}
+                      title={t('Написать продавцу в Viber')}
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#6651ad] text-white hover:bg-[#7963bf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="size-6"
+                      >
+                        <path d="M7.1 19.8 6.8 23l4-3c3.4.3 6.4 0 8.3-1.6 2.8-2.2 2.9-10.9.4-13.6C17.3 2.4 7.6 2 4.7 4.7 2 7.2 2 15.8 4.2 18c.8.8 1.8 1.4 2.9 1.8Z" />
+                        <path
+                          fill="currentColor"
+                          stroke="none"
+                          d="M7 6.9c-.9.4-1.1 1.1-.9 2.2.7 3.8 5.1 8 8.8 8.3 1 .1 2.1-.8 2.2-1.8.1-.5-.4-.8-1-1.2l-1.6-1c-.4-.2-.8-.1-1.1.3l-.5.6c-.2.2-.5.2-.8.1-1.7-.7-3-2-3.7-3.5-.1-.4-.1-.6.2-.8l.6-.6c.4-.3.4-.8.1-1.2l-1.1-1.7c-.4-.5-.8-.3-1.2-.1Z"
+                        />
+                        <path d="M12.4 6.2a5.6 5.6 0 0 1 5.5 5.5m-5.3-3.1a3 3 0 0 1 2.9 2.9" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
               )}
               {listing.sellerId &&
                 !listing.sourceLabel &&

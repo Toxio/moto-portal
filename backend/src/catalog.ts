@@ -1,3 +1,4 @@
+import { viberChatUrl } from './phone.js';
 import { contentLanguage, translated } from './language.js';
 import { gearProperties, type GearFields } from './gear.js';
 import type { FastifyInstance } from 'fastify';
@@ -430,6 +431,7 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
             properties: {
               ...listingSchema.properties,
               sellerId: text,
+              viberChatUrl: text,
               phone: text,
               contactName: text,
               publicEmail: text,
@@ -446,6 +448,7 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         select: {
           ...publicFields,
           ownerId: true,
+          externalId: true,
           phone: true,
           contactName: true,
           publicEmail: true,
@@ -455,10 +458,11 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         return reply
           .code(404)
           .send({ code: 'NOT_FOUND', message: 'Listing not found', requestId: request.id });
-      const { ownerId, contactName, publicEmail, phone, ...publicRow } = row;
+      const { ownerId, externalId, contactName, publicEmail, phone, ...publicRow } = row;
       return {
         ...listingDto(publicRow),
         ...(phone && { phone }),
+        viberChatUrl: publicRow.source === 'viber' && externalId ? viberChatUrl(phone) : undefined,
         ...(contactName && { contactName }),
         ...(publicEmail && { publicEmail }),
         ...(!publicRow.source && ownerId && { sellerId: ownerId }),

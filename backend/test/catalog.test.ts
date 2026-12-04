@@ -33,6 +33,39 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
   });
 
+  it('offers Viber chat only for a Viber import with a usable seller phone', async () => {
+    const listing = await database.prisma.listing.create({
+      data: {
+        type: 'motorcycle',
+        title: 'Test import',
+        description: 'Test contact',
+        price: 100,
+        currency: 'USD',
+        city: 'Київ',
+        condition: 'used',
+        imageUrl: '/bike.jpg',
+        source: 'viber',
+        phone: '0670000001',
+      },
+    });
+    const detail = async () => (await app.inject('/api/v1/listings/' + listing.id)).json();
+    const update = (fields: { externalId?: string; phone?: string | null; source?: string }) =>
+      database.prisma.listing.update({ where: { id: listing.id }, data: fields });
+    try {
+      expect(await detail()).not.toHaveProperty('viberChatUrl');
+      await update({ externalId: listing.id });
+      expect((await detail()).viberChatUrl).toBe('viber://chat?number=%2B380670000001');
+      await update({ phone: '+48 500-000-001' });
+      expect((await detail()).viberChatUrl).toBe('viber://chat?number=%2B48500000001');
+      await update({ phone: null });
+      expect(await detail()).not.toHaveProperty('viberChatUrl');
+      await update({ source: 'olx', phone: '+380670000001' });
+      expect(await detail()).not.toHaveProperty('viberChatUrl');
+    } finally {
+      await database.prisma.listing.delete({ where: { id: listing.id } });
+    }
+  });
+
   it('filters parts by deal, origin and negotiability with the matching total', async () => {
     const part = await database.prisma.listing.create({
       data: {

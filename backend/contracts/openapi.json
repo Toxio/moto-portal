@@ -1987,6 +1987,7 @@
                     },
                     "createdAt": { "type": "string", "format": "date-time" },
                     "sellerId": { "type": "string" },
+                    "viberChatUrl": { "type": "string" },
                     "phone": { "type": "string" },
                     "contactName": { "type": "string" },
                     "publicEmail": { "type": "string" }

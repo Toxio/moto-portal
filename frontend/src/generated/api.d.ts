@@ -2734,6 +2734,7 @@ export interface operations {
             /** Format: date-time */
             createdAt: string;
             sellerId?: string;
+            viberChatUrl?: string;
             phone?: string;
             contactName?: string;
             publicEmail?: string;
