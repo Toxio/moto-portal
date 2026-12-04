@@ -71,6 +71,11 @@ export function useListingPages<Path extends PagePath>(path: Path, query = '') {
     error,
     more,
     retry: () => void load(data?.nextCursor ?? undefined),
-    reload: () => void load(),
+    reload: () => {
+      active.current?.abort();
+      active.current = null;
+      setData(undefined);
+      void load();
+    },
   };
 }

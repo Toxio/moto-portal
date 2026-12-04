@@ -16,6 +16,7 @@ import { cleanAnswer } from './drafts/data.js';
 import {
   draftFieldsSchema,
   draftParams,
+  versionBody,
   versionProperty,
   type DraftFields,
 } from './drafts/schema.js';
@@ -55,7 +56,7 @@ const patchSchema = {
   required: ['version'],
   properties: {
     version: versionProperty,
-    status: { type: 'string', enum: ['sold', 'archived'] },
+    status: { type: 'string', enum: ['published', 'sold', 'archived'] },
     fields: {
       type: 'object',
       minProperties: 1,
@@ -66,7 +67,7 @@ const patchSchema = {
 };
 type ListingPatch = {
   version: number;
-  status?: Exclude<ListingStatus, 'published'>;
+  status?: ListingStatus;
   fields?: Omit<DraftFields, 'type' | 'mileageKm'> & { mileageKm?: number };
 };
 
@@ -223,7 +224,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         }
         const { condition, ...values } = changes;
         const [updated] = await tx.listing.updateManyAndReturn({
-          where: { id, ownerId, revision: version },
+          where: { id, ownerId, revision: version, deletedAt: null },
           data: {
             ...values,
             condition: condition === 'for-parts' ? 'for_parts' : condition,
@@ -235,6 +236,43 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         if (!updated) throw stale();
         return ownedDto(updated);
       });
+    },
+  );
+
+  app.delete<{ Params: { id: string }; Body: { version: number } }>(
+    prefix + '/:id',
+    {
+      schema: {
+        operationId: 'removeMyListing',
+        params: draftParams,
+        body: versionBody,
+        response: {
+          204: { type: 'null' },
+          400: error,
+          401: error,
+          403: error,
+          404: error,
+          409: error,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ownerId = (await requireSession(db, request)).user.id;
+      const { id } = request.params;
+      const result = await db.listing.updateMany({
+        where: { id, ownerId, deletedAt: null, revision: request.body.version },
+        data: { status: 'archived', deletedAt: new Date(), revision: { increment: 1 } },
+      });
+      if (!result.count) {
+        const row = await db.listing.findFirst({
+          where: { id, ownerId },
+          select: { deletedAt: true },
+        });
+        if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
+        if (!row.deletedAt)
+          throw new DraftError(409, 'STALE_LISTING', 'Объявление изменилось. Обновите список.');
+      }
+      return reply.code(204).send();
     },
   );
 }

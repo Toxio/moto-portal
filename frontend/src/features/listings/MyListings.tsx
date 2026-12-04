@@ -3,7 +3,7 @@ import { t } from '@/lib/language';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { paths } from '@/generated/api';
-import { ApiError, requestJson, type ResponseBody } from '@/lib/api';
+import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api';
 import { listingPrice } from '@/lib/utils';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages } from '@/hooks/useListingPages';
@@ -22,20 +22,37 @@ const statuses = {
   archived: 'Снято с публикации',
 };
 
-function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () => void }) {
+function OwnerListing({
+  initial,
+  reload,
+  onRemoved,
+}: {
+  initial: OwnedListing;
+  reload: () => void;
+  onRemoved: () => void;
+}) {
   const [listing, setListing] = useState(initial);
   const [editing, setEditing] = useState(false);
-  const [confirmation, setConfirmation] = useState<'sold' | 'archived' | null>(null);
+  const [confirmation, setConfirmation] = useState<'sold' | 'archived' | 'remove' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState('');
   const stale = error instanceof ApiError && (error.status === 409 || error.status === 404);
 
-  async function save(update: Omit<Update, 'version'>) {
+  async function save(update: Omit<Update, 'version'> | 'remove') {
     setBusy(true);
     setError(null);
     setNotice('');
     try {
+      if (update === 'remove') {
+        await requestApi('/api/v1/me/listings/' + encodeURIComponent(listing.id), {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: listing.version }),
+        });
+        onRemoved();
+        return;
+      }
       const saved = await requestJson<OwnedListing>(
         '/api/v1/me/listings/' + encodeURIComponent(listing.id),
         {
@@ -99,6 +116,11 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
       <fieldset disabled={busy || stale} className="space-y-3">
         {!editing && !confirmation && (
           <div className="flex flex-wrap gap-2">
+            {listing.status !== 'published' && (
+              <Button size="sm" onClick={() => void save({ status: 'published' })}>
+                {t('Опубликовать снова')}
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="sm"
@@ -119,6 +141,9 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
                 {t('Снять с публикации')}
               </Button>
             )}
+            <Button variant="ghost" size="sm" onClick={() => setConfirmation('remove')}>
+              {t('Убрать из списка')}
+            </Button>
           </div>
         )}
         {editing && (
@@ -137,12 +162,22 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
         {confirmation && (
           <div className="space-y-2">
             <p className="text-sm">
-              {confirmation === 'sold'
-                ? t('Отметить объявление проданным?')
-                : t('Снять объявление с публикации?')}{' '}
-              {t('Оно исчезнет из каталога.')}
+              {confirmation === 'remove'
+                ? t(
+                    'Объявление исчезнет из каталога и ваших объявлений. Переписка сохранится. Убрать объявление?',
+                  )
+                : (confirmation === 'sold'
+                    ? t('Отметить объявление проданным?')
+                    : t('Снять объявление с публикации?')) +
+                  ' ' +
+                  t('Оно исчезнет из каталога.')}
             </p>
-            <Button size="sm" onClick={() => void save({ status: confirmation })}>
+            <Button
+              size="sm"
+              onClick={() =>
+                void save(confirmation === 'remove' ? 'remove' : { status: confirmation })
+              }
+            >
               {t('Подтвердить')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmation(null)}>
@@ -176,6 +211,7 @@ function OwnerListing({ initial, reload }: { initial: OwnedListing; reload: () =
 
 export function MyListings() {
   useLanguage();
+  const [removedNotice, setRemovedNotice] = useState(false);
   const { data, loading, error, retry, reload, more } = useListingPages('/api/v1/me/listings');
   return (
     <section
@@ -193,6 +229,11 @@ export function MyListings() {
           {t('Добавить объявление')}
         </Link>
       </div>
+      {removedNotice && (
+        <p role="status" className="text-sm">
+          {t('Объявление убрано. Переписка сохранена.')}
+        </p>
+      )}
       {loading && !data && (
         <p role="status" className="text-muted">
           {t('Загружаем объявления…')}
@@ -203,7 +244,15 @@ export function MyListings() {
         <p className="text-muted">{t('У вас пока нет объявлений.')}</p>
       )}
       {data?.items.map((item) => (
-        <OwnerListing key={item.id + ':' + item.version} initial={item} reload={reload} />
+        <OwnerListing
+          key={item.id + ':' + item.version}
+          initial={item}
+          reload={reload}
+          onRemoved={() => {
+            setRemovedNotice(true);
+            reload();
+          }}
+        />
       ))}
       {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
     </section>

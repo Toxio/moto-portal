@@ -333,6 +333,51 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await open(buyer, listingId)).json().id).toBe(chat.id);
       expect((await open(await actor('Новый покупатель'), listingId)).statusCode).toBe(404);
     });
+    it('republishes the same listing and preserves a working chat after owner removal', async () => {
+      const { buyer, seller, listingId, chat } = await setup();
+      const url = '/api/v1/me/listings/' + listingId;
+      const change = (version: number, status: string) =>
+        app.inject({
+          method: 'PATCH',
+          url,
+          headers: seller.headers,
+          payload: { version, status },
+        });
+      const remove = (who: Actor, version: number) =>
+        app.inject({
+          method: 'DELETE',
+          url,
+          headers: who.headers,
+          payload: { version },
+        });
+      await send(buyer, chat.id, 'В продаже?');
+      expect((await change(0, 'archived')).statusCode).toBe(200);
+      expect((await change(1, 'published')).json()).toMatchObject({
+        id: listingId,
+        status: 'published',
+        version: 2,
+      });
+      expect((await app.inject('/api/v1/listings/' + listingId)).statusCode).toBe(200);
+      expect((await open(buyer, listingId)).json().id).toBe(chat.id);
+      expect((await change(2, 'sold')).statusCode).toBe(200);
+      expect((await change(3, 'published')).statusCode).toBe(200);
+      expect((await remove(buyer, 4)).statusCode).toBe(404);
+      expect((await remove(seller, 2)).statusCode).toBe(409);
+      expect((await remove(seller, 4)).statusCode).toBe(204);
+      expect((await remove(seller, 4)).statusCode).toBe(204);
+      expect((await change(5, 'published')).statusCode).toBe(404);
+      expect(
+        (await app.inject({ url: '/api/v1/me/listings', headers: seller.headers })).json(),
+      ).toMatchObject({ items: [], total: 0 });
+      expect((await app.inject('/api/v1/listings/' + listingId)).statusCode).toBe(404);
+      expect((await open(await actor('Новый покупатель'), listingId)).statusCode).toBe(404);
+      expect((await inbox(seller)).json().items).toMatchObject([{ id: chat.id }]);
+      expect((await send(seller, chat.id, 'Уже продано')).statusCode).toBe(200);
+      expect((await history(buyer, chat.id)).json().items).toMatchObject([
+        { text: 'В продаже?' },
+        { text: 'Уже продано' },
+      ]);
+    });
     it('counts incoming messages across chats and keeps each read position monotonic and private', async () => {
       const { buyer, seller, chat } = await setup();
       const secondBuyer = await actor('Другой покупатель');
