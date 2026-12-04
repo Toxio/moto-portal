@@ -106,6 +106,44 @@ export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient
       };
     },
   );
+  app.get<{ Params: { id: string } }>(
+    '/api/v1/category-photos/:id',
+    {
+      schema: {
+        operationId: 'getCategoryPhoto',
+        params: { type: 'object', required: ['id'], properties: { id: text } },
+        response: { 404: { $ref: 'ApiError#' } },
+      },
+      config: {
+        swaggerTransform: ({ schema, url }) => ({
+          schema: {
+            ...schema,
+            response: {
+              200: { content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } } },
+              404: { $ref: 'ApiError#' },
+            },
+          },
+          url,
+        }),
+      },
+    },
+    async (request, reply) => {
+      const photo = await db.categoryPhoto.findUnique({
+        where: { id: request.params.id },
+        select: { image: true },
+      });
+      if (!photo)
+        return reply.code(404).send({
+          code: 'NOT_FOUND',
+          message: 'Category photo not found',
+          requestId: request.id,
+        });
+      return reply
+        .header('cache-control', 'public, max-age=86400')
+        .type('image/webp')
+        .send(Buffer.from(photo.image));
+    },
+  );
   for (const withImages of [false, true]) {
     const properties = withImages
       ? { id: text, label: text, imageUrl: text }

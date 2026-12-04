@@ -192,6 +192,13 @@ model MotorcycleBrand {
  name String @unique
 }
 
+model CategoryPhoto {
+  id    String @id
+  image Bytes
+
+  @@map("category_photos")
+}
+
 model MotorcycleType {
   labelUk String?
  id String @id @default(uuid())

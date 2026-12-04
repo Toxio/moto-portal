@@ -387,6 +387,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect(illustrated.every((type: { imageUrl: string }) => Boolean(type.imageUrl))).toBe(true);
   });
 
+  it('serves the eight home category images from the database', async () => {
+    const types = (await reader.inject('/api/v1/motorcycle-types/with-images')).json().items;
+    const bikes = ['sport', 'cruiser', 'chopper', 'enduro', 'touring', 'retro'];
+    for (const id of [...bikes, 'gear', 'parts']) {
+      const url = '/api/v1/category-photos/' + id;
+      if (bikes.includes(id)) {
+        expect(types).toContainEqual(expect.objectContaining({ id, imageUrl: url }));
+      }
+      const photo = await reader.inject(url);
+      expect(photo.statusCode).toBe(200);
+      expect(photo.headers['content-type']).toBe('image/webp');
+      expect(photo.rawPayload.toString('ascii', 0, 4)).toBe('RIFF');
+      expect(photo.rawPayload.toString('ascii', 8, 12)).toBe('WEBP');
+    }
+    expect((await reader.inject('/api/v1/category-photos/missing')).statusCode).toBe(404);
+  });
+
   it('publishes gear details, matches any selected size and clears optional fields on edit', async () => {
     const { url, draft } = await start();
     const details = {

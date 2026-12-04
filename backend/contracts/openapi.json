@@ -1370,6 +1370,26 @@
         }
       }
     },
+    "/api/v1/category-photos/{id}": {
+      "get": {
+        "operationId": "getCategoryPhoto",
+        "parameters": [
+          { "schema": { "type": "string" }, "in": "path", "name": "id", "required": true }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/motorcycle-types": {
       "get": {
         "responses": {

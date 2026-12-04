@@ -12,7 +12,7 @@ export async function storedMediaBytes(db: Prisma.TransactionClient) {
   // Older releases tracked only the main image. Reserve 512 KiB for its 360px thumbnail.
   const [usage] = await db.$queryRaw<{ used: bigint }[]>`
     SELECT (SELECT COALESCE(SUM(COALESCE("storageBytes", "byteSize" + 524288,
-      CASE WHEN status = 'ready' THEN 12582912 ELSE 0 END)), 0)::bigint FROM media) + (SELECT COALESCE(SUM("storageBytes"),0)::bigint FROM "EventPhoto") + (SELECT COALESCE(SUM(octet_length(image)),0)::bigint FROM profile_avatars) + (SELECT COALESCE(SUM(octet_length(image) + octet_length(thumbnail)),0)::bigint FROM imported_listing_photos) AS used`;
+      CASE WHEN status = 'ready' THEN 12582912 ELSE 0 END)), 0)::bigint FROM media) + (SELECT COALESCE(SUM("storageBytes"),0)::bigint FROM "EventPhoto") + (SELECT COALESCE(SUM(octet_length(image)),0)::bigint FROM profile_avatars) + (SELECT COALESCE(SUM(octet_length(image) + octet_length(thumbnail)),0)::bigint FROM imported_listing_photos) + (SELECT COALESCE(SUM(octet_length(image)),0)::bigint FROM category_photos) AS used`;
   return usage.used;
 }
 

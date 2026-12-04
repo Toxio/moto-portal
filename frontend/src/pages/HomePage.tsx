@@ -14,7 +14,7 @@ import { RequestError } from '@/components/ui/RequestError';
 import { useListingPages } from '@/hooks/useListingPages';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useApiGet } from '@/hooks/useApiGet';
-import { mockCategoryImage, mockImage } from '@/mocks/images';
+import { mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function HomePage() {
@@ -25,7 +25,7 @@ export function HomePage() {
     ...BIKE_CATEGORIES.filter((c) => c.id === 'gear' || c.id === 'parts').map((c) => ({
       ...c,
       label: t(c.label),
-      imageUrl: mockCategoryImage(c.id),
+      imageUrl: `/api/v1/category-photos/${c.id}`,
     })),
   ];
   const { data, loading, error, retry, more } = useListingPages(
