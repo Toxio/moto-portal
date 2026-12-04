@@ -11,7 +11,7 @@ import { ListingCard } from './ListingCard';
 
 export type CatalogItem = ResponseBody<'/api/v1/listings'>['items'][number];
 export type CatalogAnchor = {
-  index: number;
+  id: string;
   top: number;
   width: number;
   measurements: VirtualItem[];
@@ -27,10 +27,11 @@ type Props = {
 export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
   const { search } = useLocation();
   const grid = useRef<HTMLDivElement>(null);
-  const pendingAnchor = useRef(anchor);
-  const restoreFrame = useRef<() => void>();
-  useLayoutEffect(() => () => restoreFrame.current?.(), []);
-  const [focused, setFocused] = useState<number | undefined>(anchor?.index);
+  const [anchorCard, setAnchorCard] = useState<HTMLDivElement | null>(null);
+  const restoreCancelled = useRef(false);
+  const [focused, setFocused] = useState<number | undefined>(() =>
+    anchor ? items.findIndex((item) => item.id === anchor.id) : undefined,
+  );
   const [layout, setLayout] = useState({ width: 0, top: 0, columns: 1, gap: 24 });
 
   useLayoutEffect(() => {
@@ -88,24 +89,58 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     previousWidth.current = width;
   }, [rows, width]);
   useLayoutEffect(() => {
-    const target = pendingAnchor.current;
-    if (!width || !target) return;
-    const link = grid.current?.querySelector<HTMLAnchorElement>(`[data-card="${target.index}"] a`);
+    if (!anchorCard || !anchor || restoreCancelled.current) return;
+    const link = anchorCard.querySelector('a');
     if (!link) return;
-    pendingAnchor.current = undefined;
+
+    const events = new AbortController();
+    let frame = 0;
     const align = () => {
-      const delta = link.getBoundingClientRect().top - target.top;
+      const delta = anchorCard.getBoundingClientRect().top - anchor.top;
       if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
     };
-    align();
-    // Row measurements and native history restoration settle after the initial layout.
-    let frame = requestAnimationFrame(() => {
-      align();
+    function schedule() {
+      cancelAnimationFrame(frame);
       frame = requestAnimationFrame(align);
+    }
+    // Filters, fonts and measured rows can move this card well after the first paint.
+    const sizes = new ResizeObserver(schedule);
+    sizes.observe(document.body);
+    sizes.observe(grid.current!);
+    sizes.observe(anchorCard);
+    const rowPosition = new MutationObserver(schedule);
+    rowPosition.observe(anchorCard.parentElement!, {
+      attributes: true,
+      attributeFilter: ['style'],
     });
-    restoreFrame.current = () => cancelAnimationFrame(frame);
+    function disconnect() {
+      sizes.disconnect();
+      rowPosition.disconnect();
+      cancelAnimationFrame(frame);
+      events.abort();
+    }
+    function release() {
+      restoreCancelled.current = true;
+      disconnect();
+    }
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown'])
+      window.addEventListener(type, release, {
+        capture: true,
+        passive: true,
+        signal: events.signal,
+      });
+    window.addEventListener(
+      'focusin',
+      (event) => {
+        if (event.target !== link) release();
+      },
+      { signal: events.signal },
+    );
+    align();
     link.focus({ preventScroll: true });
-  });
+    schedule();
+    return disconnect;
+  }, [anchorCard, anchor]);
 
   return (
     <div
@@ -135,12 +170,14 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
                 aria-posinset={index + 1}
                 aria-setsize={total}
                 data-card={index}
+                data-listing-id={listing.id}
+                ref={listing.id === anchor?.id ? setAnchorCard : undefined}
                 onFocus={() => setFocused(index)}
                 onClickCapture={(event) => {
                   const link = (event.target as Element).closest('a');
                   if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
                     onOpen({
-                      index,
+                      id: listing.id,
                       top: link.getBoundingClientRect().top,
                       width,
                       measurements: rows.takeSnapshot(),

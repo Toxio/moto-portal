@@ -12,8 +12,14 @@ import {
 } from '@/features/listings/gearOptions';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages, type ListingPage } from '@/hooks/useListingPages';
-import { lazy, Suspense, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect, useState, type FormEvent } from 'react';
+import {
+  Link,
+  useLocation,
+  useNavigationType,
+  useOutletContext,
+  useSearchParams,
+} from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
@@ -325,7 +331,16 @@ function ListingResults({ query }: { query: string }) {
   const language = useLanguage();
   const key = useLocation().key + ':' + language + ':' + query;
   const navigation = useNavigationType();
-  const [saved] = useState(() => (navigation === 'POP' ? recentCatalogs.get(key) : undefined));
+  const previousPath = useOutletContext<string>();
+  const [arrival] = useState(() => previousPath);
+  const [saved] = useState(() => {
+    const snapshot = recentCatalogs.get(key);
+    if (navigation === 'POP' && snapshot && arrival === '/listings/' + snapshot.anchor.id)
+      return snapshot;
+  });
+  useLayoutEffect(() => {
+    if (!saved && arrival !== '/listings') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [saved, arrival]);
   const { data, loading, error, retry, more } = useListingPages(
     '/api/v1/listings',
     query,

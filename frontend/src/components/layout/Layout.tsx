@@ -1,5 +1,6 @@
 import { useLanguage } from '@/hooks/useLanguage';
-import { Outlet } from 'react-router-dom';
+import { useLayoutEffect, useRef } from 'react';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { AuthModal } from '@/features/auth/AuthModal';
@@ -7,11 +8,22 @@ import { InstallPwaPrompt } from '@/features/pwa/InstallPwaPrompt';
 
 export function Layout() {
   useLanguage();
+  const location = useLocation();
+  const navigation = useNavigationType();
+  const previous = useRef(location);
+  const previousPath = previous.current.pathname;
+  useLayoutEffect(() => {
+    previous.current = location;
+    // The catalog restores a measured card. Let the browser handle other history entries.
+    history.scrollRestoration = location.pathname === '/listings' ? 'manual' : 'auto';
+    if (location.pathname === '/' && navigation !== 'POP')
+      window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location, navigation]);
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1">
-        <Outlet />
+        <Outlet context={previousPath} />
       </main>
       <Footer />
       <AuthModal />
