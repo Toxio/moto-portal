@@ -105,6 +105,9 @@ model Session {
   provider  String
   expiresAt DateTime @db.Timestamptz(3)
 
+  onlineUntil DateTime? @db.Timestamptz(3)
+
+  @@index([userId, onlineUntil(sort: Desc)])
   @@index([expiresAt])
   @@index([userId])
   @@map("sessions")

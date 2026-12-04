@@ -1,5 +1,10 @@
-export function RiderAvatar({ name }: { name: string }) {
-  const initials = name
+import { t } from '@/lib/language';
+import type { Conversation } from './api';
+
+type Rider = Conversation['otherUser'];
+
+export function RiderAvatar({ user }: { user: Rider }) {
+  const initials = user.nickname
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -8,19 +13,26 @@ export function RiderAvatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="relative grid size-12 shrink-0 place-items-center rounded-full border border-sky-300/25 bg-slate-800 font-semibold text-sky-100 sm:size-14"
+      className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-sky-300/25 bg-slate-800 font-semibold text-sky-100 sm:size-12"
     >
-      {initials}
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        className="absolute -right-1 -bottom-1 size-5 rounded-full bg-sky-200 p-0.5 text-slate-900"
-      >
-        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
-        <circle cx="12" cy="10" r="2" />
-      </svg>
+      {user.avatarUrl ? (
+        <img src={user.avatarUrl} alt="" className="size-full object-cover" />
+      ) : (
+        initials
+      )}
+    </span>
+  );
+}
+
+export function RiderStatus({ online }: { online: boolean }) {
+  if (typeof online !== 'boolean') return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-zinc-300">
+      <span
+        aria-hidden="true"
+        className={'size-2 rounded-full ' + (online ? 'bg-emerald-400' : 'bg-zinc-500')}
+      />
+      {online ? t('В сети') : t('Не в сети')}
     </span>
   );
 }

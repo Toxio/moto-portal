@@ -1,10 +1,12 @@
 import { Prisma, type ListingStatus, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import { avatarUrl } from './auth/profile.js';
 import { visibleSince } from './map.js';
 import { requireSession } from './auth/session.js';
 import { cursorFor, readCursor } from './catalog.js';
 import { DraftError } from './drafts/access.js';
 import {
+  riderSchema,
   chatListSchema,
   chatParams,
   chatRef,
@@ -21,7 +23,37 @@ import {
 const prefix = '/api/v1/me/conversations';
 const error = { $ref: 'ApiError#' };
 const errors = { 400: error, 401: error, 403: error, 404: error };
-const peer = { id: true, nickname: true, allowMapMessages: true } as const;
+const publicRider = {
+  id: true,
+  nickname: true,
+  avatar: { select: { revision: true } },
+  sessions: {
+    where: { onlineUntil: { not: null } },
+    orderBy: { onlineUntil: 'desc' },
+    take: 1,
+    select: { onlineUntil: true },
+  },
+} satisfies Prisma.UserSelect;
+const peer = {
+  ...publicRider,
+  allowMapMessages: true,
+  mapPresence: { select: { seenAt: true } },
+} as const;
+const reachable: Prisma.UserWhereInput = {
+  OR: [
+    { passwordCredential: { isNot: null } },
+    { identities: { some: {} } },
+    { sessions: { some: {} } },
+  ],
+};
+function rider(user: Prisma.UserGetPayload<{ select: typeof publicRider }>) {
+  return {
+    id: user.id,
+    nickname: user.nickname,
+    avatarUrl: user.avatar ? avatarUrl(user.avatar.revision) : null,
+    online: (user.sessions[0]?.onlineUntil?.getTime() ?? 0) > Date.now(),
+  };
+}
 const messageFields = {
   id: true,
   clientMessageId: true,
@@ -47,7 +79,8 @@ function summary(chat: Chat, userId: string) {
   return {
     id: chat.id,
     listing: chat.listing,
-    otherUser: { id: other.id, nickname: other.nickname },
+    otherUser: rider(other),
+    onMap: !!other.mapPresence && other.mapPresence.seenAt > visibleSince(false),
     canSendMessages: !!chat.listing || chat.messages.length > 0 || other.allowMapMessages,
     updatedAt: chat.updatedAt,
     lastMessage: chat.messages[0] ?? null,
@@ -58,7 +91,7 @@ function membership(userId: string): Prisma.ListingChatWhereInput {
   return { OR: [{ buyerId: userId }, { sellerId: userId, messageCount: { gt: 0 } }] };
 }
 function messagesDisabled() {
-  return new DraftError(403, 'MAP_MESSAGES_DISABLED', 'Байкер отключил новые чаты с карты.');
+  return new DraftError(403, 'MAP_MESSAGES_DISABLED', 'Байкер отключил новые личные чаты.');
 }
 function missingChat() {
   return new DraftError(404, 'NOT_FOUND', 'Переписка не найдена.');
@@ -168,6 +201,88 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
   app.addSchema(messageSchema);
   app.addSchema(chatSchema);
 
+  app.post(
+    prefix + '/presence',
+    {
+      schema: {
+        operationId: 'updateChatPresence',
+        response: {
+          200: { type: 'object', additionalProperties: false },
+          ...errors,
+        },
+      },
+    },
+    async (request) => {
+      const session = await requireSession(db, request);
+      const now = Date.now();
+      // Multiple visible tabs share a lease. Signing out deletes it with the session.
+      if ((session.onlineUntil?.getTime() ?? 0) < now + 90_000) {
+        await db.session.updateMany({
+          where: {
+            id: session.id,
+            OR: [{ onlineUntil: null }, { onlineUntil: { lt: new Date(now + 90_000) } }],
+          },
+          data: { onlineUntil: new Date(Math.min(session.expiresAt.getTime(), now + 120_000)) },
+        });
+      }
+      return {};
+    },
+  );
+
+  app.get<{ Querystring: { q?: string } }>(
+    prefix + '/riders',
+    {
+      schema: {
+        operationId: 'findMessageRecipients',
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            q: { type: 'string', minLength: 2, maxLength: 80 },
+          },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['items'],
+            properties: {
+              items: { type: 'array', items: riderSchema },
+            },
+          },
+          ...errors,
+        },
+      },
+    },
+    async (request) => {
+      const { userId } = await requireSession(db, request);
+      const q = request.query.q?.trim();
+      if (q !== undefined && q.length < 2)
+        throw new DraftError(400, 'SHORT_QUERY', 'Введите минимум два символа.');
+      const users = await db.user.findMany({
+        where: {
+          id: { not: userId },
+          AND: [reachable],
+          OR: [
+            { allowMapMessages: true },
+            {
+              buyingChats: { some: { sellerId: userId, listingId: null, messageCount: { gt: 0 } } },
+            },
+            {
+              sellingChats: { some: { buyerId: userId, listingId: null, messageCount: { gt: 0 } } },
+            },
+          ],
+          ...(q
+            ? { nickname: { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const } }
+            : { sessions: { some: { onlineUntil: { gt: new Date() } } } }),
+        },
+        orderBy: [{ nickname: 'asc' }, { id: 'asc' }],
+        take: 20,
+        select: publicRider,
+      });
+      return { items: users.map(rider) };
+    },
+  );
+
   app.get(
     prefix + '/unread',
     {
@@ -220,7 +335,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     },
   );
 
-  app.post<{ Body: { bikerId: string } }>(
+  app.post<{ Body: { bikerId: string; source?: 'directory' } }>(
     prefix + '/biker',
     {
       schema: {
@@ -229,7 +344,10 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
           type: 'object',
           required: ['bikerId'],
           additionalProperties: false,
-          properties: { bikerId: { type: 'string', minLength: 1, maxLength: 200 } },
+          properties: {
+            bikerId: { type: 'string', minLength: 1, maxLength: 200 },
+            source: { type: 'string', enum: ['directory'] },
+          },
         },
         response: { 200: chatRef, ...errors, 409: error },
       },
@@ -239,10 +357,23 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       const { bikerId } = request.body;
       if (userId === bikerId) throw new DraftError(409, 'OWN_PROFILE', 'Это ваш профиль.');
       return db.$transaction(async (tx) => {
-        const [visible] = await tx.$queryRaw<{ allowMapMessages: boolean }[]>`
+        const visible =
+          request.body.source === 'directory'
+            ? await tx.user.findFirst({
+                where: { id: bikerId, ...reachable },
+                select: { allowMapMessages: true },
+              })
+            : (
+                await tx.$queryRaw<{ allowMapMessages: boolean }[]>`
           SELECT u."allowMapMessages" FROM map_presence p JOIN users u ON u.id = p."userId"
-          WHERE p."userId" = ${bikerId} AND p."seenAt" > ${visibleSince(false)} FOR SHARE OF p`;
-        if (!visible) throw new DraftError(404, 'NOT_FOUND', 'Байкер уже скрыл отметку.');
+          WHERE p."userId" = ${bikerId} AND p."seenAt" > ${visibleSince(false)} FOR SHARE OF p`
+              )[0];
+        if (!visible)
+          throw new DraftError(
+            404,
+            'NOT_FOUND',
+            request.body.source ? 'Пользователь недоступен.' : 'Байкер уже скрыл отметку.',
+          );
         if (visible.allowMapMessages)
           await tx.listingChat.createMany({
             data: [{ buyerId: userId, sellerId: bikerId }],

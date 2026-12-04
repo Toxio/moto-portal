@@ -73,7 +73,7 @@ function MapMessagePermission() {
   return (
     <div>
       <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-3 sm:w-fit">
-        <span className="text-sm font-medium">{t('Разрешить сообщения с карты')}</span>
+        <span className="text-sm font-medium">{t('Разрешить новые личные чаты')}</span>
         <input
           type="checkbox"
           role="switch"
@@ -90,7 +90,7 @@ function MapMessagePermission() {
       </label>
       <p id="map-message-hint" className="mt-1 text-sm text-zinc-400">
         {t(
-          'Если выключить, только байкеры, с которыми вы уже переписывались, смогут написать вам с карты.',
+          'Настройка действует для поиска по нику и карты. В существующих диалогах можно продолжать общение.',
         )}
       </p>
       {error && (

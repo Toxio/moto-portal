@@ -1,7 +1,8 @@
 import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { RiderAvatar } from './RiderAvatar';
+import { RecipientPicker } from './RecipientPicker';
+import { RiderAvatar, RiderStatus } from './RiderAvatar';
 import { ListingThumbnail } from './ListingThumbnail';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
@@ -12,12 +13,22 @@ import { isUnavailable, usePolling } from './usePolling';
 export function Inbox({ userId }: { userId: string }) {
   const [params, setParams] = useSearchParams();
   const kind = params.get('tab') === 'map' ? 'map' : 'listing';
+  const composing = kind === 'map' && params.has('new');
   const cursor = params.get('cursor') ?? '';
   return (
     <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6" aria-labelledby="inbox-title">
-      <h2 className="text-xl font-semibold" id="inbox-title">
-        {t('Сообщения')}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold" id="inbox-title">
+          {t('Сообщения')}
+        </h2>
+        <Button
+          size="sm"
+          aria-expanded={composing}
+          onClick={() => setParams(composing ? { tab: 'map' } : { tab: 'map', new: '1' })}
+        >
+          {composing ? t('Закрыть') : t('Новый чат')}
+        </Button>
+      </div>
       <Tabs
         tabs={[
           { id: 'listing', label: t('По объявлениям') },
@@ -26,6 +37,7 @@ export function Inbox({ userId }: { userId: string }) {
         active={kind}
         onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
       />
+      {composing && <RecipientPicker />}
       <ConversationList
         key={kind + ':' + cursor}
         kind={kind}
@@ -91,7 +103,7 @@ function ConversationList({
                   {listing ? (
                     <ListingThumbnail listing={listing} />
                   ) : (
-                    <RiderAvatar name={otherUser.nickname} />
+                    <RiderAvatar user={otherUser} />
                   )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-baseline justify-between gap-4">
@@ -107,7 +119,8 @@ function ConversationList({
                         listing ? 'truncate text-sm text-zinc-300' : 'truncate text-sm text-sky-200'
                       }
                     >
-                      {listing ? otherUser.nickname : t('Личный чат')}
+                      {listing && <span className="mr-2">{otherUser.nickname}</span>}
+                      <RiderStatus online={otherUser.online} />
                       {listing &&
                         listing.status !== 'published' &&
                         (listing.status === 'sold' ? ' · Продано' : t(' · Снято с публикации'))}

@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { type Account } from '@/features/auth/AuthContext';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { usePolling } from '@/features/messaging/usePolling';
-import { getJson } from '@/lib/api';
+import { getJson, requestJson } from '@/lib/api';
 
 import { LanguageSwitch } from './LanguageSwitch';
 
@@ -20,6 +20,11 @@ export function AccountMenu({ user }: { user: Account }) {
     if (!signal.aborted) setCount(result.count);
   }, []);
   const { refresh } = usePolling(read, 15000);
+  const heartbeat = useCallback(async (signal: AbortSignal) => {
+    if (!document.hidden)
+      await requestJson('/api/v1/me/conversations/presence', { method: 'POST', signal });
+  }, []);
+  usePolling(heartbeat, 45000);
   useEffect(() => {
     window.addEventListener('la-moto:messages-read', refresh);
     return () => window.removeEventListener('la-moto:messages-read', refresh);

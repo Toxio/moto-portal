@@ -72,7 +72,7 @@ export function MessageComposer({
   if (blocked)
     return (
       <p role="status" className="border-t border-white/10 pt-3 text-sm text-zinc-400">
-        {t('Байкер отключил новые чаты с карты.')}
+        {t('Байкер отключил новые личные чаты.')}
       </p>
     );
 

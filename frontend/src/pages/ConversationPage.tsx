@@ -8,7 +8,7 @@ import { RequestError } from '@/components/ui/RequestError';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth } from '@/features/auth/AuthContext';
 import { conversationUrl, openConversation } from '@/features/messaging/api';
-import { RiderAvatar } from '@/features/messaging/RiderAvatar';
+import { RiderAvatar, RiderStatus } from '@/features/messaging/RiderAvatar';
 import { ListingThumbnail } from '@/features/messaging/ListingThumbnail';
 import { MessageComposer } from '@/features/messaging/MessageComposer';
 import { useConversation } from '@/features/messaging/useConversation';
@@ -164,20 +164,23 @@ function Chat({ id, userId }: { id: string; userId: string }) {
             >
               {!conversation.listing ? (
                 <header className="flex flex-wrap items-center gap-3 border-b border-sky-200/15 pb-4">
-                  <RiderAvatar name={conversation.otherUser.nickname} />
+                  <RiderAvatar user={conversation.otherUser} />
                   <div className="min-w-0 flex-1">
                     <p className="mb-1 text-xs font-medium text-sky-200">{t('Личный чат')}</p>
                     <h2 className="text-xl font-semibold wrap-anywhere">
                       {conversation.otherUser.nickname}
                     </h2>
+                    <RiderStatus online={conversation.otherUser.online} />
                   </div>
-                  <Link
-                    to={'/map?' + new URLSearchParams({ rider: conversation.otherUser.id })}
-                    state={{ conversationId: conversation.id }}
-                    className="rounded-full border border-sky-200/25 px-3 py-2 text-sm text-sky-100 hover:bg-sky-200/10"
-                  >
-                    {t('Показать на карте')}
-                  </Link>
+                  {conversation.onMap && (
+                    <Link
+                      to={'/map?' + new URLSearchParams({ rider: conversation.otherUser.id })}
+                      state={{ conversationId: conversation.id }}
+                      className="rounded-full border border-sky-200/25 px-3 py-2 text-sm text-sky-100 hover:bg-sky-200/10"
+                    >
+                      {t('Показать на карте')}
+                    </Link>
+                  )}
                 </header>
               ) : (
                 <header className="flex items-center gap-3 border-b border-white/10 pb-4">
@@ -202,6 +205,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                       {t('Переписка с ')}
                       {conversation.otherUser.nickname}
                     </p>
+                    <RiderStatus online={conversation.otherUser.online} />
                     {conversation.listing.status !== 'published' && (
                       <p className="mt-1 text-xs text-zinc-400">
                         {conversation.listing.status === 'sold'

@@ -19,6 +19,17 @@ export const messageSchema = {
 } as const;
 export const messageRef = { $ref: 'ChatMessage#' } as const;
 
+export const riderSchema = {
+  type: 'object',
+  required: ['id', 'nickname', 'online', 'avatarUrl'],
+  properties: {
+    id: text,
+    nickname: text,
+    online: { type: 'boolean' },
+    avatarUrl: { type: 'string', nullable: true },
+  },
+} as const;
+
 export const chatSchema = {
   $id: 'ListingConversation',
   type: 'object',
@@ -37,11 +48,8 @@ export const chatSchema = {
       },
     },
     canSendMessages: { type: 'boolean' },
-    otherUser: {
-      type: 'object',
-      required: ['id', 'nickname'],
-      properties: { id: text, nickname: text },
-    },
+    otherUser: riderSchema,
+    onMap: { type: 'boolean' },
     updatedAt: date,
     lastMessage: { anyOf: [messageRef, { type: 'null' }] },
   },

@@ -88,6 +88,77 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(reply.statusCode, reply.body).toBe(200);
       return { buyer, seller, listingId, chat: reply.json() };
     }
+    it('finds riders by public nickname without a map pin, expires presence and reuses a private chat', async () => {
+      const sender = await actor('Каталог Первый');
+      const target = await actor('Каталог Второй');
+      const stranger = await actor('Каталог Третий');
+      const lookup = (q = '') =>
+        app.inject({
+          url: path + '/riders' + (q ? '?q=' + encodeURIComponent(q) : ''),
+          headers: sender.headers,
+        });
+      const contact = (who: Actor, id: string) =>
+        app.inject({
+          method: 'POST',
+          url: path + '/biker',
+          headers: who.headers,
+          payload: { bikerId: id, source: 'directory' },
+        });
+      await db.prisma.user.update({
+        where: { id: target.id },
+        data: { email: 'private-test@example.test' },
+      });
+      expect((await app.inject({ url: path + '/riders' })).statusCode).toBe(401);
+      expect((await lookup('private-test@')).json().items).toEqual([]);
+      expect((await lookup('первый')).json().items).toEqual([]);
+      expect((await lookup('ВТОРОЙ')).json().items).toEqual([
+        { id: target.id, nickname: 'Каталог Второй', online: false, avatarUrl: null },
+      ]);
+      const pulse = () =>
+        app.inject({ method: 'POST', url: path + '/presence', headers: target.headers });
+      expect((await pulse()).statusCode).toBe(200);
+      expect((await lookup()).json().items).toContainEqual(
+        expect.objectContaining({ id: target.id, online: true }),
+      );
+      const [a, b] = await Promise.all([contact(sender, target.id), contact(target, sender.id)]);
+      expect(a.statusCode, a.body).toBe(200);
+      expect(b.json().id).toBe(a.json().id);
+      expect(a.json()).toMatchObject({ listing: null, onMap: false, otherUser: { online: true } });
+      const id = a.json().id;
+      expect((await send(sender, id, 'Привет')).statusCode).toBe(200);
+      expect((await contact(sender, sender.id)).statusCode).toBe(409);
+      expect((await history(stranger, id)).statusCode).toBe(404);
+      await db.prisma.session.updateMany({
+        where: { userId: target.id },
+        data: { onlineUntil: new Date(Date.now() - 1000) },
+      });
+      expect((await history(sender, id)).json().conversation.otherUser.online).toBe(false);
+      expect((await lookup()).json().items).not.toContainEqual(
+        expect.objectContaining({ id: target.id }),
+      );
+      await db.prisma.user.update({ where: { id: target.id }, data: { allowMapMessages: false } });
+      expect((await lookup('второй')).json().items).toContainEqual(
+        expect.objectContaining({ id: target.id }),
+      );
+      expect(
+        (
+          await app.inject({
+            url: path + '/riders?q=' + encodeURIComponent('второй'),
+            headers: stranger.headers,
+          })
+        ).json().items,
+      ).toEqual([]);
+      expect((await contact(stranger, target.id)).statusCode).toBe(403);
+      expect((await contact(sender, target.id)).json().id).toBe(id);
+      expect((await send(sender, id, 'До встречи')).statusCode).toBe(200);
+      await pulse();
+      expect(
+        (await app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: target.headers }))
+          .statusCode,
+      ).toBeLessThan(300);
+      expect((await history(sender, id)).json().conversation.otherUser.online).toBe(false);
+    });
+
     it('publishes approximate positions, filters activity and bounds, revokes updates and keeps the direct chat private', async () => {
       const rider = await actor('Байкер'),
         other = await actor('Собеседник'),

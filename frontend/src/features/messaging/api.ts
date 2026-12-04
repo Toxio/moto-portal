@@ -8,7 +8,7 @@ export type Message = ResponseBody<typeof historyPath>['items'][number];
 type MessageInput = paths[typeof historyPath]['post']['requestBody']['content']['application/json'];
 
 export function openConversation(
-  target: { listingId: string } | { bikerId: string },
+  target: { listingId: string } | { bikerId: string; source?: 'directory' },
   signal: AbortSignal,
 ) {
   return requestJson<Conversation>('bikerId' in target ? inboxPath + '/biker' : inboxPath, {
