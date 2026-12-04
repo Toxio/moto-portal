@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { syncUnreadAppBadge } from '@/lib/pwa';
 import { getJson, requestApi, requestJson, setCsrfToken, type ResponseBody } from '@/lib/api';
 import {
   AuthContext,
@@ -21,6 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setCsrfToken(session.csrfToken);
     setUser(session.user);
     if (session.user) setShowAuthModal(false);
+    else syncUnreadAppBadge(0);
     setLoading(false);
     setUnavailable(false);
   }, []);

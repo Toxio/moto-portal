@@ -7,6 +7,7 @@ import { SignOutButton } from '@/features/auth/SignOutButton';
 import { usePolling } from '@/features/messaging/usePolling';
 import { getJson, requestJson } from '@/lib/api';
 
+import { syncUnreadAppBadge } from '@/lib/pwa';
 import { LanguageSwitch } from './LanguageSwitch';
 
 export function AccountMenu({ user }: { user: Account }) {
@@ -17,7 +18,10 @@ export function AccountMenu({ user }: { user: Account }) {
   const location = useLocation();
   const read = useCallback(async (signal: AbortSignal) => {
     const result = await getJson('/api/v1/me/conversations/unread', signal);
-    if (!signal.aborted) setCount(result.count);
+    if (!signal.aborted) {
+      setCount(result.count);
+      syncUnreadAppBadge(result.count);
+    }
   }, []);
   const { refresh } = usePolling(read, 15000);
   const heartbeat = useCallback(async (signal: AbortSignal) => {

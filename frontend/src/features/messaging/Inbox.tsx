@@ -1,6 +1,7 @@
 import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { BadgePermission } from './BadgePermission';
 import { RecipientPicker } from './RecipientPicker';
 import { RiderAvatar, RiderStatus } from './RiderAvatar';
 import { ListingThumbnail } from './ListingThumbnail';
@@ -50,6 +51,7 @@ export function Inbox({ userId }: { userId: string }) {
           setParams(query);
         }}
       />
+      <BadgePermission />
     </section>
   );
 }

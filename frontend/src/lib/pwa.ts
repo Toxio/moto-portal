@@ -46,3 +46,11 @@ export function wasInstallPromptDismissed(): boolean {
 export function dismissInstallPrompt(): void {
   localStorage.setItem(DISMISS_KEY, String(Date.now()));
 }
+
+export function syncUnreadAppBadge(count: number) {
+  if (typeof navigator.setAppBadge !== 'function' || typeof navigator.clearAppBadge !== 'function')
+    return;
+  const update = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+  // OS badge settings must not interfere with the inbox or its polling.
+  void update.catch(() => {});
+}
