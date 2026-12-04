@@ -10,6 +10,7 @@
     "test": "vitest run --no-file-parallelism",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "import:listings": "node --env-file-if-exists=.env --import tsx scripts/import-listings.ts",
     "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
     "admin:bootstrap": "node --env-file-if-exists=.env scripts/bootstrap-admin.mjs",
     "contract": "node --import tsx scripts/contract.ts",

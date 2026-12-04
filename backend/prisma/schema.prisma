@@ -171,10 +171,11 @@ enum Currency {
   USD
 }
 
-enum ListingSource {
-  manual
-  olx
-  autoria
+model ListingSourceLabel {
+  id       String @id @default(uuid())
+  name     String @unique
+  nameUk   String?
+  listings Listing[]
 }
 
 enum ListingStatus {
@@ -205,8 +206,8 @@ model Listing {
   gearSizes String[] @default([])
  motorcycle Json?
   id          String           @id @default(cuid())
-  ownerId     String
-  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  ownerId     String?
+  owner       User?             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   revision    Int              @default(0)
   type        ListingType
   title       String
@@ -231,7 +232,10 @@ model Listing {
   chats       ListingChat[]
   draft       ListingDraft?
   isPremium   Boolean          @default(false)
-  source      ListingSource    @default(manual)
+  source      String?
+  sourceLabel ListingSourceLabel? @relation(fields: [source], references: [id], onDelete: Restrict)
+  importedPhotos ImportedListingPhoto[]
+  externalId  String?
   status      ListingStatus    @default(published)
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
   publishedAt DateTime         @default(now()) @db.Timestamptz(3)
@@ -240,7 +244,19 @@ model Listing {
   @@index([status, type, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([partId])
   @@index([ownerId, publishedAt(sort: Desc), id(sort: Desc)])
+  @@unique([source, externalId])
   @@map("listings")
+}
+
+model ImportedListingPhoto {
+  id        String @id @db.Uuid
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  image     Bytes
+  thumbnail Bytes
+
+  @@index([listingId])
+  @@map("imported_listing_photos")
 }
 
 enum DraftStatus {

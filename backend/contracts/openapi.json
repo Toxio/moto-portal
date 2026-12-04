@@ -272,7 +272,12 @@
           "partKind": { "type": "string", "enum": ["original", "aftermarket"] },
           "negotiable": { "type": "boolean" },
           "isPremium": { "type": "boolean" },
-          "source": { "type": "string", "enum": ["manual", "olx", "autoria"] },
+          "source": { "type": "string" },
+          "sourceLabel": {
+            "type": "object",
+            "required": ["ru", "uk"],
+            "properties": { "ru": { "type": "string" }, "uk": { "type": "string" } }
+          },
           "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": [
@@ -763,7 +768,12 @@
           "partKind": { "type": "string", "enum": ["original", "aftermarket"] },
           "negotiable": { "type": "boolean" },
           "isPremium": { "type": "boolean" },
-          "source": { "type": "string", "enum": ["manual", "olx", "autoria"] },
+          "source": { "type": "string" },
+          "sourceLabel": {
+            "type": "object",
+            "required": ["ru", "uk"],
+            "properties": { "ru": { "type": "string" }, "uk": { "type": "string" } }
+          },
           "createdAt": { "type": "string", "format": "date-time" },
           "status": { "type": "string", "enum": ["published", "sold", "archived"] },
           "version": { "type": "integer", "minimum": 0 }
@@ -1950,7 +1960,12 @@
                     "partKind": { "type": "string", "enum": ["original", "aftermarket"] },
                     "negotiable": { "type": "boolean" },
                     "isPremium": { "type": "boolean" },
-                    "source": { "type": "string", "enum": ["manual", "olx", "autoria"] },
+                    "source": { "type": "string" },
+                    "sourceLabel": {
+                      "type": "object",
+                      "required": ["ru", "uk"],
+                      "properties": { "ru": { "type": "string" }, "uk": { "type": "string" } }
+                    },
                     "createdAt": { "type": "string", "format": "date-time" },
                     "sellerId": { "type": "string" }
                   },
@@ -1966,8 +1981,7 @@
                     "imageUrl",
                     "imageUrls",
                     "isPremium",
-                    "createdAt",
-                    "sellerId"
+                    "createdAt"
                   ],
                   "additionalProperties": false
                 }

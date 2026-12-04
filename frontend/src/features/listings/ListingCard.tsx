@@ -1,3 +1,4 @@
+import { useLanguage } from '@/hooks/useLanguage';
 import { Link } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
 import { cn, formatMileage, listingPrice } from '@/lib/utils';
@@ -10,6 +11,7 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ listing, compact = false }: ListingCardProps) {
+  const language = useLanguage();
   return (
     <Link to={`/listings/${listing.id}`}>
       <Card
@@ -45,7 +47,7 @@ export function ListingCard({ listing, compact = false }: ListingCardProps) {
               <span>{formatMileage(listing.mileageKm)}</span>
             )}
             <span>{listing.city}</span>
-            {listing.source && <Badge variant="source">{listing.source.toUpperCase()}</Badge>}
+            {listing.sourceLabel && <Badge variant="source">{listing.sourceLabel[language]}</Badge>}
           </div>
         </div>
       </Card>

@@ -1453,8 +1453,11 @@ export interface components {
       partKind?: 'original' | 'aftermarket';
       negotiable?: boolean;
       isPremium: boolean;
-      /** @enum {string} */
-      source?: 'manual' | 'olx' | 'autoria';
+      source?: string;
+      sourceLabel?: {
+        ru: string;
+        uk: string;
+      };
       /** Format: date-time */
       createdAt: string;
     };
@@ -1818,8 +1821,11 @@ export interface components {
       partKind?: 'original' | 'aftermarket';
       negotiable?: boolean;
       isPremium: boolean;
-      /** @enum {string} */
-      source?: 'manual' | 'olx' | 'autoria';
+      source?: string;
+      sourceLabel?: {
+        ru: string;
+        uk: string;
+      };
       /** Format: date-time */
       createdAt: string;
       /** @enum {string} */
@@ -2709,11 +2715,14 @@ export interface operations {
             partKind?: 'original' | 'aftermarket';
             negotiable?: boolean;
             isPremium: boolean;
-            /** @enum {string} */
-            source?: 'manual' | 'olx' | 'autoria';
+            source?: string;
+            sourceLabel?: {
+              ru: string;
+              uk: string;
+            };
             /** Format: date-time */
             createdAt: string;
-            sellerId: string;
+            sellerId?: string;
           };
         };
       };

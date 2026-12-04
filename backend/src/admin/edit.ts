@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
   ListingCondition,
-  ListingSource,
   ListingStatus,
   Prisma,
   type Listing,
@@ -44,6 +43,7 @@ export const editable = {
     'imageUrls',
   ],
   User: ['nickname', 'email', 'city', 'bikeIcon', 'role'],
+  ListingSourceLabel: ['name', 'nameUk'],
   MapPlaceType: ['name', 'nameUk', 'icon'],
   MotorcycleBrand: ['name', 'nameUk'],
   MotorcycleType: ['label', 'labelUk', 'imageUrl'],
@@ -189,7 +189,7 @@ function listingFields(fields: Fields) {
     data.category =
       fields.category === null || fields.category === '' ? null : text(fields, 'category', 200);
   if ('status' in fields) data.status = option(fields, 'status', Object.values(ListingStatus));
-  if ('source' in fields) data.source = option(fields, 'source', Object.values(ListingSource));
+  if ('source' in fields) data.source = fields.source ? text(fields, 'source', 200) : null;
   if ('isPremium' in fields) {
     if (typeof fields.isPremium !== 'boolean') invalid('isPremium', 'Укажите признак премиум.');
     data.isPremium = fields.isPremium;
@@ -212,6 +212,13 @@ async function saveListing(tx: Prisma.TransactionClient, id: string, fields: Fie
   )
     stale();
   const data = listingFields(fields);
+  if ('source' in data) {
+    await validateSource(tx, data.source);
+    if (!data.source && !row.ownerId)
+      invalid('source', 'У объявления без продавца должен быть источник.');
+    if (row.externalId && row.source !== data.source)
+      invalid('source', 'Источник связан с ID импортированной публикации.');
+  }
   const type = data.type ?? row.type;
   if (row.type === 'gear' && type !== 'gear')
     Object.assign(data, {
@@ -338,6 +345,7 @@ async function savePlaceType(tx: Prisma.TransactionClient, fields: Fields, id?: 
 
 const readRecord = (db: PrismaClient, id: string, resource: ResourceId) => {
   const where = { id };
+  if (resource === 'ListingSourceLabel') return db.listingSourceLabel.findUniqueOrThrow({ where });
   if (resource === 'MapPlaceType') return db.mapPlaceType.findUniqueOrThrow({ where });
   if (resource === 'GearBrand') return db.gearBrand.findUniqueOrThrow({ where });
   if (resource === 'GearMaterial') return db.gearMaterial.findUniqueOrThrow({ where });
@@ -360,8 +368,21 @@ function formFields(resource: ResourceId, row: Fields) {
   return fields;
 }
 
-async function createListing(tx: Prisma.TransactionClient, actorId: string, fields: Fields) {
+async function validateSource(tx: Prisma.TransactionClient, source: string | null | undefined) {
+  if (
+    source &&
+    !(await tx.listingSourceLabel.findUnique({ where: { id: source }, select: { id: true } }))
+  )
+    invalid('source', 'Выберите источник из справочника.');
+}
+
+export async function prepareListing(
+  tx: Prisma.TransactionClient,
+  actorId: string | null,
+  fields: Fields,
+) {
   const data = listingFields(fields);
+  await validateSource(tx, data.source);
   const images = data.imageUrls ?? invalid('imageUrls', 'Добавьте хотя бы одну фотографию.');
   if (
     data.type === 'motorcycle' &&
@@ -379,7 +400,7 @@ async function createListing(tx: Prisma.TransactionClient, actorId: string, fiel
       partId: data.partId ?? undefined,
       condition: data.condition === 'for_parts' ? 'for-parts' : data.condition,
     },
-    actorId,
+    data.source ? null : actorId,
     images,
     invalid,
   );
@@ -388,14 +409,21 @@ async function createListing(tx: Prisma.TransactionClient, actorId: string, fiel
     !(await tx.bikePart.findUnique({ where: { id: publication.partId }, select: { id: true } }))
   )
     invalid('partId', 'Выберите деталь из справочника.');
-  return tx.listing.create({
-    data: {
-      ...publication,
-      source: data.source,
-      status: data.status,
-      isPremium: data.isPremium,
-    },
-  });
+  return { ...publication, source: data.source, status: data.status, isPremium: data.isPremium };
+}
+
+async function saveSourceLabel(tx: Prisma.TransactionClient, fields: Fields, id?: string) {
+  const name = !id || 'name' in fields ? text(fields, 'name', 80) : undefined;
+  const nameUk = ukField(fields, 'nameUk', 80);
+  try {
+    return id
+      ? await tx.listingSourceLabel.update({ where: { id }, data: { name, nameUk } })
+      : await tx.listingSourceLabel.create({ data: { name: name!, nameUk } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+      invalid('name', 'Такой источник уже существует.');
+    throw error;
+  }
 }
 
 async function createUser(tx: Prisma.TransactionClient, fields: Fields) {
@@ -446,7 +474,9 @@ export function newRecord(db: PrismaClient, resource: ResourceId) {
     const row = await db.$transaction(async (tx) => {
       let saved;
       if (resource === 'User') saved = await createUser(tx, fields);
-      else if (resource === 'Listing') saved = await createListing(tx, actorId, fields);
+      else if (resource === 'Listing')
+        saved = await tx.listing.create({ data: await prepareListing(tx, actorId, fields) });
+      else if (resource === 'ListingSourceLabel') saved = await saveSourceLabel(tx, fields);
       else if (resource === 'MapPlaceType') saved = await savePlaceType(tx, fields);
       else if (gearDictionary(resource)) saved = await saveGearEntry(tx, resource, fields);
       else if (resource === 'MotorcycleBrand')
@@ -516,6 +546,8 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
     const row = await db.$transaction(async (tx) => {
       let saved;
       if (resource === 'Listing') saved = await saveListing(tx, recordId, fields);
+      else if (resource === 'ListingSourceLabel')
+        saved = await saveSourceLabel(tx, fields, recordId);
       else if (resource === 'User')
         saved = await tx.user.update({
           where: { id: recordId },

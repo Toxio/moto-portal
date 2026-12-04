@@ -349,6 +349,66 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     ).toBe(1);
   });
 
+  it('publishes a labelled external listing without a portal seller and protects the source in use', async () => {
+    const headers = { cookie: admin.cookie, origin };
+    const labels = resources + '/ListingSourceLabel';
+    const post = (url: string, payload: object) =>
+      app.inject({ method: 'POST', url, headers, payload });
+    const name = 'Source ' + randomUUID();
+    const label = (await post(labels + '/actions/new', { name, nameUk: 'Джерело' })).json();
+    expect(label.notice.type).toBe('success');
+    const source = label.record.id;
+    let id: string | undefined;
+    try {
+      const row = (
+        await post(listing + '/actions/new', {
+          type: 'motorcycle',
+          title,
+          description: 'Imported motorcycle',
+          price: 1000,
+          currency: 'USD',
+          brand: 'Honda',
+          model: 'CB500',
+          year: 2020,
+          mileageKm: 100,
+          'imageUrls.0': '/fixture.png',
+          source,
+        })
+      ).json();
+      expect(row.notice.type).toBe('success');
+      id = row.record.id;
+      const item = (await app.inject('/api/v1/listings/' + id)).json();
+      expect(item).toMatchObject({ source, sourceLabel: { ru: name, uk: 'Джерело' } });
+      expect(item).not.toHaveProperty('sellerId');
+      expect(
+        await db.prisma.listing.findUniqueOrThrow({ where: { id }, select: { ownerId: true } }),
+      ).toEqual({ ownerId: null });
+      const { csrfToken } = (
+        await app.inject({ url: '/api/v1/me', headers: { cookie: member.cookie } })
+      ).json();
+      const chat = await app.inject({
+        method: 'POST',
+        url: '/api/v1/me/conversations',
+        headers: { cookie: member.cookie, 'x-csrf-token': csrfToken },
+        payload: { listingId: id },
+      });
+      expect(chat.statusCode).toBe(403);
+      expect(chat.json().code).toBe('EXTERNAL_LISTING');
+      expect((await post(labels + '/records/' + source + '/delete', {})).json().notice.type).toBe(
+        'error',
+      );
+      expect(
+        (await save(labels + '/records/' + source, { nameUk: 'Оновлено' })).json().notice.type,
+      ).toBe('success');
+      expect(
+        (await app.inject('/api/v1/listings?q=' + encodeURIComponent(title))).json().items,
+      ).toContainEqual(expect.objectContaining({ id, sourceLabel: { ru: name, uk: 'Оновлено' } }));
+    } finally {
+      if (id) await db.prisma.listing.delete({ where: { id } });
+      await db.prisma.listingSourceLabel.delete({ where: { id: source } });
+    }
+  });
+
   it('renders the listing photo editor as a list of URLs', async () => {
     const page = await app.inject({
       url: '/admin/resources/Listing/records/' + sample + '/edit',

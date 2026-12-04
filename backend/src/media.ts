@@ -248,8 +248,25 @@ export async function registerMedia(
           },
           select: { id: true },
         });
-        if (!photo) throw notFound();
-        const bytes = await storage.get(photo.id, thumbnail ? 'thumbnail' : 'main');
+        let bytes: Buffer;
+        if (photo) {
+          bytes = await storage.get(photo.id, thumbnail ? 'thumbnail' : 'main');
+        } else {
+          const field = thumbnail ? 'thumbnail' : 'image';
+          const imported = await db.importedListingPhoto.findFirst({
+            where: {
+              id: request.params.id,
+              listing: {
+                status: 'published',
+                deletedAt: null,
+                imageUrls: { has: '/api/v1/media/' + request.params.id },
+              },
+            },
+            select: { [field]: true },
+          });
+          if (!imported) throw notFound();
+          bytes = Buffer.from(imported[field]);
+        }
         return reply
           .type('image/webp')
           .header('cross-origin-resource-policy', 'same-origin')

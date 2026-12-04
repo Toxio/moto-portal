@@ -92,7 +92,8 @@ export const listingSchema = {
     partId: text,
     ...partSaleProperties,
     isPremium: { type: 'boolean' },
-    source: enumeration(['manual', 'olx', 'autoria']),
+    source: text,
+    sourceLabel: { type: 'object', required: ['ru', 'uk'], properties: { ru: text, uk: text } },
     createdAt: { type: 'string', format: 'date-time' },
   },
   required: [
@@ -142,6 +143,7 @@ export const publicFields = {
   imageUrls: true,
   isPremium: true,
   source: true,
+  sourceLabel: { select: { name: true, nameUk: true } },
   createdAt: true,
   publishedAt: true,
 } as const satisfies Prisma.ListingSelect;
@@ -155,6 +157,7 @@ type ListingRow = Omit<PublicListingRow, 'condition'> & {
 export function listingDto(row: ListingRow) {
   const {
     publishedAt: _publishedAt,
+    sourceLabel,
     brand,
     model,
     year,
@@ -175,6 +178,10 @@ export function listingDto(row: ListingRow) {
   } = row;
   return {
     ...fields,
+    source: row.source ?? 'manual',
+    ...(sourceLabel && {
+      sourceLabel: { ru: sourceLabel.name, uk: sourceLabel.nameUk || sourceLabel.name },
+    }),
     ...(row.type === 'part' && { dealMode, negotiable, ...(partKind && { partKind }) }),
     ...(row.type === 'gear' && {
       ...(gearKind && { gearKind }),
@@ -218,7 +225,9 @@ export function readCursor(value: string) {
 
 // All column names come exclusively from the public projection above.
 const publicColumns = Prisma.join(
-  Object.keys(publicFields).map((key) => Prisma.raw('"' + key + '"')),
+  Object.keys(publicFields)
+    .filter((key) => key !== 'sourceLabel')
+    .map((key) => Prisma.raw('"' + key + '"')),
 );
 
 export class InvalidListingQuery extends Error {}
@@ -291,7 +300,10 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
     { total: number }[]
   >`SELECT count(*)::int AS total FROM listings WHERE ${where}`;
   const rows = await db.$queryRaw<ListingRow[]>`
-    SELECT ${publicColumns}
+    SELECT ${publicColumns}, (
+      SELECT json_build_object('name', label.name, 'nameUk', label."nameUk")
+      FROM "ListingSourceLabel" label WHERE label.id = listings.source
+    ) AS "sourceLabel"
     FROM listings
     WHERE ${where} ${cursor ? Prisma.sql`AND ("publishedAt", id) < (${cursor.at}, ${cursor.id})` : Prisma.empty}
     ORDER BY "publishedAt" DESC, id DESC
@@ -416,7 +428,7 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
             ...listingSchema,
             $id: undefined,
             properties: { ...listingSchema.properties, sellerId: text },
-            required: [...listingSchema.required, 'sellerId'],
+            required: listingSchema.required,
           },
           404: error,
         },
@@ -432,7 +444,10 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
           .code(404)
           .send({ code: 'NOT_FOUND', message: 'Listing not found', requestId: request.id });
       const { ownerId, ...publicRow } = row;
-      return { ...listingDto(publicRow), sellerId: ownerId };
+      return {
+        ...listingDto(publicRow),
+        ...(!publicRow.source && ownerId && { sellerId: ownerId }),
+      };
     },
   );
 

@@ -29,6 +29,7 @@ import { passwordLimits } from '../auth/password.js';
 type ReadAction = 'list' | 'show' | 'search';
 
 const dictionaries = [
+  'ListingSourceLabel',
   'MapPlaceType',
   'BikePart',
   'MotorcycleBrand',
@@ -46,6 +47,11 @@ async function deleteDictionaryItem(
   resource: Dictionary,
   id: string,
 ) {
+  if (resource === 'ListingSourceLabel')
+    return (
+      (await tx.listingSourceLabel.deleteMany({ where: { id, listings: { none: {} } } })).count ===
+      1
+    );
   if (resource === 'MapPlaceType') {
     // Includes pending and rejected applications, which also retain their type.
     return (await tx.mapPlaceType.deleteMany({ where: { id, places: { none: {} } } })).count === 1;
@@ -116,7 +122,7 @@ function listingFilters(where: Prisma.ListingWhereInput): Prisma.ListingWhereInp
   const result = { ...where, deletedAt: null };
   for (const key of ['id', 'ownerId'] as const) {
     const filter = where[key];
-    if (typeof filter === 'object' && typeof filter.contains === 'string')
+    if (filter && typeof filter === 'object' && typeof filter.contains === 'string')
       result[key] = filter.contains;
   }
   if (typeof where.title === 'object' && where.title.contains)
@@ -228,10 +234,7 @@ export function adminResources(
         isAccessible: visible('new'),
         isVisible: visible('new'),
         handler: newRecord(db, id),
-        layout:
-          id === 'User'
-            ? newUserFields
-            : editable[id].filter((key) => key !== 'status' && key !== 'source'),
+        layout: id === 'User' ? newUserFields : editable[id].filter((key) => key !== 'status'),
       },
       delete: disabled,
       bulkDelete: disabled,
@@ -350,6 +353,11 @@ export function adminResources(
                 ...(id === 'Listing' && {
                   description: { type: 'textarea' },
                   partId: { reference: 'BikePart' },
+                  source: {
+                    reference: 'ListingSourceLabel',
+                    description:
+                      'Источник внешней публикации. Для объявления продавца на портале оставьте поле пустым.',
+                  },
                   price: { props: { step: '0.01', min: 0 } },
                   imageUrls: {
                     isArray: true,
@@ -408,6 +416,13 @@ export function adminResources(
         sort: { sortBy: 'name', direction: 'asc' },
       }),
     ),
+    configure('ListingSourceLabel', {
+      titleProperty: 'name',
+      listProperties: ['name', 'nameUk'],
+      showProperties: ['id', 'name', 'nameUk'],
+      filterProperties: ['id', 'name', 'nameUk'],
+      sort: { sortBy: 'name', direction: 'asc' },
+    }),
     configure('MapPlaceType', {
       titleProperty: 'name',
       listProperties: ['icon', 'name', 'nameUk'],

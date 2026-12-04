@@ -29,7 +29,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
       expect(item.partId).toBe('front-wheel');
       const detail = await app.inject('/api/v1/listings/' + encodeURIComponent(item.id));
       expect(detail.statusCode).toBe(200);
-      expect(detail.json()).toEqual({ ...item, sellerId: expect.any(String) });
+      expect(detail.json()).toEqual({ ...item, ...(!item.sourceLabel && { sellerId: expect.any(String) }) });
     }
   });
 

@@ -18,7 +18,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1558981000-f294a6ed32b2?w=800&q=80&auto=format&fit=crop',
     isPremium: true,
-    source: 'manual',
+    source: null,
     createdAt: '2026-01-15T12:00:00.000Z',
   },
   {
@@ -76,7 +76,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1611112443065-18ba328bf289?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
-    source: 'manual',
+    source: null,
     createdAt: '2026-02-05T12:00:00.000Z',
   },
   {
@@ -110,7 +110,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1698721565802-93304e318d77?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
-    source: 'manual',
+    source: null,
     createdAt: '2026-02-03T12:00:00.000Z',
   },
   {
@@ -144,7 +144,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1749339368059-271e1e59d1d4?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
-    source: 'manual',
+    source: null,
     createdAt: '2026-02-13T12:00:00.000Z',
   },
   {
@@ -160,7 +160,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1769537754889-8d731b83547f?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
-    source: 'manual',
+    source: null,
     createdAt: '2026-02-10T12:00:00.000Z',
   },
   {
@@ -177,7 +177,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1770923898118-b4f25f7e18eb?w=800&q=80&auto=format&fit=crop',
     isPremium: false,
-    source: 'manual',
+    source: null,
     createdAt: '2026-02-11T12:00:00.000Z',
   },
   {
@@ -209,7 +209,7 @@ export const catalogFixtures = [
     imageUrl:
       'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=80&auto=format&fit=crop',
     isPremium: true,
-    source: 'manual',
+    source: null,
     createdAt: '2026-02-06T12:00:00.000Z',
   },
   {

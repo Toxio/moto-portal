@@ -70,11 +70,19 @@ function invalidCursor() {
 async function openChat(db: PrismaClient, listingId: string, buyerId: string) {
   return db.$transaction(async (tx) => {
     // Archiving the listing and starting a new conversation must have a definite order.
-    const [listing] = await tx.$queryRaw<{ ownerId: string; status: ListingStatus }[]>`
-      SELECT "ownerId", status FROM listings WHERE id = ${listingId} FOR SHARE
+    const [listing] = await tx.$queryRaw<
+      { ownerId: string | null; source: string | null; status: ListingStatus }[]
+    >`
+      SELECT "ownerId", source, status FROM listings WHERE id = ${listingId} FOR SHARE
     `;
     const notFound = () => new DraftError(404, 'NOT_FOUND', 'Объявление недоступно.');
     if (!listing) throw notFound();
+    if (listing.source || !listing.ownerId)
+      throw new DraftError(
+        403,
+        'EXTERNAL_LISTING',
+        'У продавца этого объявления нет чата на портале.',
+      );
     if (listing.ownerId === buyerId)
       throw new DraftError(409, 'OWN_LISTING', 'Это ваше объявление.');
     if (listing.status === 'published')

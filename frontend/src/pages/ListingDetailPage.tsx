@@ -19,7 +19,7 @@ function BrandName({ name }: { name: string }) {
   return data?.options?.find((option) => option.value === name)?.label ?? name;
 }
 export function ListingDetailPage() {
-  useLanguage();
+  const language = useLanguage();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigation = useNavigationType();
@@ -73,7 +73,9 @@ export function ListingDetailPage() {
           <div className="p-6">
             <div className="mb-2 flex flex-wrap gap-2">
               {listing.isPremium && <Badge variant="premium">Premium</Badge>}
-              {listing.source && <Badge variant="source">{listing.source}</Badge>}
+              {listing.sourceLabel && (
+                <Badge variant="source">{listing.sourceLabel[language]}</Badge>
+              )}
               <Badge>{listing.condition}</Badge>
             </div>
             <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
@@ -125,18 +127,20 @@ export function ListingDetailPage() {
               {t('Опубликовано: ')}
               {formatDate(listing.createdAt)}
             </p>
-            {user?.id === listing.sellerId ? (
-              <Link className="text-accent text-sm hover:underline" to="/profile/messages">
-                {t('Переписки с покупателями')}
-              </Link>
-            ) : (
-              <Link
-                className="bg-accent hover:bg-accent-hover inline-flex rounded-lg px-4 py-2 font-medium text-white"
-                to={'/listings/' + encodeURIComponent(listing.id) + '/contact'}
-              >
-                {t('Написать продавцу')}
-              </Link>
-            )}
+            {listing.sellerId &&
+              !listing.sourceLabel &&
+              (user?.id === listing.sellerId ? (
+                <Link className="text-accent text-sm hover:underline" to="/profile/messages">
+                  {t('Переписки с покупателями')}
+                </Link>
+              ) : (
+                <Link
+                  className="bg-accent hover:bg-accent-hover inline-flex rounded-lg px-4 py-2 font-medium text-white"
+                  to={'/listings/' + encodeURIComponent(listing.id) + '/contact'}
+                >
+                  {t('Написать продавцу')}
+                </Link>
+              ))}
           </div>
         </div>
       </div>

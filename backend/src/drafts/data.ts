@@ -134,7 +134,7 @@ export async function mergeAnswer(
 
 export function listingFromDraft(
   fields: DraftFields,
-  ownerId: string,
+  ownerId: string | null,
   imageUrls: string[],
   invalid = invalidField,
 ): Prisma.ListingUncheckedCreateInput {
@@ -160,10 +160,10 @@ export function listingFromDraft(
     category: type === 'part' ? 'parts' : type === 'gear' ? 'gear' : fields.category,
     ...(type === 'motorcycle' && {
       motorcycle: fields.motorcycle,
-      brand: required('brand'),
-      model: required('model'),
-      year: required('year'),
-      mileageKm: required('mileageKm'),
+      brand: ownerId === null ? fields.brand : required('brand'),
+      model: ownerId === null ? fields.model : required('model'),
+      year: ownerId === null ? fields.year : required('year'),
+      mileageKm: ownerId === null ? fields.mileageKm : required('mileageKm'),
     }),
     ...(type === 'gear' && {
       brand: fields.brand,

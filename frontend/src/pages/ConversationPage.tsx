@@ -63,7 +63,9 @@ function OpenConversation({ targetId, kind }: { targetId: string; kind: 'listing
       <h1 className="text-2xl font-bold">
         {fromMap ? t('Личный чат с байкером') : t('Переписка с продавцом')}
       </h1>
-      {error instanceof ApiError && error.code === 'MAP_MESSAGES_DISABLED' ? (
+      {error instanceof ApiError && error.code === 'EXTERNAL_LISTING' ? (
+        <p role="status">{t('У продавца этого объявления нет чата на портале.')}</p>
+      ) : error instanceof ApiError && error.code === 'MAP_MESSAGES_DISABLED' ? (
         <p role="status">{error.message}</p>
       ) : own || unavailable ? (
         <p role="status">
