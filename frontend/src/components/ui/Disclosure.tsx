@@ -5,15 +5,18 @@ export function Disclosure({
   title,
   children,
   className,
+  initiallyOpen,
   onToggle,
 }: {
   title: string;
   children: ReactNode;
   className?: string;
+  initiallyOpen?: boolean;
   onToggle?: (open: boolean) => void;
 }) {
   return (
     <details
+      open={initiallyOpen}
       onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}
       className={cn('group/disclosure glass-panel rounded-xl', className)}
     >

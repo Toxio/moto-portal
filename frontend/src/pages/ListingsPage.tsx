@@ -15,6 +15,7 @@ import { useListingPages } from '@/hooks/useListingPages';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -182,119 +183,122 @@ export function ListingsPage() {
 
         <Tabs tabs={TABS} active={tab} onChange={(newTab) => setParams({ tab: newTab })} />
 
-        {tab === 'parts' && (
-          <div className="glass-panel mt-6 rounded-xl p-4 md:p-6">
-            <h2 className="mb-4 text-lg font-semibold">{t('Поиск по 3D-схеме')}</h2>
-            <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
-              <InteractiveBikeModel
-                activePart={query.partId}
-                onPartSelect={(partId) => updateParam('part', partId)}
-                linkToListings={false}
-                viewerHeight={360}
-                cameraZoom={1.1}
-                className="mx-auto max-w-2xl"
-              />
-            </Suspense>
-            {query.partId && (
-              <div className="mt-4 flex justify-center">
-                <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
-                  {t('Сбросить выбранную деталь')}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        <Disclosure title={t('Фильтры')} className="mt-5" initiallyOpen>
+          {tab === 'parts' && (
+            <div className="mb-5 border-b border-white/10 pb-5">
+              <h2 className="mb-4 text-lg font-semibold">{t('Поиск по 3D-схеме')}</h2>
+              <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
+                <InteractiveBikeModel
+                  activePart={query.partId}
+                  onPartSelect={(partId) => updateParam('part', partId)}
+                  linkToListings={false}
+                  viewerHeight={360}
+                  cameraZoom={1.1}
+                  className="mx-auto max-w-2xl"
+                />
+              </Suspense>
+              {query.partId && (
+                <div className="mt-4 flex justify-center">
+                  <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
+                    {t('Сбросить выбранную деталь')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
 
-        <form
-          key={params.toString()}
-          onSubmit={applyFilters}
-          className="glass-panel mt-5 rounded-xl p-4 [&_.select-control]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:text-sm"
-        >
-          <div
-            className={
-              'grid items-end gap-3 sm:grid-cols-2 ' + (parts ? 'lg:grid-cols-3' : 'lg:grid-cols-4')
-            }
+          <form
+            key={params.toString()}
+            onSubmit={applyFilters}
+            className="[&_.select-control]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:text-sm"
           >
-            {!gear && <ListingBrandFilter type={query.type} brand={query.brand} />}
-            {parts ? (
-              <PartFields query={query} />
-            ) : gear ? (
-              <GearFields fields={query} filter />
-            ) : (
-              <>
-                <Input
-                  name="model"
-                  aria-label="Модель"
-                  maxLength={200}
-                  placeholder="Модель"
-                  defaultValue={query.model}
-                />
-                <Input
-                  name="year"
-                  aria-label={t('Год выпуска')}
-                  type="number"
-                  min="1800"
-                  max="9999"
-                  placeholder={t('Год выпуска')}
-                  defaultValue={query.year}
-                />
-              </>
-            )}
-            <Input
-              name="city"
-              aria-label={t('Город')}
-              placeholder={t('Город')}
-              maxLength={200}
-              defaultValue={query.city}
-            />
-            {tab === 'motorcycle' && (
-              <Select
-                key={String(types.loading)}
-                name="category"
-                aria-label={t('Категория')}
-                defaultValue={query.category || ''}
-                options={[
-                  { value: '', label: t('Все категории') },
-                  ...(types.data?.items ?? []).map((c) => ({ value: c.id, label: c.label })),
-                ]}
+            <div
+              className={
+                'grid items-end gap-3 sm:grid-cols-2 ' +
+                (parts ? 'lg:grid-cols-3' : 'lg:grid-cols-4')
+              }
+            >
+              {!gear && <ListingBrandFilter type={query.type} brand={query.brand} />}
+              {parts ? (
+                <PartFields query={query} />
+              ) : gear ? (
+                <GearFields fields={query} filter />
+              ) : (
+                <>
+                  <Input
+                    name="model"
+                    aria-label="Модель"
+                    maxLength={200}
+                    placeholder="Модель"
+                    defaultValue={query.model}
+                  />
+                  <Input
+                    name="year"
+                    aria-label={t('Год выпуска')}
+                    type="number"
+                    min="1800"
+                    max="9999"
+                    placeholder={t('Год выпуска')}
+                    defaultValue={query.year}
+                  />
+                </>
+              )}
+              <Input
+                name="city"
+                aria-label={t('Город')}
+                placeholder={t('Город')}
+                maxLength={200}
+                defaultValue={query.city}
               />
-            )}
-            <Select
-              name="condition"
-              aria-label={t('Состояние')}
-              defaultValue={query.condition || ''}
-              options={[{ value: '', label: t('Любое состояние') }, ...conditions]}
-            />
-
-            {parts ? (
-              <PartSaleFilters query={query} />
-            ) : (
-              <PriceRange query={query} priceCurrency={priceCurrency} />
-            )}
-            {tab === 'motorcycle' && (
-              <label className="min-w-0">
-                <span className="text-muted mb-1.5 block text-sm">{t('Пробег до, км')}</span>
-                <Input
-                  type="number"
-                  name="maxMileageKm"
-                  placeholder={t('Любой')}
-                  min={0}
-                  max={9999999}
-                  step={1}
-                  defaultValue={query.maxMileageKm}
+              {tab === 'motorcycle' && (
+                <Select
+                  key={String(types.loading)}
+                  name="category"
+                  aria-label={t('Категория')}
+                  defaultValue={query.category || ''}
+                  options={[
+                    { value: '', label: t('Все категории') },
+                    ...(types.data?.items ?? []).map((c) => ({ value: c.id, label: c.label })),
+                  ]}
                 />
-              </label>
-            )}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="submit" size="sm">
-              {t('Применить')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setParams({ tab })}>
-              {t('Сбросить')}
-            </Button>
-          </div>
-        </form>
+              )}
+              <Select
+                name="condition"
+                aria-label={t('Состояние')}
+                defaultValue={query.condition || ''}
+                options={[{ value: '', label: t('Любое состояние') }, ...conditions]}
+              />
+
+              {parts ? (
+                <PartSaleFilters query={query} />
+              ) : (
+                <PriceRange query={query} priceCurrency={priceCurrency} />
+              )}
+              {tab === 'motorcycle' && (
+                <label className="min-w-0">
+                  <span className="text-muted mb-1.5 block text-sm">{t('Пробег до, км')}</span>
+                  <Input
+                    type="number"
+                    name="maxMileageKm"
+                    placeholder={t('Любой')}
+                    min={0}
+                    max={9999999}
+                    step={1}
+                    defaultValue={query.maxMileageKm}
+                  />
+                </label>
+              )}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button type="submit" size="sm">
+                {t('Применить')}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setParams({ tab })}>
+                {t('Сбросить')}
+              </Button>
+            </div>
+          </form>
+        </Disclosure>
         <ListingResults key={search.toString()} query={search.toString()} />
       </div>
     </>

@@ -4,6 +4,7 @@ import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ListingCard } from '@/features/listings/ListingCard';
@@ -160,32 +161,34 @@ export default function SearchDialogPage() {
         {dialog && (
           <>
             {chips.length > 0 && (
-              <section
-                aria-label={t('Применённые фильтры')}
-                className="mt-6 flex flex-wrap items-center gap-2"
+              <Disclosure
+                title={t('Применённые фильтры') + ' (' + chips.length + ')'}
+                className="mt-6"
+                initiallyOpen
               >
-                <h2 className="mr-2 text-sm font-semibold">{t('Фильтры')}</h2>
-                {chips.map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className="border-accent/40 bg-accent/10 hover:bg-accent/20 rounded-full border px-3 py-1 text-sm"
+                <div className="flex flex-wrap items-center gap-2">
+                  {chips.map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className="border-accent/40 bg-accent/10 hover:bg-accent/20 rounded-full border px-3 py-1 text-sm"
+                      disabled={locked}
+                      aria-label={t('Снять фильтр: ') + label}
+                      onClick={() => void send({ action: 'remove:' + key })}
+                    >
+                      {label} <span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                  <Button
+                    size="sm"
+                    variant="ghost"
                     disabled={locked}
-                    aria-label={t('Снять фильтр: ') + label}
-                    onClick={() => void send({ action: 'remove:' + key })}
+                    onClick={() => void send({ action: 'reset' })}
                   >
-                    {label} <span aria-hidden="true">×</span>
-                  </button>
-                ))}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={locked}
-                  onClick={() => void send({ action: 'reset' })}
-                >
-                  {t('Сбросить всё')}
-                </Button>
-              </section>
+                    {t('Сбросить всё')}
+                  </Button>
+                </div>
+              </Disclosure>
             )}
             {dialog.items.length > 0 && (
               <section className="mt-6" aria-label={t('Найденные объявления')}>
