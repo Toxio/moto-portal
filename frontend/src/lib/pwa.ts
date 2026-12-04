@@ -51,7 +51,7 @@ export function dismissInstallPrompt(): void {
 // replay it immediately, even if the user goes Home before the next poll.
 let lastUnreadCount: number | undefined;
 
-export async function applyUnreadAppBadge() {
+async function applyUnreadAppBadge() {
   if (lastUnreadCount === undefined || typeof navigator.setAppBadge !== 'function') return;
   if (lastUnreadCount === 0 && typeof navigator.clearAppBadge === 'function')
     await navigator.clearAppBadge();
@@ -62,4 +62,26 @@ export function syncUnreadAppBadge(count: number) {
   lastUnreadCount = count;
   // A denied OS permission must not interrupt polling in the header.
   void applyUnreadAppBadge().catch(() => {});
+}
+
+let requestedBadgePermission = false;
+
+// iOS accepts this request only during a user gesture in the installed app.
+export async function enableBadgeOnMessageNavigation() {
+  if (
+    requestedBadgePermission ||
+    !isStandalonePwa() ||
+    !('standalone' in navigator || /iPhone|iPad|iPod/.test(navigator.userAgent)) ||
+    typeof navigator.setAppBadge !== 'function' ||
+    typeof Notification === 'undefined' ||
+    Notification.permission !== 'default'
+  )
+    return;
+
+  requestedBadgePermission = true;
+  try {
+    if ((await Notification.requestPermission()) === 'granted') await applyUnreadAppBadge();
+  } catch {
+    // Navigation and subsequent unread updates still work if the OS declines the request.
+  }
 }

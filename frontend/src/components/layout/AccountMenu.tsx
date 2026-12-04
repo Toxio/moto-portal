@@ -7,7 +7,7 @@ import { SignOutButton } from '@/features/auth/SignOutButton';
 import { usePolling } from '@/features/messaging/usePolling';
 import { getJson, requestJson } from '@/lib/api';
 
-import { syncUnreadAppBadge } from '@/lib/pwa';
+import { enableBadgeOnMessageNavigation, syncUnreadAppBadge } from '@/lib/pwa';
 import { LanguageSwitch } from './LanguageSwitch';
 
 export function AccountMenu({ user }: { user: Account }) {
@@ -66,6 +66,7 @@ export function AccountMenu({ user }: { user: Account }) {
       <LanguageSwitch />
       <Link
         to="/profile/messages"
+        onClick={enableBadgeOnMessageNavigation}
         aria-label={t('Сообщения, непрочитанных: ') + count}
         title={t('Сообщения')}
         className="relative grid size-10 place-items-center rounded-full hover:bg-white/10"
@@ -127,7 +128,7 @@ export function AccountMenu({ user }: { user: Account }) {
           <Link className={item} to="/profile/listings">
             {t('Мои объявления')}
           </Link>
-          <Link className={item} to="/profile/messages">
+          <Link className={item} to="/profile/messages" onClick={enableBadgeOnMessageNavigation}>
             {t('Сообщения ')}
             {count > 0 && <span className="text-accent">{badge}</span>}
           </Link>

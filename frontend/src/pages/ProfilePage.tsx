@@ -1,3 +1,4 @@
+import { enableBadgeOnMessageNavigation } from '@/lib/pwa';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
@@ -268,6 +269,7 @@ export function ProfilePage() {
                     <NavLink
                       key={path}
                       to={'/profile/' + path}
+                      onClick={path === 'messages' ? enableBadgeOnMessageNavigation : undefined}
                       className={({ isActive }) =>
                         'flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 py-3 text-xs font-medium md:flex-row md:gap-3 md:px-3 md:text-sm ' +
                         (isActive

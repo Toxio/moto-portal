@@ -1,7 +1,7 @@
 import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgePermission } from './BadgePermission';
+import { enableBadgeOnMessageNavigation } from '@/lib/pwa';
 import { RecipientPicker } from './RecipientPicker';
 import { RiderAvatar, RiderStatus } from './RiderAvatar';
 import { ListingThumbnail } from './ListingThumbnail';
@@ -38,7 +38,6 @@ export function Inbox({ userId }: { userId: string }) {
         active={kind}
         onChange={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
       />
-      <BadgePermission />
       {composing && <RecipientPicker />}
       <ConversationList
         key={kind + ':' + cursor}
@@ -100,6 +99,7 @@ function ConversationList({
               <li key={id}>
                 <Link
                   to={conversationUrl(id)}
+                  onClick={enableBadgeOnMessageNavigation}
                   className="focus-visible:outline-accent flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/5"
                 >
                   {listing ? (
