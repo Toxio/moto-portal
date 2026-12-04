@@ -84,6 +84,9 @@ const fieldLabels: Record<string, string> = {
   currency: 'валюта',
   condition: 'состояние',
   city: 'город',
+  phone: 'Телефон',
+  publicEmail: 'Публичный email',
+  contactName: 'Контактное лицо',
   media: 'фотографии',
 };
 export function draftError(error: unknown) {

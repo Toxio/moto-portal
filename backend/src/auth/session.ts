@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { isLoopback } from '../config.js';
 import { DraftError } from '../drafts/access.js';
 
+import { contactPhone } from '../phone.js';
 import { avatarUrl } from './profile.js';
 import type { Provider } from './oauth-providers.js';
 
@@ -65,6 +66,7 @@ function meResponse(
     user: {
       id,
       nickname,
+      phone: user.phone,
       email,
       city,
       bikeIcon,
@@ -186,7 +188,13 @@ export async function updateProfile(
   fields: Partial<
     Pick<
       User,
-      'city' | 'bikeIcon' | 'mapRegion' | 'bikeType' | 'useAvatarOnMap' | 'allowMapMessages'
+      | 'phone'
+      | 'city'
+      | 'bikeIcon'
+      | 'mapRegion'
+      | 'bikeType'
+      | 'useAvatarOnMap'
+      | 'allowMapMessages'
     >
   >,
 ) {
@@ -207,6 +215,12 @@ export async function updateProfile(
       data: {
         allowMapMessages: fields.allowMapMessages,
         useAvatarOnMap: fields.useAvatarOnMap,
+        phone:
+          fields.phone === undefined
+            ? undefined
+            : contactPhone(fields.phone, (path, message) => {
+                throw new DraftError(400, 'INVALID_PHONE', message, [{ path, message }]);
+              }),
         city: fields.city?.trim(),
         bikeIcon: fields.bikeIcon,
         mapRegion: fields.mapRegion,

@@ -1,3 +1,4 @@
+import { contactPhone } from '../phone.js';
 import { gearChanges } from '../gear.js';
 import { Prisma } from '@prisma/client';
 import { DraftError } from './access.js';
@@ -49,12 +50,23 @@ export async function getDraftDto(tx: Prisma.TransactionClient, id: string) {
 export function cleanAnswer(input: DraftFields, invalid = invalidField): DraftFields {
   const answer = Object.fromEntries(
     Object.entries(input).map(([key, value]) => {
+      if (key === 'phone') return [key, contactPhone(value, invalid)];
       if (typeof value !== 'string') return [key, value];
       const trimmed = value.trim();
       if (!trimmed) invalid(key, 'Введите значение поля.');
       return [key, trimmed];
     }),
   ) as DraftFields;
+  if (answer.motorcycle) {
+    const { phone, email, contact, ...details } = answer.motorcycle;
+    if (answer.phone === undefined && phone !== undefined)
+      answer.phone = contactPhone(phone, invalid);
+    if (answer.publicEmail === undefined && typeof email === 'string')
+      answer.publicEmail = email.trim() || null;
+    if (answer.contactName === undefined && typeof contact === 'string')
+      answer.contactName = contact.trim() || null;
+    answer.motorcycle = details;
+  }
   if (!Object.keys(answer).length) invalid('fields', 'Добавьте хотя бы одно поле.');
   if (answer.year !== undefined && answer.year > new Date().getUTCFullYear() + 1)
     invalid('year', 'Проверьте год выпуска.');
@@ -147,6 +159,9 @@ export function listingFromDraft(
   return {
     ownerId,
     type,
+    phone: fields.phone,
+    contactName: fields.contactName,
+    publicEmail: fields.publicEmail,
     title: required('title'),
     description: required('description'),
     price: unpriced ? 0 : required('price'),

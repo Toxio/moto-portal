@@ -33,17 +33,21 @@ export const multiple = new Set<string>(['terms', 'technical', 'safety', 'comfor
 
 export function readDetails(form: FormData, previous: DraftFields['motorcycle']) {
   const data: Record<string, string | number | boolean | string[]> = { ...previous };
+  if (form.has('phone')) {
+    delete data.phone;
+    delete data.contact;
+    delete data.email;
+  }
   for (const key of Object.keys(groups)) {
     if (!form.has('group.' + key)) continue;
     delete data[key];
     const values = form.getAll('moto.' + key).map(String);
     if (values.length) data[key] = multiple.has(key) ? values : values[0];
   }
-  for (const key of ['engine', 'contact', 'phone', 'email']) {
-    if (!form.has('moto.' + key)) continue;
-    delete data[key];
-    const value = String(form.get('moto.' + key) ?? '').trim();
-    if (value) data[key] = key === 'engine' ? Number(value) : value;
+  if (form.has('moto.engine')) {
+    const engine = String(form.get('moto.engine') ?? '').trim();
+    if (engine) data.engine = Number(engine);
+    else delete data.engine;
   }
   if (form.has('group.deal')) data.negotiable = form.has('moto.negotiable');
   return data as DraftFields['motorcycle'];

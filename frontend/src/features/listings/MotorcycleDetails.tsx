@@ -4,7 +4,6 @@ import { useApiGet } from '@/hooks/useApiGet';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
-import { useAuth } from '@/features/auth/AuthContext';
 import type { DraftFields } from './listingDraft';
 
 export function BrandField({
@@ -71,7 +70,6 @@ export function MotorcycleDetails({
   fields: DraftFields;
   section: 'specifics' | 'sale';
 }) {
-  const { user } = useAuth();
   const d = fields.motorcycle ?? {};
   return (
     <div className="space-y-5">
@@ -111,23 +109,6 @@ export function MotorcycleDetails({
           {t('Объём двигателя, см³')}
           <Input type="number" name="moto.engine" min={1} max={20000} defaultValue={d.engine} />
         </label>
-      )}
-      {section === 'sale' && (
-        <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-2 font-semibold">{t('Контакты для покупателей')}</legend>
-          <label className="grid gap-1">
-            {t('Контактное лицо')}
-            <Input name="moto.contact" maxLength={100} defaultValue={d.contact ?? user?.nickname} />
-          </label>
-          <label className="grid gap-1">
-            Телефон
-            <Input type="tel" name="moto.phone" maxLength={32} defaultValue={d.phone} />
-          </label>
-          <label className="grid gap-1">
-            {t('Публичный email')}
-            <Input type="email" name="moto.email" maxLength={254} defaultValue={d.email} />
-          </label>
-        </fieldset>
       )}
     </div>
   );

@@ -140,6 +140,71 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     });
   }
 
+  it('copies the profile phone once and lets the owner change or remove the listing contact', async () => {
+    const me = '/api/v1/me';
+    const original = (await seller.inject(me)).json().user.phone;
+    const profilePhone = (phone: string | null) =>
+      seller.inject({ method: 'PATCH', url: me, payload: { phone } });
+    try {
+      expect((await profilePhone('invalid')).statusCode).toBe(400);
+      expect((await profilePhone('+380 (67) 000-00-01')).json().user.phone).toBe('+380670000001');
+      const { draft, url } = await start();
+      expect(draft.fields.phone).toBe('+380670000001');
+      expect(draft.fields).not.toHaveProperty('publicEmail');
+      expect((await profilePhone(null)).json().user.phone).toBeNull();
+      expect((await start()).draft.fields.phone).toBe('+380670000001');
+
+      const answer = await seller.inject({
+        method: 'POST',
+        url: url + '/messages',
+        payload: {
+          version: draft.version,
+          clientMessageId: randomUUID(),
+          fields: {
+            type: 'gear',
+            title: 'Телефон объявления',
+            description: 'Проверка контактов',
+            price: 10,
+            currency: 'UAH',
+            condition: 'used',
+            city: 'Київ',
+            phone: '+48 500 000 001',
+            contactName: 'Алекс',
+            publicEmail: 'seller@example.org',
+          },
+        },
+      });
+      expect(answer.json().fields.phone).toBe('+48500000001');
+      const reservation = await reserve(url, answer.json().version);
+      const ready = await upload(seller, reservation.uploadUrl, photo);
+      expect(ready.statusCode, ready.body).toBe(200);
+      const pub = await seller.inject({
+        method: 'POST',
+        url: url + '/publish',
+        payload: { version: ready.json().version },
+      });
+      expect(pub.statusCode, pub.body).toBe(200);
+      listingId = pub.json().listingId;
+      const path = '/api/v1/listings/' + listingId;
+      expect((await reader.inject(path)).json()).toMatchObject({
+        phone: '+48500000001',
+        contactName: 'Алекс',
+        publicEmail: 'seller@example.org',
+      });
+      const clear = await seller.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/listings/' + listingId,
+        payload: { version: 0, fields: { phone: null, contactName: null, publicEmail: null } },
+      });
+      expect(clear.statusCode, clear.body).toBe(200);
+      const updated = (await reader.inject(path)).json();
+      for (const key of ['phone', 'contactName', 'publicEmail'])
+        expect(updated).not.toHaveProperty(key);
+    } finally {
+      await profilePhone(original);
+    }
+  });
+
   it('reserves space for concurrent uploads and counts a retried upload only once', async () => {
     const { url, draft } = await start();
     const first = await reserve(url, draft.version);
@@ -442,6 +507,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
           fields: {
             type: 'part',
             partId: 'front-wheel',
+            contactName: 'Олена',
+            publicEmail: null,
+            phone: '+380670000002',
             title: 'Колесо Honda',
             description: 'Описание',
             city: 'Киев',
@@ -464,6 +532,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       listingId = publication.json().listingId;
       expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject({
         dealMode,
+        contactName: 'Олена',
+        phone: '+380670000002',
         brand: 'Honda',
         partKind: 'original',
         price: dealMode === 'sale' ? 100 : 0,
@@ -482,6 +552,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
         clientMessageId: randomUUID(),
         fields: {
           type: 'motorcycle',
+          motorcycle: { contact: 'Іван', email: 'moto@example.org' },
           title: 'Минимальное объявление',
           description: 'Описание',
           year: 2020,
@@ -510,6 +581,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect((await reader.inject('/api/v1/listings/' + listingId)).json()).toMatchObject({
       year: 2020,
       price: 2500,
+      contactName: 'Іван',
+      publicEmail: 'moto@example.org',
       currency: 'USD',
     });
   });

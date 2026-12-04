@@ -32,6 +32,7 @@
             "required": [
               "id",
               "nickname",
+              "phone",
               "email",
               "city",
               "bikeIcon",
@@ -51,6 +52,7 @@
               "loginEmail": { "type": "string", "nullable": true },
               "id": { "type": "string" },
               "nickname": { "type": "string" },
+              "phone": { "type": "string", "maxLength": 32, "nullable": true },
               "email": { "type": "string", "nullable": true },
               "city": { "type": "string" },
               "bikeType": { "type": "string" },
@@ -530,6 +532,14 @@
           "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
           "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
           "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "phone": { "type": "string", "maxLength": 32, "nullable": true },
+          "contactName": { "type": "string", "minLength": 1, "maxLength": 100, "nullable": true },
+          "publicEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "nullable": true
+          },
           "dealMode": { "type": "string", "enum": ["sale", "exchange", "free"] },
           "partKind": { "type": "string", "enum": ["original", "aftermarket"] },
           "negotiable": { "type": "boolean" },
@@ -775,6 +785,9 @@
             "properties": { "ru": { "type": "string" }, "uk": { "type": "string" } }
           },
           "createdAt": { "type": "string", "format": "date-time" },
+          "contactName": { "type": "string", "nullable": true },
+          "publicEmail": { "type": "string", "nullable": true },
+          "phone": { "type": "string", "nullable": true },
           "status": { "type": "string", "enum": ["published", "sold", "archived"] },
           "version": { "type": "integer", "minimum": 0 }
         },
@@ -1077,6 +1090,7 @@
                 "propertyNames": {
                   "enum": [
                     "city",
+                    "phone",
                     "bikeIcon",
                     "mapRegion",
                     "bikeType",
@@ -1087,6 +1101,7 @@
                 "properties": {
                   "allowMapMessages": { "type": "boolean" },
                   "useAvatarOnMap": { "type": "boolean" },
+                  "phone": { "type": "string", "maxLength": 32, "nullable": true },
                   "city": { "type": "string", "maxLength": 120 },
                   "bikeIcon": {
                     "type": "string",
@@ -1967,7 +1982,10 @@
                       "properties": { "ru": { "type": "string" }, "uk": { "type": "string" } }
                     },
                     "createdAt": { "type": "string", "format": "date-time" },
-                    "sellerId": { "type": "string" }
+                    "sellerId": { "type": "string" },
+                    "phone": { "type": "string" },
+                    "contactName": { "type": "string" },
+                    "publicEmail": { "type": "string" }
                   },
                   "required": [
                     "id",
@@ -3180,6 +3198,19 @@
                       "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
                       "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
                       "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "phone": { "type": "string", "maxLength": 32, "nullable": true },
+                      "contactName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "nullable": true
+                      },
+                      "publicEmail": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254,
+                        "nullable": true
+                      },
                       "dealMode": { "type": "string", "enum": ["sale", "exchange", "free"] },
                       "partKind": { "type": "string", "enum": ["original", "aftermarket"] },
                       "negotiable": { "type": "boolean" },

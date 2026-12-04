@@ -427,7 +427,13 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
           200: {
             ...listingSchema,
             $id: undefined,
-            properties: { ...listingSchema.properties, sellerId: text },
+            properties: {
+              ...listingSchema.properties,
+              sellerId: text,
+              phone: text,
+              contactName: text,
+              publicEmail: text,
+            },
             required: listingSchema.required,
           },
           404: error,
@@ -437,15 +443,24 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
     async (request, reply) => {
       const row = await db.listing.findFirst({
         where: { id: request.params.id, status: 'published' },
-        select: { ...publicFields, ownerId: true },
+        select: {
+          ...publicFields,
+          ownerId: true,
+          phone: true,
+          contactName: true,
+          publicEmail: true,
+        },
       });
       if (!row)
         return reply
           .code(404)
           .send({ code: 'NOT_FOUND', message: 'Listing not found', requestId: request.id });
-      const { ownerId, ...publicRow } = row;
+      const { ownerId, contactName, publicEmail, phone, ...publicRow } = row;
       return {
         ...listingDto(publicRow),
+        ...(phone && { phone }),
+        ...(contactName && { contactName }),
+        ...(publicEmail && { publicEmail }),
         ...(!publicRow.source && ownerId && { sellerId: ownerId }),
       };
     },

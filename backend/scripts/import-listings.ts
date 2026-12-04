@@ -86,6 +86,7 @@ for (const [index, post] of posts.entries()) {
   if (!post || typeof post !== 'object' || Object.keys(post).some((key) => !allowed.has(key)))
     throw new Error('Неизвестные поля в записи ' + (index + 1));
   const { externalId: postId, publishedAt, photoFiles, sourceGroup, sellerPhone, ...fields } = post;
+  if (fields.phone === undefined && sellerPhone) fields.phone = sellerPhone;
   const externalId = postId ?? motorcycleKey(sourceGroup, sellerPhone, fields);
   if (typeof externalId !== 'string' || !externalId.trim() || externalId.length > 512)
     throw new Error('Укажите стабильный externalId для записи ' + (index + 1));

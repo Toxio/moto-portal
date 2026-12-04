@@ -16,6 +16,7 @@ import {
 import { gearKinds } from '../gear.js';
 import { bikeIcons } from '../auth/profile.js';
 import { createPasswordUser } from '../auth/password.js';
+import { contactPhone } from '../phone.js';
 import { currencies, types } from '../catalog.js';
 import { DraftError } from '../drafts/access.js';
 import { cleanAnswer, listingFromDraft } from '../drafts/data.js';
@@ -37,6 +38,9 @@ export const editable = {
     'currency',
     'condition',
     'city',
+    'phone',
+    'contactName',
+    'publicEmail',
     'status',
     'isPremium',
     'source',
@@ -159,6 +163,14 @@ function listingFields(fields: Fields) {
       price: number;
     }
   > = {};
+  for (const key of ['contactName', 'publicEmail'] as const) {
+    if (key in fields)
+      data[key] =
+        fields[key] == null ? null : text(fields, key, limits[key].maxLength, true) || null;
+  }
+  if (data.publicEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.publicEmail))
+    invalid('publicEmail', 'Введите email.');
+  if ('phone' in fields) data.phone = contactPhone(fields.phone, invalid);
   for (const key of ['title', 'description', 'city'] as const)
     if (key in fields) data[key] = text(fields, key, limits[key].maxLength);
   for (const key of ['brand', 'model', 'partId'] as const)

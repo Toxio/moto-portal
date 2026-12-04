@@ -166,6 +166,21 @@ function ListingDraftEditor() {
                         <h2 className="text-xl font-semibold wrap-anywhere">{fields.title}</h2>
                         <p className="text-accent font-semibold">{listingPrice(fields)}</p>
                         <p className="text-muted text-sm">{fields.city}</p>
+                        {fields.contactName && (
+                          <p className="text-sm wrap-anywhere">
+                            {t('Контактное лицо')} · {fields.contactName}
+                          </p>
+                        )}
+                        {fields.publicEmail && (
+                          <p className="text-sm wrap-anywhere">
+                            {t('Публичный email')} · {fields.publicEmail}
+                          </p>
+                        )}
+                        {fields.phone && (
+                          <p className="text-sm">
+                            {t('Телефон')} · {fields.phone}
+                          </p>
+                        )}
                         {fields.type === 'motorcycle' && fields.mileageKm != null && (
                           <p className="text-muted text-sm">
                             {t('Пробег ')}

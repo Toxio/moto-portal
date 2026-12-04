@@ -20,11 +20,18 @@ import {
   type DraftFields,
 } from './drafts/schema.js';
 
-const ownedFields = { ...publicFields, status: true, revision: true } as const;
+const ownedFields = {
+  ...publicFields,
+  contactName: true,
+  publicEmail: true,
+  phone: true,
+  status: true,
+  revision: true,
+} as const;
 type OwnedRow = Prisma.ListingGetPayload<{ select: typeof ownedFields }>;
 
-function ownedDto({ status, revision, ...listing }: OwnedRow) {
-  return { ...listingDto(listing), status, version: revision };
+function ownedDto({ status, revision, contactName, publicEmail, phone, ...listing }: OwnedRow) {
+  return { ...listingDto(listing), contactName, publicEmail, phone, status, version: revision };
 }
 
 const ownerSchema = {
@@ -33,6 +40,9 @@ const ownerSchema = {
   required: [...listingSchema.required, 'status', 'version'],
   properties: {
     ...listingSchema.properties,
+    contactName: { type: 'string', nullable: true },
+    publicEmail: { type: 'string', nullable: true },
+    phone: { type: 'string', nullable: true },
     status: { type: 'string', enum: ['published', 'sold', 'archived'] },
     version: versionProperty,
   },

@@ -1,5 +1,6 @@
 import { UserRole, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import { phoneSchema } from '../phone.js';
 import { providers } from './oauth-providers.js';
 import { bikeIcons, mapRegions } from './profile.js';
 import { registerPasswordRoutes } from './password-routes.js';
@@ -25,6 +26,7 @@ const profileSchema = {
       required: [
         'id',
         'nickname',
+        'phone',
         'email',
         'city',
         'bikeIcon',
@@ -44,6 +46,7 @@ const profileSchema = {
         loginEmail: { type: 'string', nullable: true },
         id: text,
         nickname: text,
+        phone: phoneSchema,
         email: { type: 'string', nullable: true },
         city: text,
         bikeType: text,
@@ -95,6 +98,7 @@ export function registerSessionRoutes(
   );
   app.patch<{
     Body: {
+      phone?: string | null;
       city?: string;
       bikeIcon?: string;
       mapRegion?: string;
@@ -114,6 +118,7 @@ export function registerSessionRoutes(
           propertyNames: {
             enum: [
               'city',
+              'phone',
               'bikeIcon',
               'mapRegion',
               'bikeType',
@@ -124,6 +129,7 @@ export function registerSessionRoutes(
           properties: {
             allowMapMessages: { type: 'boolean' },
             useAvatarOnMap: { type: 'boolean' },
+            phone: phoneSchema,
             city: { type: 'string', maxLength: 120 },
             bikeIcon: icon,
             mapRegion: { type: 'string', enum: ['', ...mapRegions] },

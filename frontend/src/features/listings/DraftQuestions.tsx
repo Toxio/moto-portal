@@ -6,6 +6,7 @@ import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
+import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
@@ -173,6 +174,7 @@ export function DraftQuestionForm({
         )
           patch[key] = null;
         if (key === 'brand' && (part || gear) && fields.brand) patch.brand = null;
+        if (['phone', 'contactName', 'publicEmail'].includes(key)) patch[key] = null;
         if (key === 'category' && fields.category) patch.category = null;
         const input = event.currentTarget.elements.namedItem(key);
         if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
@@ -389,6 +391,41 @@ export function DraftQuestionForm({
       )}
       {fields.type === 'motorcycle' && (step === 'sale' || step === 'edit') && (
         <MotorcycleDetails fields={fields} section="sale" />
+      )}
+      {(step === 'sale' || step === 'edit') && (
+        <fieldset className="grid gap-3 sm:grid-cols-2">
+          <legend className="mb-2 font-semibold">{t('Контакты для покупателей')}</legend>
+          <Field name={t('Контактное лицо')}>
+            <Input
+              name="contactName"
+              maxLength={100}
+              defaultValue={
+                fields.contactName === undefined && step === 'sale'
+                  ? user?.nickname
+                  : (fields.contactName ?? '')
+              }
+            />
+          </Field>
+          <Field name={t('Телефон для звонков (необязательно)')}>
+            <PhoneInput
+              name="phone"
+              defaultValue={
+                fields.phone === undefined && step === 'sale'
+                  ? (user?.phone ?? '')
+                  : (fields.phone ?? '')
+              }
+            />
+          </Field>
+          <Field name={t('Публичный email')}>
+            <Input
+              type="email"
+              autoComplete="off"
+              name="publicEmail"
+              maxLength={254}
+              defaultValue={fields.publicEmail ?? ''}
+            />
+          </Field>
+        </fieldset>
       )}
       <Button type="submit">{submitLabel}</Button>
     </form>

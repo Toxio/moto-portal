@@ -1272,6 +1272,7 @@ export interface components {
         loginEmail: string | null;
         id: string;
         nickname: string;
+        phone: string | null;
         email: string | null;
         city: string;
         bikeType: string;
@@ -1633,6 +1634,10 @@ export interface components {
       /** @enum {string} */
       condition?: 'new' | 'used' | 'for-parts';
       city?: string;
+      phone?: string | null;
+      contactName?: string | null;
+      /** Format: email */
+      publicEmail?: string | null;
       /** @enum {string} */
       dealMode?: 'sale' | 'exchange' | 'free';
       /** @enum {string} */
@@ -1828,6 +1833,9 @@ export interface components {
       };
       /** Format: date-time */
       createdAt: string;
+      contactName?: string | null;
+      publicEmail?: string | null;
+      phone?: string | null;
       /** @enum {string} */
       status: 'published' | 'sold' | 'archived';
       version: number;
@@ -2143,6 +2151,7 @@ export interface operations {
         'application/json': {
           allowMapMessages?: boolean;
           useAvatarOnMap?: boolean;
+          phone?: string | null;
           city?: string;
           /** @enum {string} */
           bikeIcon?:
@@ -2723,6 +2732,9 @@ export interface operations {
             /** Format: date-time */
             createdAt: string;
             sellerId?: string;
+            phone?: string;
+            contactName?: string;
+            publicEmail?: string;
           };
         };
       };
@@ -3485,6 +3497,10 @@ export interface operations {
             /** @enum {string} */
             condition?: 'new' | 'used' | 'for-parts';
             city?: string;
+            phone?: string | null;
+            contactName?: string | null;
+            /** Format: email */
+            publicEmail?: string | null;
             /** @enum {string} */
             dealMode?: 'sale' | 'exchange' | 'free';
             /** @enum {string} */

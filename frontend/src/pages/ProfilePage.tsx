@@ -6,6 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { getSharingRegions, profileMapRegion } from '@/features/map/mapDefaults';
+import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Input } from '@/components/ui/Input';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
@@ -21,6 +22,7 @@ export function ProfileSettings() {
   useLanguage();
   const user = useOutletContext<Account>();
   const { updateProfile } = useAuth();
+  const [phone, setPhone] = useState(user.phone ?? '');
   const [city, setCity] = useState(user.city);
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
   const [avatarSelected, setAvatarSelected] = useState(user.useAvatarOnMap);
@@ -35,6 +37,7 @@ export function ProfileSettings() {
     setFeedback('');
     try {
       await updateProfile({
+        phone: phone.trim() || null,
         city: city.trim(),
         bikeIcon,
         useAvatarOnMap,
@@ -43,6 +46,7 @@ export function ProfileSettings() {
       });
       setBikeType(bikeType.trim());
       setCity(city.trim());
+      setPhone(phone.trim().replace(/[ ()-]/g, ''));
       setFeedback(t('Профиль сохранён.'));
     } catch {
       setFeedback(t('Не удалось сохранить профиль. Повторите попытку.'));
@@ -76,6 +80,21 @@ export function ProfileSettings() {
                   setFeedback('');
                 }}
               />
+            </label>
+            <label className="grid gap-1 text-sm">
+              {t('Телефон')}
+              <PhoneInput
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setFeedback('');
+                }}
+              />
+              <span className="text-muted text-xs">
+                {t(
+                  'Подставляется в новые объявления. Перед публикацией номер можно изменить или убрать.',
+                )}
+              </span>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid content-start gap-1">
@@ -127,6 +146,7 @@ export function ProfileSettings() {
             <Button
               type="submit"
               disabled={
+                (user.phone ?? '') === phone.trim() &&
                 user.city === city.trim() &&
                 user.bikeIcon === bikeIcon &&
                 user.useAvatarOnMap === useAvatarOnMap &&
