@@ -166,6 +166,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
       cursor = page.nextCursor;
     } while (cursor);
 
+    const ranked = await database.prisma.listing.findMany({
+      where: { status: 'published' },
+      orderBy: [{ isPremium: 'desc' }, { publishedAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    expect([...seen]).toEqual(ranked.map(({ id }) => id));
     expect(seen.size).toBe(published);
     const hidden = await database.prisma.listing.findFirstOrThrow({
       where: { status: 'archived' },
@@ -173,6 +179,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     expect(seen.has(hidden.id)).toBe(false);
     expect((await app.inject('/api/v1/listings/' + hidden.id)).statusCode).toBe(404);
     expect((await app.inject('/api/v1/listings/nonexistent-test-id')).statusCode).toBe(404);
+  });
+
+  it('continues an already open chronological feed across the premium-order rollout', async () => {
+    const rows = await database.prisma.listing.findMany({
+      where: { status: 'published' },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: 3,
+    });
+    const legacy = (row: typeof rows[number]) =>
+      Buffer.from(JSON.stringify([row.publishedAt.toISOString(), row.id])).toString('base64url');
+    const page = await app.inject('/api/v1/listings?limit=1&cursor=' + legacy(rows[0]));
+    expect(page.statusCode).toBe(200);
+    expect(page.json().items.map((item: { id: string }) => item.id)).toEqual([rows[1].id]);
+    expect(page.json().nextCursor).toBe(legacy(rows[1]));
   });
 
   it('returns brands independently of page size and filters premium listings', async () => {

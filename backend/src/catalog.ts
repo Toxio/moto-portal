@@ -235,8 +235,11 @@ export class InvalidListingQuery extends Error {}
 
 export async function searchListings(db: Prisma.TransactionClient, q: ListingFilters = {}) {
   const predicates = [Prisma.sql`status = 'published'`];
-  const cursor = q.cursor ? readCursor(q.cursor) : null;
+  // Existing sessions finish their chronological feed using the original date/id cursor.
+  const tier = q.cursor?.match(/^(premium|regular)\./)?.[1];
+  const cursor = q.cursor ? readCursor(tier ? q.cursor.slice(tier.length + 1) : q.cursor) : null;
   if (q.cursor && !cursor) throw new InvalidListingQuery('Invalid cursor');
+  const ranked = !cursor || !!tier;
   if ((q.minPrice !== undefined || q.maxPrice !== undefined) && !q.currency)
     throw new InvalidListingQuery('Select a currency for the price filter');
   if (q.minPrice !== undefined && q.maxPrice !== undefined && q.minPrice > q.maxPrice)
@@ -300,24 +303,33 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   const [{ total }] = await db.$queryRaw<
     { total: number }[]
   >`SELECT count(*)::int AS total FROM listings WHERE ${where}`;
+  const boundary = cursor
+    ? tier
+      ? Prisma.sql`AND ("isPremium", "publishedAt", id) < (${tier === 'premium'}, ${cursor.at}, ${cursor.id})`
+      : Prisma.sql`AND ("publishedAt", id) < (${cursor.at}, ${cursor.id})`
+    : Prisma.empty;
   const rows = await db.$queryRaw<ListingRow[]>`
     SELECT ${publicColumns}, (
       SELECT json_build_object('name', label.name, 'nameUk', label."nameUk")
       FROM "ListingSourceLabel" label WHERE label.id = listings.source
     ) AS "sourceLabel"
     FROM listings
-    WHERE ${where} ${cursor ? Prisma.sql`AND ("publishedAt", id) < (${cursor.at}, ${cursor.id})` : Prisma.empty}
-    ORDER BY "publishedAt" DESC, id DESC
+    WHERE ${where} ${boundary}
+    ORDER BY ${ranked ? Prisma.sql`"isPremium" DESC,` : Prisma.empty} "publishedAt" DESC, id DESC
     LIMIT ${limit + 1}
   `;
   const more = rows.length > limit;
   if (more) rows.pop();
+  const last = rows.at(-1);
+  let nextCursor: string | null = null;
+  if (more && last) {
+    nextCursor = cursorFor(last.publishedAt, last.id);
+    if (ranked) nextCursor = (last.isPremium ? 'premium.' : 'regular.') + nextCursor;
+  }
   return {
     total,
     items: rows.map(listingDto),
-    nextCursor: more
-      ? cursorFor(rows[rows.length - 1].publishedAt, rows[rows.length - 1].id)
-      : null,
+    nextCursor,
   };
 }
 

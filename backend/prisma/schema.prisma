@@ -247,6 +247,8 @@ model Listing {
 
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([status, type, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, isPremium(sort: Desc), publishedAt(sort: Desc), id(sort: Desc)], map: "listings_premium_order_idx")
+  @@index([status, type, isPremium(sort: Desc), publishedAt(sort: Desc), id(sort: Desc)], map: "listings_type_premium_order_idx")
   @@index([partId])
   @@index([ownerId, publishedAt(sort: Desc), id(sort: Desc)])
   @@unique([source, externalId])
