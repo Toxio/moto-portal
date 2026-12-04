@@ -15,6 +15,7 @@ export type CatalogAnchor = {
   top: number;
   width: number;
   measurements: VirtualItem[];
+  restoreFocus: boolean;
 };
 
 type Props = {
@@ -121,6 +122,7 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     }
     function release() {
       restoreCancelled.current = true;
+      if (!anchor?.restoreFocus) setFocused(undefined);
       disconnect();
     }
     for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown'])
@@ -137,7 +139,7 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
       { signal: events.signal },
     );
     align();
-    link.focus({ preventScroll: true });
+    if (anchor.restoreFocus) link.focus({ preventScroll: true });
     schedule();
     return disconnect;
   }, [anchorCard, anchor]);
@@ -175,13 +177,22 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
                 onFocus={() => setFocused(index)}
                 onClickCapture={(event) => {
                   const link = (event.target as Element).closest('a');
-                  if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
-                    onOpen({
-                      id: listing.id,
-                      top: link.getBoundingClientRect().top,
-                      width,
-                      measurements: rows.takeSnapshot(),
-                    });
+                  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                    return;
+                  const restoreFocus =
+                    event.detail === 0 ||
+                    ('pointerType' in event.nativeEvent
+                      ? event.nativeEvent.pointerType === 'mouse'
+                      : window.matchMedia('(hover: hover)').matches);
+                  // Browsers can also restore the tapped link independently on Back.
+                  if (!restoreFocus) link.blur();
+                  onOpen({
+                    id: listing.id,
+                    top: link.getBoundingClientRect().top,
+                    width,
+                    measurements: rows.takeSnapshot(),
+                    restoreFocus,
+                  });
                 }}
               >
                 <ListingCard listing={listing} catalogSearch={search} />
