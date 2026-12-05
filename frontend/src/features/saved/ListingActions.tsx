@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/AuthContext';
 import { t } from '@/lib/language';
 import { cn } from '@/lib/utils';
@@ -26,10 +27,15 @@ export function ListingActions({
   const compareLabel = t(
     selected ? 'Убрать из сравнения' : full ? 'Уже выбраны три мотоцикла' : 'Сравнить',
   );
-  const button = cn(
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-zinc-950/90 text-sm text-white shadow-sm hover:border-white/50 focus-visible:outline-white disabled:opacity-55',
-    compact ? 'w-11' : 'px-3',
-  );
+  const actionProps = {
+    type: 'button',
+    size: 'sm',
+    variant: 'secondary',
+    className: cn(
+      'focus-visible:outline-white',
+      compact ? 'w-[2.125rem] shadow-sm' : 'max-sm:gap-1.5 max-sm:px-2',
+    ),
+  } as const;
   async function save() {
     if (!user) {
       openAuthModal();
@@ -51,9 +57,8 @@ export function ListingActions({
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className={button}
+      <Button
+        {...actionProps}
         aria-label={saveLabel}
         title={saveLabel}
         aria-pressed={favorite}
@@ -65,17 +70,16 @@ export function ListingActions({
           fill={favorite ? 'currentColor' : 'none'}
           stroke="currentColor"
           strokeWidth="1.7"
-          className={cn('size-5', favorite && 'text-red-400')}
+          className={cn('size-4 shrink-0', favorite && 'text-red-400')}
           aria-hidden="true"
         >
           <path d="M12 20.5 3.9 13A5.2 5.2 0 0 1 12 6.4 5.2 5.2 0 0 1 20.1 13Z" />
         </svg>
         {!compact && saveLabel}
-      </button>
+      </Button>
       {type === 'motorcycle' && (
-        <button
-          type="button"
-          className={button}
+        <Button
+          {...actionProps}
           aria-label={compareLabel}
           title={compareLabel}
           disabled={full}
@@ -89,12 +93,12 @@ export function ListingActions({
             stroke="currentColor"
             strokeWidth="1.8"
             strokeLinecap="round"
-            className={cn('size-5', selected && 'text-red-400')}
+            className={cn('size-4 shrink-0', selected && 'text-red-400')}
           >
             <path d="M4 20h16M6 16V9m6 7V4m6 12v-5" />
           </svg>
           {!compact && compareLabel}
-        </button>
+        </Button>
       )}
       {(error || (!!user && loadFailed && !ready)) && (
         <span role="alert" className="rounded bg-zinc-950 px-2 py-1 text-xs text-red-200">
@@ -111,7 +115,8 @@ export function CompareShortcut() {
   if (
     !compared.length ||
     !(
-      /^\/(listings|search|journal)(\/|$)/.test(pathname) || ['/', '/profile/favorites'].includes(pathname)
+      /^\/(listings|search|journal)(\/|$)/.test(pathname) ||
+      ['/', '/profile/favorites'].includes(pathname)
     ) ||
     pathname === '/listings/compare' ||
     pathname === '/listings/new'

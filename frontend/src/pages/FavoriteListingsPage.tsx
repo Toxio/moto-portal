@@ -35,6 +35,7 @@ export function FavoriteListingsPage() {
           size="sm"
           aria-pressed={!alerts}
           variant={alerts ? 'secondary' : 'primary'}
+          className={alerts ? undefined : 'border border-transparent'}
           onClick={() => setParams({})}
         >
           {t('Все сохранённые')}
@@ -43,6 +44,7 @@ export function FavoriteListingsPage() {
           size="sm"
           aria-pressed={alerts}
           variant={alerts ? 'primary' : 'secondary'}
+          className={alerts ? 'border border-transparent' : undefined}
           onClick={() => setParams({ alerts: '1' })}
         >
           {t('Снижения цены')}
