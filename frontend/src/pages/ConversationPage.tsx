@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { conversationUrl, openConversation } from '@/features/messaging/api';
 import { RiderAvatar, RiderStatus } from '@/features/messaging/RiderAvatar';
 import { ListingThumbnail } from '@/features/messaging/ListingThumbnail';
+import { MessageContent } from '@/features/messaging/MessageContent';
 import { MessageComposer } from '@/features/messaging/MessageComposer';
 import { useConversation } from '@/features/messaging/useConversation';
 import { isUnavailable } from '@/features/messaging/usePolling';
@@ -136,10 +137,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
           {personal ? t('Чат с ') + conversation.otherUser.nickname : t('Переписка')} — La Moto
         </title>
       </Helmet>
-      <Link
-        className="text-accent text-sm hover:underline"
-        to={personal ? '/profile/messages?tab=map' : '/profile/messages'}
-      >
+      <Link className="text-accent text-sm hover:underline" to="/profile/messages">
         {t('← Мои переписки')}
       </Link>
       {isUnavailable(error) ? (
@@ -266,13 +264,17 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                                 : 'bg-secondary self-start rounded-bl-sm border-white/10',
                             )}
                           >
-                            <p className="text-sm wrap-anywhere whitespace-pre-wrap">{m.text}</p>
-                            <p className="text-right text-xs text-zinc-400">
-                              <span className="sr-only">
-                                {mine ? t('Вы') : conversation.otherUser.nickname} ·{' '}
-                              </span>
-                              <time dateTime={m.createdAt}>{timeFormat.format(date)}</time>
-                            </p>
+                            <MessageContent
+                              chatId={id}
+                              message={m}
+                              mine={mine}
+                              sender={mine ? t('Вы') : conversation.otherUser.nickname}
+                              time={timeFormat.format(date)}
+                              onChanged={(message) => {
+                                merge([message]);
+                                refresh();
+                              }}
+                            />
                           </li>
                         </Fragment>
                       );

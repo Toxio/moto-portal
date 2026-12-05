@@ -365,6 +365,7 @@ model ListingChat {
   sellerId     String
   seller       User          @relation("ChatSeller", fields: [sellerId], references: [id], onDelete: Restrict)
   updatedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  revision     Int           @default(0)
   buyerReadThrough Int @default(0)
   sellerReadThrough Int @default(0)
   messageCount Int           @default(0)
@@ -382,11 +383,15 @@ model ChatMessage {
   chat            ListingChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
   senderId        String
   sender          User        @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  revision        Int         @default(0)
+  editedAt        DateTime?   @db.Timestamptz(3)
+  deletedAt       DateTime?   @db.Timestamptz(3)
   clientMessageId String      @db.Uuid
   sequence        Int
   text            String      @db.VarChar(2000)
   createdAt       DateTime    @default(now()) @db.Timestamptz(3)
 
+  @@index([chatId, revision])
   @@unique([chatId, sequence])
   @@unique([chatId, senderId, clientMessageId])
   @@index([senderId, createdAt])

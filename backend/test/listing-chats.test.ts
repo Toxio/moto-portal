@@ -511,6 +511,66 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         items: [{ id: direct.id, unreadCount: 0 }],
       });
       expect((await inbox(buyer)).json().unread).toEqual({ listing: 1, map: 0 });
+      // A newer but already read direct chat sorts below both unread listing chats.
+      const ranked = (await inbox(seller, '?limit=2')).json();
+      expect(ranked.items).toMatchObject([{ id: second.id }, { id: chat.id }]);
+      const tail = (await inbox(seller, '?limit=2&cursor=' + ranked.nextCursor)).json();
+      expect(tail).toMatchObject({ items: [{ id: direct.id }], nextCursor: null });
+      await send(buyer, direct.id, 'Новое личное');
+      expect((await inbox(seller)).json().items[0]).toMatchObject({
+        id: direct.id,
+        unreadCount: 1,
+      });
+    });
+    it('synchronizes edits and deletions by revision and restricts changes to the author', async () => {
+      const { buyer, seller, chat } = await setup();
+      const other = await actor('Другой');
+      const original = (await send(buyer, chat.id, 'Первоначальный текст')).json();
+      const second = (await send(seller, chat.id, 'Ответ')).json();
+      const url = path + '/' + chat.id + '/messages/' + original.id;
+      const edit = (who: Actor, text: string, revision = original.revision) =>
+        app.inject({ method: 'PATCH', url, headers: who.headers, payload: { text, revision } });
+      const remove = (who: Actor) => app.inject({ method: 'DELETE', url, headers: who.headers });
+      expect((await edit(seller, 'Подмена')).statusCode).toBe(404);
+      expect((await remove(other)).statusCode).toBe(404);
+      expect(
+        (await app.inject({ method: 'DELETE', url, headers: { cookie: buyer.headers.cookie } }))
+          .statusCode,
+      ).toBe(403);
+      const changed = await edit(buyer, 'Исправлено');
+      expect(changed.statusCode, changed.body).toBe(200);
+      expect(changed.json()).toMatchObject({
+        text: 'Исправлено',
+        sequence: 1,
+        revision: 3,
+        createdAt: original.createdAt,
+      });
+      expect(changed.json().editedAt).toBeTruthy();
+      expect((await edit(buyer, 'Старая версия')).statusCode).toBe(409);
+      const delta = (await history(seller, chat.id, '?since=' + second.revision)).json();
+      expect(delta.items).toEqual([changed.json()]);
+      expect(delta.conversation).toMatchObject({
+        updatedAt: second.createdAt,
+        lastMessage: second,
+      });
+      expect((await inbox(seller)).json().items[0].unreadCount).toBe(1);
+      const deleted = (await remove(buyer)).json();
+      expect(deleted).toMatchObject({ text: 'Сообщение удалено', revision: 4, sequence: 1 });
+      expect(deleted.deletedAt).toBeTruthy();
+      expect((await remove(buyer)).json()).toEqual(deleted);
+      expect((await edit(buyer, 'Вернуть', deleted.revision)).statusCode).toBe(409);
+      expect((await send(buyer, chat.id, original.text, original.clientMessageId)).json()).toEqual(
+        deleted,
+      );
+      const page = (await history(seller, chat.id, '?since=0&limit=1')).json();
+      expect(page.items).toEqual([second]);
+      expect(page.nextCursor).toBeTruthy();
+      expect((await history(seller, chat.id, '?since=' + second.revision)).json().items).toEqual([
+        deleted,
+      ]);
+      expect(
+        (await app.inject({ url: path + '/unread', headers: seller.headers })).json().count,
+      ).toBe(0);
     });
     it('restricts access to the two participants and requires CSRF for mutations', async () => {
       const { buyer, seller, listingId, chat } = await setup();

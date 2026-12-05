@@ -19,17 +19,15 @@ export function openConversation(
   });
 }
 
-export type InboxKind = 'listing' | 'map';
-
-export function inboxPage(kind: InboxKind, cursor: string, signal: AbortSignal) {
-  const query = new URLSearchParams({ kind });
+export function inboxPage(cursor: string, signal: AbortSignal) {
+  const query = new URLSearchParams();
   if (cursor) query.set('cursor', cursor);
   return getJson(inboxPath, signal, query.toString());
 }
 
 export function historyPage(
   id: string,
-  query: { after?: string; cursor?: string },
+  query: { since?: string; cursor?: string },
   signal: AbortSignal,
 ) {
   return getJson(historyPath, signal, new URLSearchParams(query).toString(), id);
@@ -44,3 +42,22 @@ export function sendMessage(id: string, input: MessageInput) {
 }
 
 export const conversationUrl = (id: string) => '/profile/messages/' + encodeURIComponent(id);
+
+export function changeMessage(
+  id: string,
+  messageId: string,
+  edit?: { text: string; revision: number },
+) {
+  const url =
+    historyPath.replace('{id}', encodeURIComponent(id)) + '/' + encodeURIComponent(messageId);
+  return requestJson<Message>(
+    url,
+    edit
+      ? {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(edit),
+        }
+      : { method: 'DELETE' },
+  );
+}

@@ -6,7 +6,7 @@ export function connectDatabase(url: string) {
     prisma,
     check: async () => {
       // Resolve the relations and columns required by this release without scanning user data.
-      await prisma.$queryRaw`SELECT s.id, c."listingId", m.sequence, f."storageBytes", p."userId", r.attempts
+      await prisma.$queryRaw`SELECT s.id, c."listingId", c.revision, m.sequence, m.revision, m."deletedAt", m."editedAt", f."storageBytes", p."userId", r.attempts
         FROM sessions s, listing_chats c, chat_messages m, media f, password_credentials p, password_rate_limits r LIMIT 0`;
     },
   };

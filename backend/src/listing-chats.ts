@@ -15,6 +15,9 @@ import {
   listQuery,
   messageBody,
   messageRef,
+  revision,
+  messageLength,
+  uuid,
   messageSchema,
   messagesQuery,
   openBody,
@@ -61,6 +64,9 @@ const messageFields = {
   sequence: true,
   text: true,
   createdAt: true,
+  editedAt: true,
+  deletedAt: true,
+  revision: true,
 } as const;
 const chatFields = {
   id: true,
@@ -68,6 +74,7 @@ const chatFields = {
   buyer: { select: peer },
   seller: { select: peer },
   updatedAt: true,
+  revision: true,
   messages: { select: messageFields, orderBy: { sequence: 'desc' }, take: 1 },
 } satisfies Prisma.ListingChatSelect;
 type Chat = Prisma.ListingChatGetPayload<{ select: typeof chatFields }>;
@@ -83,12 +90,13 @@ function summary(chat: Chat, userId: string) {
     onMap: !!other.mapPresence && other.mapPresence.seenAt > visibleSince(false),
     canSendMessages: !!chat.listing || chat.messages.length > 0 || other.allowMapMessages,
     updatedAt: chat.updatedAt,
+    revision: chat.revision,
     lastMessage: chat.messages[0] ?? null,
   };
 }
 function unreadMessages(userId: string) {
   return Prisma.sql`FROM listing_chats c JOIN chat_messages m ON m."chatId"=c.id
-      WHERE m."senderId" <> ${userId} AND (
+      WHERE m."deletedAt" IS NULL AND m."senderId" <> ${userId} AND (
         (c."buyerId"=${userId} AND m.sequence > c."buyerReadThrough") OR
         (c."sellerId"=${userId} AND m.sequence > c."sellerReadThrough"))`;
 }
@@ -144,8 +152,10 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
   return db.$transaction(async (tx) => {
     // Serialize this sender across conversations and API processes for one rate window.
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
-    const [chat] = await tx.$queryRaw<{ messageCount: number; canSend: boolean }[]>`
-      SELECT c."messageCount", (c."listingId" IS NOT NULL OR c."messageCount" > 0 OR recipient."allowMapMessages") AS "canSend"
+    const [chat] = await tx.$queryRaw<
+      { messageCount: number; canSend: boolean; revision: number }[]
+    >`
+      SELECT c."messageCount", c.revision, (c."listingId" IS NOT NULL OR c."messageCount" > 0 OR recipient."allowMapMessages") AS "canSend"
       FROM listing_chats c JOIN users recipient
         ON recipient.id = CASE WHEN c."buyerId" = ${senderId} THEN c."sellerId" ELSE c."buyerId" END
       WHERE c.id = ${id}
@@ -164,7 +174,7 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
       select: messageFields,
     });
     if (existing) {
-      if (existing.text !== text)
+      if (!existing.editedAt && !existing.deletedAt && existing.text !== text)
         throw new DraftError(
           409,
           'MESSAGE_ID_REUSED',
@@ -191,15 +201,54 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
         clientMessageId: input.clientMessageId,
         text,
         sequence,
+        revision: chat.revision + 1,
         createdAt: now,
       },
       select: messageFields,
     });
     await tx.listingChat.update({
       where: { id },
-      data: { updatedAt: now, messageCount: sequence },
+      data: { updatedAt: now, messageCount: sequence, revision: chat.revision + 1 },
     });
     return message;
+  });
+}
+
+type MessageTarget = { id: string; messageId: string };
+type EditMessage = { text: string; revision: number };
+
+async function changeMessage(
+  db: PrismaClient,
+  target: MessageTarget,
+  userId: string,
+  edit?: EditMessage,
+) {
+  const clean = edit?.text.trim();
+  if (edit && !clean) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
+  return db.$transaction(async (tx) => {
+    // All writes take the conversation lock before assigning the next revision.
+    const [chat] = await tx.$queryRaw<{ revision: number }[]>`
+      SELECT revision FROM listing_chats WHERE id=${target.id}
+        AND ("buyerId"=${userId} OR "sellerId"=${userId}) FOR UPDATE`;
+    if (!chat) throw missingChat();
+    const message = await tx.chatMessage.findFirst({
+      where: { id: target.messageId, chatId: target.id, senderId: userId },
+      select: messageFields,
+    });
+    if (!message) throw missingChat();
+    if (!edit && message.deletedAt) return message;
+    if (edit && !message.deletedAt && clean === message.text) return message;
+    if (edit && (message.deletedAt || edit.revision !== message.revision))
+      throw new DraftError(409, 'MESSAGE_CHANGED', 'Сообщение уже изменено или удалено.');
+    const revision = chat.revision + 1;
+    await tx.listingChat.update({ where: { id: target.id }, data: { revision } });
+    return tx.chatMessage.update({
+      where: { id: target.messageId },
+      data: edit
+        ? { text: clean, editedAt: new Date(), revision }
+        : { text: 'Сообщение удалено', deletedAt: new Date(), revision },
+      select: messageFields,
+    });
   });
 }
 
@@ -424,57 +473,65 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     async (request) => {
       const { userId } = await requireSession(db, request);
       const { cursor, kind, limit = 30 } = request.query;
-      const cutoff = cursor ? readCursor(cursor) : null;
+      const prefix = cursor?.match(/^([012])\./)?.[1];
+      const cutoff = cursor ? readCursor(prefix ? cursor.slice(2) : cursor) : null;
       if (cursor && !cutoff) throw invalidCursor();
-      const [chats, counts] = await db.$transaction(
-        [
-          db.listingChat.findMany({
-            where: {
-              ...membership(userId),
-              ...(kind && { listingId: kind === 'map' ? null : { not: null } }),
-              ...(cutoff && {
-                AND: [
-                  {
-                    OR: [
-                      { updatedAt: { lt: cutoff.at } },
-                      { updatedAt: cutoff.at, id: { lt: cutoff.id } },
-                    ],
-                  },
-                ],
-              }),
-            },
+      // Finish chronological pages issued before ranked cursors were introduced.
+      const ranked = !cursor || prefix !== undefined;
+      const boundary = !cutoff
+        ? Prisma.empty
+        : prefix !== undefined
+          ? Prisma.sql`WHERE (priority, "updatedAt", id) < (${Number(prefix)}, ${cutoff.at}, ${cutoff.id})`
+          : Prisma.sql`WHERE ("updatedAt", id) < (${cutoff.at}, ${cutoff.id})`;
+      const category = !kind
+        ? Prisma.empty
+        : kind === 'map'
+          ? Prisma.sql`AND c."listingId" IS NULL`
+          : Prisma.sql`AND c."listingId" IS NOT NULL`;
+      return db.$transaction(
+        async (tx) => {
+          const rows = await tx.$queryRaw<
+            { id: string; updatedAt: Date; priority: number; unreadCount: number }[]
+          >`
+          WITH counts AS (SELECT c.id, count(*)::int AS n ${unreadMessages(userId)} GROUP BY c.id),
+          inbox AS (
+            SELECT c.id, c."updatedAt", coalesce(n,0) AS "unreadCount",
+              CASE WHEN n > 0 THEN 2 WHEN c."messageCount" > 0 THEN 1 ELSE 0 END AS priority
+            FROM listing_chats c LEFT JOIN counts ON counts.id=c.id
+            WHERE (c."buyerId"=${userId} OR (c."sellerId"=${userId} AND c."messageCount">0)) ${category}
+          )
+          SELECT * FROM inbox ${boundary}
+          ORDER BY ${ranked ? Prisma.sql`priority DESC,` : Prisma.empty} "updatedAt" DESC, id DESC
+          LIMIT ${limit + 1}`;
+          const page = rows.slice(0, limit);
+          const chats = await tx.listingChat.findMany({
+            where: { id: { in: page.map((row) => row.id) } },
             select: chatFields,
-            orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-            take: limit + 1,
-          }),
-          db.$queryRaw<{ id: string; personal: boolean; count: number }[]>`
-          SELECT c.id, c."listingId" IS NULL AS personal, count(*)::int AS count
-          ${unreadMessages(userId)}
-          GROUP BY c.id
-        `,
-        ],
+          });
+          const byId = new Map(chats.map((chat) => [chat.id, chat]));
+          const [unread] = await tx.$queryRaw<{ listing: number; map: number }[]>`
+          SELECT (count(*) FILTER (WHERE c."listingId" IS NOT NULL))::int AS listing,
+                 (count(*) FILTER (WHERE c."listingId" IS NULL))::int AS map
+          ${unreadMessages(userId)}`;
+          const last = page.at(-1);
+          return {
+            unread,
+            items: page.map((row) => ({
+              ...summary(byId.get(row.id)!, userId),
+              unreadCount: row.unreadCount,
+            })),
+            nextCursor:
+              last && rows.length > limit
+                ? (ranked ? last.priority + '.' : '') + cursorFor(last.updatedAt, last.id)
+                : null,
+          };
+        },
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
-      const unread = { listing: 0, map: 0 };
-      const byChat = new Map<string, number>();
-      for (const { id, personal, count } of counts) {
-        unread[personal ? 'map' : 'listing'] += count;
-        byChat.set(id, count);
-      }
-      const page = chats.slice(0, limit);
-      const last = page.at(-1);
-      return {
-        unread,
-        items: page.map((chat) => ({
-          ...summary(chat, userId),
-          unreadCount: byChat.get(chat.id) ?? 0,
-        })),
-        nextCursor: last && chats.length > limit ? cursorFor(last.updatedAt, last.id) : null,
-      };
     },
   );
 
-  app.get<{ Params: { id: string }; Querystring: Paging & { after?: string } }>(
+  app.get<{ Params: { id: string }; Querystring: Paging & { after?: string; since?: number } }>(
     prefix + '/:id/messages',
     {
       schema: {
@@ -487,8 +544,8 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     async (request) => {
       const { userId } = await requireSession(db, request);
       const { id } = request.params;
-      const { cursor, after, limit = 50 } = request.query;
-      if (cursor && after) throw invalidCursor();
+      const { cursor, after, since, limit = 50 } = request.query;
+      if ((cursor && after) || (since !== undefined && (cursor || after))) throw invalidCursor();
       return db.$transaction(
         async (tx) => {
           const chat = await tx.listingChat.findFirst({
@@ -507,25 +564,63 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
           const rows = await tx.chatMessage.findMany({
             where: {
               chatId: id,
+              ...(since !== undefined && { revision: { gt: since } }),
               ...(marker && {
                 sequence: after ? { gt: marker.sequence } : { lt: marker.sequence },
               }),
             },
             select: messageFields,
-            orderBy: { sequence: after ? 'asc' : 'desc' },
+            orderBy:
+              since !== undefined ? { revision: 'asc' } : { sequence: after ? 'asc' : 'desc' },
             take: limit + 1,
           });
           const items = rows.slice(0, limit);
           const nextCursor = rows.length > limit ? items[limit - 1].id : null;
           return {
             conversation: summary(chat, userId),
-            items: after ? items : items.reverse(),
+            items: after || since !== undefined ? items : items.reverse(),
             nextCursor,
           };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
     },
+  );
+
+  const messageRoute = prefix + '/:id/messages/:messageId';
+  const mutationSchema = {
+    params: {
+      type: 'object',
+      required: ['id', 'messageId'],
+      properties: { id: uuid, messageId: uuid },
+    },
+    response: { 200: messageRef, ...errors, 409: error },
+  };
+  app.patch<{ Params: MessageTarget; Body: EditMessage }>(
+    messageRoute,
+    {
+      schema: {
+        ...mutationSchema,
+        operationId: 'editOwnChatMessage',
+        body: {
+          type: 'object',
+          required: ['text', 'revision'],
+          additionalProperties: false,
+          properties: {
+            text: { type: 'string', minLength: 1, maxLength: messageLength },
+            revision,
+          },
+        },
+      },
+    },
+    async (request) =>
+      changeMessage(db, request.params, (await requireSession(db, request)).userId, request.body),
+  );
+  app.delete<{ Params: MessageTarget }>(
+    messageRoute,
+    { schema: { ...mutationSchema, operationId: 'deleteOwnChatMessage' } },
+    async (request) =>
+      changeMessage(db, request.params, (await requireSession(db, request)).userId),
   );
 
   app.post<{ Params: { id: string }; Body: NewMessage }>(

@@ -9,8 +9,9 @@ export function useConversation(id: string) {
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState(false);
-  const latestRead = useRef<string>();
-  const newestIncoming = useRef(0);
+  const revision = useRef<number>();
+  const oldest = useRef(Infinity);
+  const latestSequence = useRef(0);
   const acknowledged = useRef(0);
   const olderRequest = useRef<AbortController | null>(null);
 
@@ -18,30 +19,39 @@ export function useConversation(id: string) {
     if (!incoming.length) return;
     setMessages((previous) => {
       const all = new Map(previous.map((m) => [m.id, m]));
-      for (const message of incoming) all.set(message.id, message);
+      for (const message of incoming) {
+        if ((all.get(message.id)?.revision ?? -1) <= message.revision) all.set(message.id, message);
+      }
       return [...all.values()].sort((a, b) => a.sequence - b.sequence);
     });
   }, []);
 
   const read = useCallback(
     async (signal: AbortSignal) => {
-      let after = latestRead.current;
-      do {
-        const page = await historyPage(id, after ? { after } : {}, signal);
+      for (;;) {
+        const since = revision.current;
+        const page = await historyPage(
+          id,
+          since === undefined ? {} : { since: String(since) },
+          signal,
+        );
         if (signal.aborted) return;
         setConversation(page.conversation);
-        merge(page.items);
-        for (const message of page.items)
-          if (message.senderId === page.conversation.otherUser.id)
-            newestIncoming.current = Math.max(newestIncoming.current, message.sequence);
+        if (since === undefined) {
+          setOlderCursor(page.nextCursor);
+          oldest.current = page.items[0]?.sequence ?? 1;
+        }
+        merge(page.items.filter((message) => message.sequence >= oldest.current));
+        latestSequence.current = page.conversation.lastMessage?.sequence ?? 0;
 
-        if (!after) setOlderCursor(page.nextCursor);
-        latestRead.current = page.items.at(-1)?.id ?? after;
-        // The cursor on the initial page points backwards. Subsequent polls catch up forwards.
-        after = after && page.nextCursor ? latestRead.current : undefined;
-      } while (after && !signal.aborted);
-      if (!document.hidden && newestIncoming.current > acknowledged.current && !signal.aborted) {
-        const sequence = newestIncoming.current;
+        if (since === undefined || !page.nextCursor) {
+          revision.current = page.conversation.revision;
+          break;
+        }
+        revision.current = page.items[page.items.length - 1].revision;
+      }
+      if (!document.hidden && latestSequence.current > acknowledged.current && !signal.aborted) {
+        const sequence = latestSequence.current;
         await requestJson('/api/v1/me/conversations/' + encodeURIComponent(id) + '/read', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -64,8 +74,12 @@ export function useConversation(id: string) {
     setLoadingOlder(true);
     setOlderError(false);
     try {
-      const page = await historyPage(id, { cursor: olderCursor }, controller.signal);
-      if (controller.signal.aborted) return;
+      let page;
+      do {
+        page = await historyPage(id, { cursor: olderCursor }, controller.signal);
+        if (controller.signal.aborted) return;
+      } while (page.conversation.revision < (revision.current ?? 0));
+      oldest.current = page.items[0]?.sequence ?? oldest.current;
       merge(page.items);
       setOlderCursor(page.nextCursor);
     } catch {

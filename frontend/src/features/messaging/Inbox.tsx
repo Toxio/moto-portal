@@ -7,15 +7,13 @@ import { RecipientPicker } from './RecipientPicker';
 import { RiderAvatar, RiderStatus } from './RiderAvatar';
 import { ListingThumbnail } from './ListingThumbnail';
 import { Button } from '@/components/ui/Button';
-import { Tabs } from '@/components/ui/Tabs';
 import { RequestError } from '@/components/ui/RequestError';
-import { conversationUrl, inboxPage, type InboxKind } from './api';
+import { conversationUrl, inboxPage } from './api';
 import { isUnavailable, usePolling } from './usePolling';
 
 export function Inbox({ userId }: { userId: string }) {
   const [params, setParams] = useSearchParams();
-  const kind = params.get('tab') === 'map' ? 'map' : 'listing';
-  const composing = kind === 'map' && params.has('new');
+  const composing = params.has('new');
   const cursor = params.get('cursor') ?? '';
   return (
     <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6" aria-labelledby="inbox-title">
@@ -26,18 +24,23 @@ export function Inbox({ userId }: { userId: string }) {
         <Button
           size="sm"
           aria-expanded={composing}
-          onClick={() => setParams(composing ? { tab: 'map' } : { tab: 'map', new: '1' })}
+          onClick={() =>
+            setParams((previous) => {
+              const query = new URLSearchParams(previous);
+              if (composing) query.delete('new');
+              else query.set('new', '1');
+              return query;
+            })
+          }
         >
           {composing ? t('Закрыть') : t('Новый чат')}
         </Button>
       </div>
       <ConversationList
-        key={kind + ':' + cursor}
-        kind={kind}
+        key={cursor}
         cursor={cursor}
         userId={userId}
         composing={composing}
-        changeKind={(id) => setParams(id === 'map' ? { tab: 'map' } : {})}
         changePage={(next) => {
           const query = new URLSearchParams(params);
           if (next) query.set('cursor', next);
@@ -60,18 +63,14 @@ function UnreadBadge({ count = 0 }: { count?: number }) {
 }
 
 function ConversationList({
-  kind,
   cursor,
   userId,
   composing,
-  changeKind,
   changePage,
 }: {
-  kind: InboxKind;
   cursor: string;
   userId: string;
   composing: boolean;
-  changeKind: (id: string) => void;
   changePage: (cursor: string) => void;
 }) {
   const messageDate = new Intl.DateTimeFormat(locale, {
@@ -84,29 +83,16 @@ function ConversationList({
   const [page, setPage] = useState<Awaited<ReturnType<typeof inboxPage>>>();
   const read = useCallback(
     async (signal: AbortSignal) => {
-      const result = await inboxPage(kind, cursor, signal);
+      const result = await inboxPage(cursor, signal);
       if (!signal.aborted) setPage(result);
     },
-    [kind, cursor],
+    [cursor],
   );
   const { error, refresh } = usePolling(read);
   if (isUnavailable(error))
     return <p role="alert">{t('Переписки недоступны для этого аккаунта.')}</p>;
   return (
     <>
-      <Tabs
-        tabs={(['listing', 'map'] as const).map((id) => ({
-          id,
-          label: (
-            <span className="inline-flex items-center gap-1.5">
-              {id === 'listing' ? t('По объявлениям') : t('Общение')}
-              <UnreadBadge count={page?.unread?.[id]} />
-            </span>
-          ),
-        }))}
-        active={kind}
-        onChange={changeKind}
-      />
       {composing && <RecipientPicker />}
       {!!error && <RequestError message={t('Не удалось обновить переписки.')} retry={refresh} />}
       {!page && !error && (
@@ -163,7 +149,8 @@ function ConversationList({
                           )}
                         >
                           {lastMessage
-                            ? (lastMessage.senderId === userId ? t('Вы · ') : '') + lastMessage.text
+                            ? (lastMessage.senderId === userId ? t('Вы · ') : '') +
+                              (lastMessage.deletedAt ? t('Сообщение удалено') : lastMessage.text)
                             : t('Сообщений пока нет')}
                         </p>
                         <UnreadBadge count={unreadCount} />
@@ -176,11 +163,7 @@ function ConversationList({
           </ul>
         ) : (
           <p className="text-muted">
-            {cursor
-              ? t('На этой странице переписок нет.')
-              : kind === 'map'
-                ? t('У вас пока нет личных чатов.')
-                : t('У вас пока нет переписок по объявлениям.')}
+            {cursor ? t('На этой странице переписок нет.') : t('У вас пока нет переписок.')}
           </p>
         ))}
       <div className="flex flex-wrap gap-2">

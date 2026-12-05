@@ -2,12 +2,23 @@ const text = { type: 'string' } as const;
 const date = { type: 'string', format: 'date-time' } as const;
 export const uuid = { type: 'string', format: 'uuid' } as const;
 export const messageLength = 2000;
+export const revision = { type: 'integer', minimum: 0, maximum: 2147483647 } as const;
 const cursor = { type: 'string', minLength: 1, maxLength: 512 } as const;
 
 export const messageSchema = {
   $id: 'ChatMessage',
   type: 'object',
-  required: ['id', 'senderId', 'clientMessageId', 'sequence', 'text', 'createdAt'],
+  required: [
+    'id',
+    'senderId',
+    'clientMessageId',
+    'sequence',
+    'text',
+    'createdAt',
+    'editedAt',
+    'deletedAt',
+    'revision',
+  ],
   properties: {
     id: uuid,
     senderId: text,
@@ -15,6 +26,9 @@ export const messageSchema = {
     sequence: { type: 'integer' },
     text,
     createdAt: date,
+    editedAt: { ...date, nullable: true },
+    deletedAt: { ...date, nullable: true },
+    revision,
   },
 } as const;
 export const messageRef = { $ref: 'ChatMessage#' } as const;
@@ -33,7 +47,15 @@ export const riderSchema = {
 export const chatSchema = {
   $id: 'ListingConversation',
   type: 'object',
-  required: ['id', 'listing', 'otherUser', 'canSendMessages', 'updatedAt', 'lastMessage'],
+  required: [
+    'id',
+    'listing',
+    'otherUser',
+    'canSendMessages',
+    'updatedAt',
+    'lastMessage',
+    'revision',
+  ],
   properties: {
     id: uuid,
     listing: {
@@ -52,6 +74,7 @@ export const chatSchema = {
     otherUser: riderSchema,
     onMap: { type: 'boolean' },
     updatedAt: date,
+    revision,
     lastMessage: { anyOf: [messageRef, { type: 'null' }] },
   },
 } as const;
@@ -67,7 +90,7 @@ export const listQuery = {
 } as const;
 export const messagesQuery = {
   ...pagingQuery,
-  properties: { ...pagingQuery.properties, after: uuid, cursor: uuid },
+  properties: { ...pagingQuery.properties, after: uuid, cursor: uuid, since: revision },
 } as const;
 const nextCursor = { type: 'string', nullable: true };
 export const chatListSchema = {

@@ -814,20 +814,41 @@
       },
       "def-7": {
         "type": "object",
-        "required": ["id", "senderId", "clientMessageId", "sequence", "text", "createdAt"],
+        "required": [
+          "id",
+          "senderId",
+          "clientMessageId",
+          "sequence",
+          "text",
+          "createdAt",
+          "editedAt",
+          "deletedAt",
+          "revision"
+        ],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "senderId": { "type": "string" },
           "clientMessageId": { "type": "string", "format": "uuid" },
           "sequence": { "type": "integer" },
           "text": { "type": "string" },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "createdAt": { "type": "string", "format": "date-time" },
+          "editedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
         },
         "title": "ChatMessage"
       },
       "def-8": {
         "type": "object",
-        "required": ["id", "listing", "otherUser", "canSendMessages", "updatedAt", "lastMessage"],
+        "required": [
+          "id",
+          "listing",
+          "otherUser",
+          "canSendMessages",
+          "updatedAt",
+          "lastMessage",
+          "revision"
+        ],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "listing": {
@@ -855,6 +876,7 @@
           },
           "onMap": { "type": "boolean" },
           "updatedAt": { "type": "string", "format": "date-time" },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
           "lastMessage": {
             "anyOf": [
               { "$ref": "#/components/schemas/def-7" },
@@ -3793,6 +3815,12 @@
             "required": false
           },
           {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+            "in": "query",
+            "name": "since",
+            "required": false
+          },
+          {
             "schema": { "type": "string", "format": "uuid" },
             "in": "path",
             "name": "id",
@@ -3906,6 +3934,134 @@
             }
           },
           "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/conversations/{id}/messages/{messageId}": {
+      "patch": {
+        "operationId": "editOwnChatMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text", "revision"],
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                  "revision": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "messageId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-7" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOwnChatMessage",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "messageId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-7" } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
