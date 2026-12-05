@@ -123,17 +123,22 @@ try {
   assert.equal(e.multiplier, 2);
   assert.equal(e.wheelieBank, 0);
   console.log('PASS: wheelie bank paid on release');
-  const { LEVEL_DISTANCE, START_SPEED } = await import(
+  const { START_SPEED } = await import(
     pathToFileURL(join(dir, 'constants.mjs')).href
   );
   const ride = new MotoGameEngine({ getContext: () => ({}) });
   ride.tapStart();
   const random = Math.random;
+  // Check the first transition at its intended distance independently of the level formula.
+  ride.distPx = 2239;
+  ride.update(0);
+  assert.equal(ride.level, 1);
+  assert.equal(ride.speed, START_SPEED);
   let previousSpeed = 0;
   let previousDensity = 0;
   try {
     for (const level of [1, 2, 3, 10, 30]) {
-      ride.distPx = (level - 1) * LEVEL_DISTANCE;
+      ride.distPx = (level - 1) * 2240;
       ride.update(0);
       assert.equal(ride.level, level);
       assert(ride.speed > previousSpeed);
