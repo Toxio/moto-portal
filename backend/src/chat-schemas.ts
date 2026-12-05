@@ -5,6 +5,28 @@ export const messageLength = 2000;
 export const revision = { type: 'integer', minimum: 0, maximum: 2147483647 } as const;
 const cursor = { type: 'string', minLength: 1, maxLength: 512 } as const;
 
+export const exchangePayers = ['none', 'proposer', 'seller'] as const;
+export type ExchangeSnapshot = {
+  listingId: string;
+  title: string;
+  imageUrl: string;
+  payer: (typeof exchangePayers)[number];
+  amount: number;
+  currency: 'USD' | 'UAH' | 'EUR';
+};
+export const exchangeSchema = {
+  type: 'object',
+  required: ['listingId', 'title', 'imageUrl', 'payer', 'amount', 'currency'],
+  properties: {
+    listingId: text,
+    title: text,
+    imageUrl: text,
+    payer: { type: 'string', enum: exchangePayers },
+    amount: { type: 'number' },
+    currency: { type: 'string', enum: ['USD', 'UAH', 'EUR'] },
+  },
+} as const;
+
 export const messageSchema = {
   $id: 'ChatMessage',
   type: 'object',
@@ -26,6 +48,12 @@ export const messageSchema = {
     sequence: { type: 'integer' },
     text,
     createdAt: date,
+    exchange: { anyOf: [exchangeSchema, { type: 'null' }] },
+    exchangeState: {
+      type: 'string',
+      enum: ['active', 'withdrawn', 'declined', null],
+      nullable: true,
+    },
     editedAt: { ...date, nullable: true },
     deletedAt: { ...date, nullable: true },
     revision,

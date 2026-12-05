@@ -8,6 +8,7 @@ import { registerOAuth, readOAuthConfig, type OAuthConfig } from './auth/oauth.j
 import { registerMapPlaces } from './map-places.js';
 import { registerMap } from './map.js';
 import { registerListingFavorites } from './listing-favorites.js';
+import { registerExchangeOffers } from './exchange-offers.js';
 import { registerListingChats } from './listing-chats.js';
 import { registerOwnerListings } from './owner-listings.js';
 import { registerMedia } from './media.js';
@@ -122,6 +123,7 @@ export async function buildApp({
   registerDrafts(app, db);
   registerOwnerListings(app, db);
   registerListingChats(app, db);
+  registerExchangeOffers(app, db);
   registerListingFavorites(app, db);
   registerMap(app, db);
   registerMapPlaces(app, db);

@@ -8,6 +8,7 @@ import { DraftError } from './drafts/access.js';
 import {
   riderSchema,
   chatListSchema,
+  type ExchangeSnapshot,
   chatParams,
   chatRef,
   chatSchema,
@@ -65,6 +66,8 @@ const messageFields = {
   text: true,
   createdAt: true,
   editedAt: true,
+  exchange: true,
+  exchangeState: true,
   deletedAt: true,
   revision: true,
 } as const;
@@ -146,15 +149,18 @@ async function openChat(db: PrismaClient, listingId: string, buyerId: string) {
   });
 }
 
-async function sendMessage(db: PrismaClient, id: string, senderId: string, input: NewMessage) {
+export async function appendChatMessage(
+  tx: Prisma.TransactionClient,
+  id: string,
+  senderId: string,
+  input: NewMessage,
+  exchange?: ExchangeSnapshot,
+) {
   const text = input.text.trim();
   if (!text) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
-  return db.$transaction(async (tx) => {
-    // Serialize this sender across conversations and API processes for one rate window.
-    await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
-    const [chat] = await tx.$queryRaw<
-      { messageCount: number; canSend: boolean; revision: number }[]
-    >`
+  // Serialize this sender across conversations and API processes for one rate window.
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
+  const [chat] = await tx.$queryRaw<{ messageCount: number; canSend: boolean; revision: number }[]>`
       SELECT c."messageCount", c.revision, (c."listingId" IS NOT NULL OR c."messageCount" > 0 OR recipient."allowMapMessages") AS "canSend"
       FROM listing_chats c JOIN users recipient
         ON recipient.id = CASE WHEN c."buyerId" = ${senderId} THEN c."sellerId" ELSE c."buyerId" END
@@ -162,56 +168,77 @@ async function sendMessage(db: PrismaClient, id: string, senderId: string, input
       AND (c."buyerId" = ${senderId} OR (c."sellerId" = ${senderId} AND (c."messageCount" > 0 OR c."listingId" IS NULL)))
       FOR UPDATE OF c
     `;
-    if (!chat) throw missingChat();
-    const existing = await tx.chatMessage.findUnique({
-      where: {
-        chatId_senderId_clientMessageId: {
-          chatId: id,
-          senderId,
-          clientMessageId: input.clientMessageId,
-        },
-      },
-      select: messageFields,
-    });
-    if (existing) {
-      if (!existing.editedAt && !existing.deletedAt && existing.text !== text)
-        throw new DraftError(
-          409,
-          'MESSAGE_ID_REUSED',
-          'Этот идентификатор уже использован для другого сообщения.',
-        );
-      return existing;
-    }
-    if (!chat.canSend) throw messagesDisabled();
-    const now = new Date();
-    const recent = await tx.chatMessage.count({
-      where: { senderId, createdAt: { gt: new Date(now.getTime() - 60_000) } },
-    });
-    if (recent >= 20)
-      throw new DraftError(
-        429,
-        'MESSAGE_RATE_LIMIT',
-        'Слишком много сообщений. Повторите через минуту.',
-      );
-    const sequence = chat.messageCount + 1;
-    const message = await tx.chatMessage.create({
-      data: {
+  if (!chat) throw missingChat();
+  const existing = await tx.chatMessage.findUnique({
+    where: {
+      chatId_senderId_clientMessageId: {
         chatId: id,
         senderId,
         clientMessageId: input.clientMessageId,
-        text,
-        sequence,
-        revision: chat.revision + 1,
-        createdAt: now,
       },
-      select: messageFields,
-    });
-    await tx.listingChat.update({
-      where: { id },
-      data: { updatedAt: now, messageCount: sequence, revision: chat.revision + 1 },
-    });
-    return message;
+    },
+    select: messageFields,
   });
+  if (existing) {
+    const original = existing.exchange as ExchangeSnapshot | null;
+    const sameContent =
+      original || exchange
+        ? original?.listingId === exchange?.listingId &&
+          original?.payer === exchange?.payer &&
+          original?.amount === exchange?.amount &&
+          original?.currency === exchange?.currency
+        : existing.editedAt || existing.text === text;
+    if (!existing.deletedAt && !sameContent)
+      throw new DraftError(
+        409,
+        'MESSAGE_ID_REUSED',
+        'Этот идентификатор уже использован для другого сообщения.',
+      );
+    return existing;
+  }
+  if (
+    exchange &&
+    (await tx.chatMessage.findFirst({
+      where: {
+        chatId: id,
+        offeredListingId: exchange.listingId,
+        exchangeState: 'active',
+        deletedAt: null,
+      },
+      select: { id: true },
+    }))
+  )
+    throw new DraftError(409, 'EXCHANGE_EXISTS', 'Этот мотоцикл уже предложен на обмен.');
+  if (!chat.canSend) throw messagesDisabled();
+  const now = new Date();
+  const recent = await tx.chatMessage.count({
+    where: { senderId, createdAt: { gt: new Date(now.getTime() - 60_000) } },
+  });
+  if (recent >= 20)
+    throw new DraftError(
+      429,
+      'MESSAGE_RATE_LIMIT',
+      'Слишком много сообщений. Повторите через минуту.',
+    );
+  const sequence = chat.messageCount + 1;
+  const message = await tx.chatMessage.create({
+    data: {
+      chatId: id,
+      senderId,
+      clientMessageId: input.clientMessageId,
+      ...(exchange && { exchange, exchangeState: 'active', offeredListingId: exchange.listingId }),
+      text,
+      sequence,
+      revision: chat.revision + 1,
+      createdAt: now,
+    },
+    select: messageFields,
+  });
+  await tx.listingChat.update({
+    where: { id },
+    data: { updatedAt: now, messageCount: sequence, revision: chat.revision + 1 },
+  });
+  return message;
 }
 
 type MessageTarget = { id: string; messageId: string };
@@ -236,6 +263,12 @@ async function changeMessage(
       select: messageFields,
     });
     if (!message) throw missingChat();
+    if (edit && message.exchange)
+      throw new DraftError(
+        409,
+        'EXCHANGE_IMMUTABLE',
+        'Чтобы изменить условия, отзовите предложение и отправьте новое.',
+      );
     if (!edit && message.deletedAt) return message;
     if (edit && !message.deletedAt && clean === message.text) return message;
     if (edit && (message.deletedAt || edit.revision !== message.revision))
@@ -246,7 +279,14 @@ async function changeMessage(
       where: { id: target.messageId },
       data: edit
         ? { text: clean, editedAt: new Date(), revision }
-        : { text: 'Сообщение удалено', deletedAt: new Date(), revision },
+        : {
+            text: 'Сообщение удалено',
+            deletedAt: new Date(),
+            revision,
+            ...(message.exchange
+              ? { exchange: Prisma.DbNull, exchangeState: null, offeredListingId: null }
+              : {}),
+          },
       select: messageFields,
     });
   });
@@ -636,7 +676,9 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     async (request, reply) => {
       const { userId } = await requireSession(db, request);
       try {
-        return await sendMessage(db, request.params.id, userId, request.body);
+        return await db.$transaction((tx) =>
+          appendChatMessage(tx, request.params.id, userId, request.body),
+        );
       } catch (err) {
         if (err instanceof DraftError && err.statusCode === 429) reply.header('retry-after', '60');
         throw err;

@@ -1,6 +1,7 @@
 import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
 import { t } from '@/lib/language';
+import { ExchangeOffers } from '@/features/exchange/ExchangeOffers';
 import { ListingActions } from '@/features/saved/ListingActions';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
@@ -158,6 +159,14 @@ export function ListingDetailPage() {
           </div>
           <SellerContacts listing={listing} own={user?.id === listing.sellerId} />
         </div>
+        {listing.type === 'motorcycle' && listing.sellerId && !listing.sourceLabel && (
+          <ExchangeOffers
+            key={listing.id + ':' + (user?.id ?? 'guest')}
+            id={listing.id}
+            sellerId={listing.sellerId}
+            currency={listing.currency}
+          />
+        )}
       </div>
     </>
   );

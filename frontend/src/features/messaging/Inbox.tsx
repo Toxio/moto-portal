@@ -150,7 +150,11 @@ function ConversationList({
                         >
                           {lastMessage
                             ? (lastMessage.senderId === userId ? t('Вы · ') : '') +
-                              (lastMessage.deletedAt ? t('Сообщение удалено') : lastMessage.text)
+                              (lastMessage.deletedAt
+                                ? t('Сообщение удалено')
+                                : lastMessage.exchange
+                                  ? t('Предложение обмена') + ' · ' + lastMessage.exchange.title
+                                  : lastMessage.text)
                             : t('Сообщений пока нет')}
                         </p>
                         <UnreadBadge count={unreadCount} />

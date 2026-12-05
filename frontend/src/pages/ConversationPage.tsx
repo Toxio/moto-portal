@@ -265,6 +265,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                             )}
                           >
                             <MessageContent
+                              refresh={refresh}
                               chatId={id}
                               message={m}
                               mine={mine}

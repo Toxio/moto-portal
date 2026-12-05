@@ -243,6 +243,7 @@ model Listing {
   partKind    PartKind?
   negotiable  Boolean @default(false)
   favorites   ListingFavorite[]
+  exchangeMessages ChatMessage[]
   chats       ListingChat[]
   draft       ListingDraft?
   isPremium   Boolean          @default(false)
@@ -407,6 +408,10 @@ model ChatMessage {
   revision        Int         @default(0)
   editedAt        DateTime?   @db.Timestamptz(3)
   deletedAt       DateTime?   @db.Timestamptz(3)
+  exchange        Json?
+  exchangeState   String?
+  offeredListingId String?
+  offeredListing Listing? @relation(fields: [offeredListingId], references: [id], onDelete: SetNull)
   clientMessageId String      @db.Uuid
   sequence        Int
   text            String      @db.VarChar(2000)

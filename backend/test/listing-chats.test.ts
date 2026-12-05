@@ -88,6 +88,120 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(reply.statusCode, reply.body).toBe(200);
       return { buyer, seller, listingId, chat: reply.json() };
     }
+    it('publishes exchange terms, delivers one private message and lets either participant close the offer', async () => {
+      const { buyer, seller, listingId, chat } = await setup();
+      const offeredId = await listing(buyer);
+      const stranger = await actor('Наблюдатель');
+      const endpoint = '/api/v1/me/exchange-offers';
+      const terms = {
+        targetId: listingId,
+        offeredId,
+        requestKey: randomUUID(),
+        payer: 'proposer',
+        amount: 1200.5,
+        currency: 'USD',
+      };
+      const propose = (payload = terms, who = buyer) =>
+        app.inject({ method: 'POST', url: endpoint, headers: who.headers, payload });
+      const publicOffers = async () =>
+        (await app.inject({ url: '/api/v1/listings/' + listingId + '/exchange-offers' })).json()
+          .items;
+      const close = (id: string, who: Actor) =>
+        app.inject({ method: 'POST', url: endpoint + '/' + id + '/close', headers: who.headers });
+      expect((await app.inject({ method: 'POST', url: endpoint, payload: terms })).statusCode).toBe(
+        401,
+      );
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: endpoint,
+            payload: terms,
+            headers: { cookie: buyer.headers.cookie },
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect((await propose(terms, stranger)).statusCode).toBe(404);
+      expect((await propose({ ...terms, targetId: offeredId })).statusCode).toBe(404);
+      for (const invalid of [
+        { payer: 'none', amount: 3 },
+        { payer: 'seller', amount: 0 },
+        { payer: 'proposer', amount: 1.123 },
+      ])
+        expect((await propose({ ...terms, ...invalid })).statusCode).toBe(400);
+      const [a, b] = await Promise.all([propose(), propose()]);
+      expect(a.statusCode, a.body).toBe(200);
+      expect(b.statusCode, b.body).toBe(200);
+      expect(b.json().chatId).toBe(chat.id);
+      expect((await propose({ ...terms, requestKey: randomUUID() })).statusCode).toBe(409);
+      const [offer] = await publicOffers();
+      expect(offer).toMatchObject({
+        listingId: offeredId,
+        payer: 'proposer',
+        amount: 1200.5,
+        currency: 'USD',
+      });
+      expect(offer).not.toHaveProperty('chatId');
+      expect((await inbox(seller)).json().items[0]).toMatchObject({
+        unreadCount: 1,
+        lastMessage: { exchangeState: 'active', exchange: { listingId: offeredId } },
+      });
+      const conversation = (who: Actor) =>
+        app.inject({ url: endpoint + '/' + offer.id + '/conversation', headers: who.headers });
+      expect((await conversation(stranger)).statusCode).toBe(404);
+      expect((await conversation(seller)).json().chatId).toBe(chat.id);
+      expect((await close(offer.id, stranger)).statusCode).toBe(404);
+      expect((await close(offer.id, seller)).statusCode).toBe(200);
+      expect(await publicOffers()).toEqual([]);
+      expect((await history(buyer, chat.id)).json().items[0].exchangeState).toBe('declined');
+      expect(
+        (
+          await propose({
+            ...terms,
+            payer: 'seller',
+            amount: 500,
+            currency: 'UAH',
+            requestKey: randomUUID(),
+          })
+        ).statusCode,
+      ).toBe(200);
+      const [second] = await publicOffers();
+      expect(second).toMatchObject({ payer: 'seller', amount: 500 });
+      expect((await close(second.id, buyer)).statusCode).toBe(200);
+      expect(
+        (await history(seller, chat.id))
+          .json()
+          .items.find((m: { id: string }) => m.id === second.id).exchangeState,
+      ).toBe('withdrawn');
+      expect(
+        (await propose({ ...terms, payer: 'none', amount: 0, requestKey: randomUUID() }))
+          .statusCode,
+      ).toBe(200);
+      const [third] = await publicOffers();
+      expect(third).toMatchObject({ payer: 'none', amount: 0 });
+      await db.prisma.listing.update({ where: { id: offeredId }, data: { status: 'archived' } });
+      expect(await publicOffers()).toEqual([]);
+      expect((await propose({ ...terms, requestKey: randomUUID() })).statusCode).toBe(404);
+      const eligible = await app.inject({
+        url: '/api/v1/me/exchange-motorcycles',
+        headers: buyer.headers,
+      });
+      expect(eligible.json().items).toEqual([]);
+      expect(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: path + '/' + chat.id + '/messages/' + third.id,
+            headers: buyer.headers,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect(
+        (await history(buyer, chat.id)).json().items.find((m: { id: string }) => m.id === third.id)
+          .exchange,
+      ).toBeNull();
+    });
+
     it('finds riders by public nickname without a map pin, expires presence and reuses a private chat', async () => {
       const sender = await actor('Каталог Первый');
       const target = await actor('Каталог Второй');

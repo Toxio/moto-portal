@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ExchangeCard, CloseExchange } from '@/features/exchange/ExchangeCard';
 import { ApiError } from '@/lib/api';
 import { t } from '@/lib/language';
 import { Button } from '@/components/ui/Button';
@@ -11,9 +12,10 @@ type Props = {
   sender: string;
   time: string;
   onChanged: (message: Message) => void;
+  refresh: () => void;
 };
 
-export function MessageContent({ chatId, message, mine, sender, time, onChanged }: Props) {
+export function MessageContent({ chatId, message, mine, sender, time, onChanged, refresh }: Props) {
   const [mode, setMode] = useState<'closed' | 'actions' | 'edit' | 'delete'>('closed');
   const [draft, setDraft] = useState('');
   const [baseRevision, setBaseRevision] = useState(0);
@@ -28,7 +30,9 @@ export function MessageContent({ chatId, message, mine, sender, time, onChanged 
 
   async function copyText() {
     try {
-      await navigator.clipboard.writeText(message.text);
+      await navigator.clipboard.writeText(
+        message.exchange ? t('Обмен') + ' · ' + message.exchange.title : message.text,
+      );
       close();
       setCopied(true);
     } catch {
@@ -76,6 +80,14 @@ export function MessageContent({ chatId, message, mine, sender, time, onChanged 
           onChange={(event) => setDraft(event.target.value)}
           className="w-full min-w-0 rounded-md border border-white/25 bg-black/30 px-2 py-1 text-base"
         />
+      ) : message.exchange && !message.deletedAt ? (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-zinc-300">{t('Предложение обмена')}</p>
+          <ExchangeCard offer={message.exchange} state={message.exchangeState} />
+          {message.exchangeState === 'active' && (
+            <CloseExchange id={message.id} mine={mine} onClosed={refresh} />
+          )}
+        </div>
       ) : (
         <p
           className={
@@ -121,17 +133,19 @@ export function MessageContent({ chatId, message, mine, sender, time, onChanged 
           </Button>
           {mine && (
             <>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setDraft(message.text);
-                  setBaseRevision(message.revision);
-                  setMode('edit');
-                }}
-              >
-                {t('Редактировать')}
-              </Button>
+              {!message.exchange && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setDraft(message.text);
+                    setBaseRevision(message.revision);
+                    setMode('edit');
+                  }}
+                >
+                  {t('Редактировать')}
+                </Button>
+              )}
               <Button size="sm" variant="secondary" onClick={() => setMode('delete')}>
                 {t('Удалить')}
               </Button>
