@@ -64,6 +64,7 @@ try {
   const game = () => {
     const e = new MotoGameEngine({ getContext: () => ({}) });
     e.tapStart();
+    e.actors = [];
     e.spawn = () => {};
     return e;
   };
@@ -128,9 +129,14 @@ try {
   );
   const ride = new MotoGameEngine({ getContext: () => ({}) });
   ride.tapStart();
+  run(ride, 1.8);
+  assert.equal(ride.lives, 3);
+  run(ride, 0.5);
+  assert.equal(ride.lives, 2);
+  const { isObstacle, isPickup } = await import(pathToFileURL(join(dir, 'types.mjs')).href);
   const random = Math.random;
   // Check the first transition at its intended distance independently of the level formula.
-  ride.distPx = 2239;
+  ride.distPx = 1439;
   ride.update(0);
   assert.equal(ride.level, 1);
   assert.equal(ride.speed, START_SPEED);
@@ -138,22 +144,24 @@ try {
   let previousDensity = 0;
   try {
     for (const level of [1, 2, 3, 10, 30]) {
-      ride.distPx = (level - 1) * 2240;
+      ride.distPx = (level - 1) * 1440;
       ride.update(0);
       assert.equal(ride.level, level);
       assert(ride.speed > previousSpeed);
       let count = 0;
       let distance = 0;
       for (let wave = 0; wave < 100; wave++) {
-        const rolls = [0.75, 0.8, (wave + 0.5) / 100, 0.3];
+        const rolls = [0.75, (wave + 0.5) / 100, 0.3];
         let index = 0;
         Math.random = () => rolls[index++] ?? 0.1;
         ride.distanceToWave = 0;
         ride.actors = [];
         ride.spawn(0);
-        const lanes = new Set(ride.actors.map((actor) => actor.lane));
-        assert(lanes.size >= 1 && lanes.size <= 2 && lanes.size === ride.actors.length);
-        count += ride.actors.length;
+        const obstacles = ride.actors.filter((actor) => isObstacle(actor.kind));
+        const lanes = new Set(obstacles.map((actor) => actor.lane));
+        assert(lanes.size >= 1 && lanes.size <= 2 && lanes.size === obstacles.length);
+        assert(ride.actors.every((actor) => !isPickup(actor.kind) || !lanes.has(actor.lane)));
+        count += obstacles.length;
         distance += ride.distanceToWave;
       }
       assert(count / distance > previousDensity);

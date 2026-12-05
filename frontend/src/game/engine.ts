@@ -203,9 +203,10 @@ export class MotoGameEngine {
     this.invulnUntil = 0;
     this.multUntil = 0;
     this.toast = '';
-    this.actors = [];
-    this.distanceToWave = START_SPEED * 0.4;
     this.nextId = 1;
+    const openingX = PLAYER_X + PLAYER_W + START_SPEED * 2;
+    this.actors = [this.make('cone', openingX, this.lane, 22, 24)];
+    this.distanceToWave = START_SPEED * 0.6;
   }
 
   private showToast(text: string, ms = 900) {
@@ -320,24 +321,22 @@ export class MotoGameEngine {
     if (this.distanceToWave > 0) return;
 
     const firstLane = Math.floor(Math.random() * LANE_COUNT);
-    const pattern = Math.random();
-    let spacing = 300 - 85 * this.difficulty;
-    if (pattern < 0.18) {
-      for (let i = 0; i < 3; i++) this.spawnPickup('coin', GAME_W + 24 + i * 22, firstLane);
-    } else if (pattern < 0.24) {
-      this.spawnPickup('star', GAME_W + 24, firstLane);
-    } else if (pattern < 0.3) {
-      this.spawnPickup('mult', GAME_W + 24, firstLane);
-    } else {
-      const count = Math.random() < 0.38 + 0.48 * this.difficulty ? 2 : 1;
-      const laneStep = Math.random() < 0.5 ? 1 : -1;
-      for (let i = 0; i < count; i++) {
-        const lane = (firstLane + i * laneStep + LANE_COUNT) % LANE_COUNT;
-        const spec = this.pickObstacle();
-        this.actors.push(this.make(spec.kind, GAME_W + 16, lane, spec.w, spec.h, spec.variant));
-        // Leave room to clear the longest vehicle and change lanes before the next wave.
-        spacing = Math.max(spacing, spec.w + PLAYER_W + MAX_SPEED * 0.45);
-      }
+    const count = Math.random() < 0.48 + 0.43 * this.difficulty ? 2 : 1;
+    const laneStep = Math.random() < 0.5 ? 1 : -1;
+    let spacing = 255 - 64 * this.difficulty;
+    for (let i = 0; i < count; i++) {
+      const lane = (firstLane + i * laneStep + LANE_COUNT) % LANE_COUNT;
+      const spec = this.pickObstacle();
+      this.actors.push(this.make(spec.kind, GAME_W + 16, lane, spec.w, spec.h, spec.variant));
+      // Leave room to clear the longest vehicle and change lanes before the next wave.
+      spacing = Math.max(spacing, spec.w + PLAYER_W + MAX_SPEED * 0.45);
+    }
+    const bonus = Math.random();
+    const openLane = (firstLane - laneStep + LANE_COUNT) % LANE_COUNT;
+    if (bonus < 0.18) {
+      for (let i = 0; i < 3; i++) this.spawnPickup('coin', GAME_W + 24 + i * 22, openLane);
+    } else if (bonus < 0.3) {
+      this.spawnPickup(bonus < 0.24 ? 'star' : 'mult', GAME_W + 24, openLane);
     }
     this.distanceToWave += spacing;
   }
