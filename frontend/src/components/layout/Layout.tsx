@@ -2,6 +2,8 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
+import { PriceDropNotice } from '@/features/saved/PriceDropNotice';
+import { CompareShortcut } from '@/features/saved/ListingActions';
 import { Footer } from '@/components/layout/Footer';
 import { AuthModal } from '@/features/auth/AuthModal';
 import { InstallPwaPrompt } from '@/features/pwa/InstallPwaPrompt';
@@ -22,8 +24,10 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
+      <PriceDropNotice />
       <main className="flex-1">
         <Outlet context={previousPath} />
+        <CompareShortcut />
       </main>
       <Footer />
       <AuthModal />

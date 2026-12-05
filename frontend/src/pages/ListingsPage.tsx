@@ -176,6 +176,9 @@ export function ListingsPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold">{t('Объявления')}</h1>
           <div className="flex flex-wrap items-center gap-4">
+            <Link className="text-sm hover:underline" to="/profile/favorites">
+              {t('Избранное')}
+            </Link>
             <Link className="text-accent text-sm hover:underline" to="/search/dialog">
               {t('Подобрать в диалоге')}
             </Link>

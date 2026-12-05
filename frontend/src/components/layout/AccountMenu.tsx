@@ -1,3 +1,4 @@
+import { useSelection } from '@/features/saved/selection';
 import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import { enableBadgeOnMessageNavigation, syncUnreadAppBadge } from '@/lib/pwa';
 import { LanguageSwitch } from './LanguageSwitch';
 
 export function AccountMenu({ user }: { user: Account }) {
+  const { newDrops } = useSelection();
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -92,12 +94,21 @@ export function AccountMenu({ user }: { user: Account }) {
       <button
         ref={trigger}
         type="button"
-        aria-label={t('Меню профиля: ') + user.nickname}
+        aria-label={
+          t('Меню профиля: ') +
+          user.nickname +
+          (newDrops ? ' · ' + t('Снижения цены') + ' ' + newDrops : '')
+        }
         aria-expanded={open}
         aria-controls="account-navigation"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-full border border-white/15 py-1 pr-2 pl-1 hover:bg-white/10"
+        className="relative flex items-center gap-2 rounded-full border border-white/15 py-1 pr-2 pl-1 hover:bg-white/10"
       >
+        {newDrops > 0 && (
+          <span className="absolute -top-1 -right-1 rounded-full bg-emerald-300 px-1.5 text-[10px] font-bold text-zinc-950">
+            {newDrops}
+          </span>
+        )}
         <span
           aria-hidden="true"
           className="bg-secondary grid size-8 place-items-center rounded-full"
@@ -128,6 +139,14 @@ export function AccountMenu({ user }: { user: Account }) {
           <Link className={item} to="/profile/listings">
             {t('Мои объявления')}
           </Link>
+          <Link className={item} to="/profile/favorites">
+            {t('Избранное')}
+          </Link>
+          {newDrops > 0 && (
+            <Link className={item + ' text-emerald-300'} to="/profile/favorites?alerts=1">
+              {t('Снижения цены')} · {newDrops}
+            </Link>
+          )}
           <Link className={item} to="/profile/messages" onClick={enableBadgeOnMessageNavigation}>
             {t('Сообщения ')}
             {count > 0 && <span className="text-accent">{badge}</span>}

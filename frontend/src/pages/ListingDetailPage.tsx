@@ -1,6 +1,7 @@
 import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
 import { t } from '@/lib/language';
+import { ListingActions } from '@/features/saved/ListingActions';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
@@ -104,6 +105,9 @@ export function ListingDetailPage() {
             </div>
             <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
             <p className="text-accent mb-4 text-3xl font-bold">{listingPrice(listing)}</p>
+            <div className="mb-5">
+              <ListingActions id={listing.id} type={listing.type} />
+            </div>
             {listing.type === 'part' && listing.partKind && (
               <p className="text-muted mb-3 text-sm">
                 {t('Тип запчасти · ')}

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import { registerSW } from 'virtual:pwa-register';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { SelectionProvider } from '@/features/saved/SelectionProvider';
 import { AppRouter } from '@/app/router';
 import '@/styles/globals.css';
 
@@ -20,7 +21,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HelmetProvider>
       <AuthProvider>
-        <AppRouter />
+        <SelectionProvider>
+          <AppRouter />
+        </SelectionProvider>
       </AuthProvider>
     </HelmetProvider>
   </StrictMode>,

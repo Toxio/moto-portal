@@ -7,6 +7,7 @@ import type { DevDraftOwner } from './config.js';
 import { registerOAuth, readOAuthConfig, type OAuthConfig } from './auth/oauth.js';
 import { registerMapPlaces } from './map-places.js';
 import { registerMap } from './map.js';
+import { registerListingFavorites } from './listing-favorites.js';
 import { registerListingChats } from './listing-chats.js';
 import { registerOwnerListings } from './owner-listings.js';
 import { registerMedia } from './media.js';
@@ -121,6 +122,7 @@ export async function buildApp({
   registerDrafts(app, db);
   registerOwnerListings(app, db);
   registerListingChats(app, db);
+  registerListingFavorites(app, db);
   registerMap(app, db);
   registerMapPlaces(app, db);
   await registerMedia(app, db, { storage });

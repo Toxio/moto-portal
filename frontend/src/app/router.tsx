@@ -13,6 +13,12 @@ import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
 import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
 
+const CompareListingsPage = lazy(() =>
+  import('@/pages/CompareListingsPage').then((m) => ({ default: m.CompareListingsPage })),
+);
+const FavoriteListingsPage = lazy(() =>
+  import('@/pages/FavoriteListingsPage').then((m) => ({ default: m.FavoriteListingsPage })),
+);
 const MapPage = lazy(() => import('@/pages/MapPage').then((m) => ({ default: m.MapPage })));
 const EventsPage = lazy(() =>
   import('@/pages/EventsPage').then((m) => ({ default: m.EventsPage })),
@@ -79,6 +85,14 @@ const router = createBrowserRouter([
           </Suspense>
         ),
       },
+      {
+        path: 'listings/compare',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <CompareListingsPage />
+          </Suspense>
+        ),
+      },
       { path: 'listings/:id', element: <ListingDetailPage /> },
       { path: 'listings/:id/contact', element: <ContactSellerPage /> },
       {
@@ -132,6 +146,14 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="listings" replace /> },
           { path: 'listings', element: <MyListings /> },
+          {
+            path: 'favorites',
+            element: (
+              <Suspense fallback={<PageLoader />}>
+                <FavoriteListingsPage />
+              </Suspense>
+            ),
+          },
           { path: 'settings', element: <ProfileSettings /> },
           { path: 'messages', element: <ProfileMessages /> },
           { path: 'messages/:id', element: <ConversationPage /> },

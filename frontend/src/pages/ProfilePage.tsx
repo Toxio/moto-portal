@@ -211,6 +211,12 @@ export function ProfilePage() {
       icon: 'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
     },
     {
+      path: 'favorites',
+      label: t('Избранное'),
+      title: t('Избранное'),
+      icon: 'M12 20.5 3.9 13A5.2 5.2 0 0 1 12 6.4 5.2 5.2 0 0 1 20.1 13Z',
+    },
+    {
       path: 'settings',
       label: t('Настройки'),
       title: t('Настройки профиля'),
@@ -263,7 +269,7 @@ export function ProfilePage() {
                 </div>
                 <nav
                   aria-label={t('Личный кабинет')}
-                  className="grid grid-cols-3 gap-1 p-2 md:grid-cols-1"
+                  className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4 md:grid-cols-1"
                 >
                   {sections.map(({ path, label, icon }) => (
                     <NavLink
