@@ -65,6 +65,7 @@ export class MotoGameEngine {
 
   private status: GameStatus = 'title';
   private input: InputState = { left: false, right: false, wheelie: false, jump: false };
+  private readonly wheelieHolds = new Set<string>();
   private jumpQueued = false;
   private jumpLock = false;
 
@@ -147,13 +148,15 @@ export class MotoGameEngine {
     };
   }
 
-  setInput(partial: Partial<InputState>) {
+  setInput(partial: Partial<InputState>, source = 'control') {
     if (this.status !== 'playing') return;
     if (partial.left && !this.input.left) this.lane = Math.max(0, this.lane - 1);
     if (partial.right && !this.input.right) this.lane = Math.min(LANE_COUNT - 1, this.lane + 1);
     if (partial.jump && !this.input.jump) this.jumpQueued = true;
     if (partial.jump === false) this.jumpLock = false;
-    this.input = { ...this.input, ...partial };
+    if (partial.wheelie === true) this.wheelieHolds.add(source);
+    if (partial.wheelie === false) this.wheelieHolds.delete(source);
+    this.input = { ...this.input, ...partial, wheelie: this.wheelieHolds.size > 0 };
   }
 
   tapStart() {
@@ -167,6 +170,7 @@ export class MotoGameEngine {
   }
 
   pause() {
+    this.wheelieHolds.clear();
     this.input = { left: false, right: false, wheelie: false, jump: false };
     this.jumpQueued = this.jumpLock = false;
     if (this.status === 'playing') this.status = 'paused';
@@ -182,6 +186,7 @@ export class MotoGameEngine {
     this.balance = 0;
     this.wheelieBank = 0;
     this.wheelieBlocked = false;
+    this.wheelieHolds.clear();
     this.input = { left: false, right: false, wheelie: false, jump: false };
     this.jumpQueued = this.jumpLock = false;
     this.multiplier = 1;

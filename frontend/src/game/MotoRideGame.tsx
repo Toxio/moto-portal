@@ -10,7 +10,7 @@ import { BonusIcon } from './BonusIcon';
 
 const KEY_MAP: Record<string, keyof InputState> = {
   ArrowUp: 'left',
-  ArrowLeft: 'left',
+  ArrowLeft: 'wheelie',
   KeyA: 'left',
   ArrowDown: 'right',
   ArrowRight: 'right',
@@ -88,11 +88,11 @@ export function MotoRideGame() {
         const key = KEY_MAP[e.code];
         if (!key || e.repeat) return;
         if (e.code === 'Space') engine.tapStart();
-        engine.setInput({ [key]: true });
+        engine.setInput({ [key]: true }, e.code);
       };
       const onUp = (e: KeyboardEvent) => {
         const key = KEY_MAP[e.code];
-        if (key) engine?.setInput({ [key]: false });
+        if (key) engine?.setInput({ [key]: false }, e.code);
       };
       const onHide = () => {
         if (document.hidden) engine?.pause();
@@ -184,7 +184,7 @@ export function MotoRideGame() {
               engineRef.current?.tapStart();
             }}
             aria-label={t(
-              'La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W для вилли. P — пауза.',
+              'La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W или стрелку влево для вилли. P — пауза.',
             )}
           />
           {panel.status !== 'playing' && (
@@ -283,7 +283,7 @@ export function MotoRideGame() {
                 </div>
               </div>
               <p className="game-key-hint mt-2 text-xs text-slate-400">
-                {t('↑ / ↓ — полосы · W — вилли · Пробел — прыжок')}
+                {t('↑ / ↓ — полосы · W или ← — вилли (удерживать) · Пробел — прыжок')}
               </p>
             </div>
             <div>
