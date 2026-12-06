@@ -16,6 +16,17 @@ const privateHeaders = {
 export const config = {
   framework: 'vite',
   routes: [
+    // Only dictionary artwork is public. Listing media also serves private drafts.
+    ...(upstream
+      ? [
+          {
+            src: '^/(api/v1/category-photos/[a-zA-Z0-9_-]+)$',
+            methods: ['GET', 'HEAD'],
+            dest: upstream + '/$1',
+            headers: { 'x-vercel-enable-rewrite-caching': '1' },
+          },
+        ]
+      : []),
     {
       src: '^/((?:api|admin)(?:/.*)?)$',
       ...(upstream ? { dest: upstream + '/$1' } : { status: 503 }),

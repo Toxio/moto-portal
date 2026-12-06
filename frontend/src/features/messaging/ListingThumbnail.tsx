@@ -1,10 +1,11 @@
+import { listingThumbnailUrl } from '@/lib/listingThumbnail';
 import type { Conversation } from './api';
 
 const fallback = '/listing-placeholder.svg';
 
 export function ListingThumbnail({ listing }: { listing: NonNullable<Conversation['listing']> }) {
   const url = listing.imageUrl || fallback;
-  const thumbnail = /^\/api\/v1\/media\/[\w-]+$/.test(url) ? url + '/thumbnail' : url;
+  const thumbnail = listingThumbnailUrl(url);
   return (
     <img
       key={thumbnail}

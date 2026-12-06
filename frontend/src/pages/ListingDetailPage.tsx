@@ -1,3 +1,4 @@
+import { listingThumbnailUrl } from '@/lib/listingThumbnail';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
 import { t } from '@/lib/language';
@@ -319,7 +320,13 @@ function ListingGallery({ title, urls }: { title: string; urls: string[] }) {
                 (i === index ? 'border-accent' : 'border-transparent')
               }
             >
-              <img src={url} alt="" loading="lazy" className="h-12 w-16 object-scale-down" />
+              <img
+                src={listingThumbnailUrl(url)}
+                alt=""
+                loading="lazy"
+                fetchPriority="low"
+                className="h-12 w-16 object-scale-down"
+              />
             </button>
           ))}
         </div>

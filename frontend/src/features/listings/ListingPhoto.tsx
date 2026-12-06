@@ -6,6 +6,7 @@ export function ListingPhoto({ src, alt }: { src: string; alt: string }) {
         <img
           src={src}
           alt={alt}
+          fetchPriority="high"
           className="mx-auto block h-auto max-h-[70svh] w-auto max-w-full object-scale-down"
         />
       </div>
