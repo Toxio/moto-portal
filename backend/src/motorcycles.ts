@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { contentLanguage, translated } from './language.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
@@ -106,7 +107,7 @@ export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient
       };
     },
   );
-  app.get<{ Params: { id: string } }>(
+  app.get<{ Params: { id: string }; Querystring: { v?: string } }>(
     '/api/v1/category-photos/:id',
     {
       schema: {
@@ -138,10 +139,19 @@ export function registerMotorcycleCatalog(app: FastifyInstance, db: PrismaClient
           message: 'Category photo not found',
           requestId: request.id,
         });
+      const image = Buffer.from(photo.image);
+      const version = request.query.v;
+      const matchesContent =
+        typeof version === 'string' &&
+        /^[0-9a-f]{12}$/.test(version) &&
+        createHash('sha256').update(image).digest('hex').startsWith(version);
       return reply
-        .header('cache-control', 'public, max-age=86400')
+        .header(
+          'cache-control',
+          matchesContent ? 'public, max-age=31536000, immutable' : 'public, max-age=2592000',
+        )
         .type('image/webp')
-        .send(Buffer.from(photo.image));
+        .send(image);
     },
   );
   for (const withImages of [false, true]) {
