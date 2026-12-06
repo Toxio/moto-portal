@@ -40,23 +40,23 @@ export function HomePage() {
         <meta name="description" content={t('Мотобарахолка для байкеров Украины и Европы')} />
       </Helmet>
 
-      <section className="relative isolate flex min-h-64 items-end overflow-hidden bg-zinc-950 sm:min-h-[clamp(17rem,45svh,32rem)]">
+      <section className="relative isolate flex min-h-64 items-center overflow-hidden bg-zinc-950 sm:min-h-[clamp(17rem,45svh,32rem)]">
         <img
           src={mockImage('heroMotorcycle', 1920)}
           alt=""
           fetchPriority="high"
           className="absolute inset-0 -z-20 size-full object-cover object-[60%_42%]"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/45 to-black/10" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/35 via-black/60 to-black/60" />
         <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:py-8">
-          <div className="max-w-xl">
+          <div className="mx-auto max-w-xl text-center">
             <h1 className="text-[clamp(3rem,6vw,5.75rem)] leading-none font-bold tracking-tight uppercase">
               La <span className="text-accent">Moto</span>
             </h1>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-white/90 sm:text-base">
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-white/90 sm:text-base">
               {t('Мотоциклы, запчасти и экипировка от байкеров Украины и Европы')}
             </p>
-            <div className="mt-4 grid max-w-md grid-cols-2 gap-2 sm:flex">
+            <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-2 sm:flex sm:justify-center">
               <Link
                 to="/listings"
                 className="bg-accent hover:bg-accent-hover shadow-accent/20 inline-flex items-center justify-center rounded-lg border border-transparent px-3 py-2 text-center text-sm font-semibold text-white shadow-lg"
