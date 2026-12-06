@@ -35,6 +35,18 @@ async function checkAdminClient() {
   assert.equal(typeof page.AdminJS?.UserComponents?.EventPhotoLinks, 'function');
   assert.equal(typeof page.AdminJS?.UserComponents?.EventRejectionReason, 'function');
   assert.equal(typeof page.AdminJS?.UserComponents?.PlacePhoto, 'function');
+  const categoryEditor = (type, category) =>
+    page.AdminJS.UserComponents.ListingCategory({
+      property: { path: 'category' },
+      record: { params: { type, category } },
+    });
+  const selected = categoryEditor('motorcycle', 'retro');
+  assert.equal(selected.props.property.reference, 'MotorcycleType');
+  assert.equal(selected.props.property.type, 'reference');
+  assert.equal(selected.props.record.params.category, 'retro');
+  assert.equal(categoryEditor('part', 'parts'), null);
+  assert.equal(categoryEditor('gear', 'gear'), null);
+  assert.equal(categoryEditor('motorcycle', 'parts').props.record.params.category, null);
   const dictionaryValues = page.AdminJS.UserComponents.DictionaryValues;
   const property = {
     path: 'kinds',

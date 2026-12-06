@@ -191,6 +191,7 @@ export function adminResources(
   eventPhotos: string,
   rejectionReason: string,
   placePhoto: string,
+  listingCategory: string,
 ): ResourceWithOptions[] {
   function configure(
     id: ResourceId,
@@ -352,6 +353,7 @@ export function adminResources(
                 ...(id === 'BikePart' && bilingualDescriptions),
                 ...(id === 'Listing' && {
                   description: { type: 'textarea' },
+                  category: { components: { edit: listingCategory } },
                   partId: { reference: 'BikePart' },
                   source: {
                     reference: 'ListingSourceLabel',

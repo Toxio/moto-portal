@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 accessSync(new URL('./dist/admin-assets/bundle.js', import.meta.url));
 accessSync(new URL('./dist/admin/staff-home.js', import.meta.url));
 accessSync(new URL('./dist/admin/dictionary-values.js', import.meta.url));
+accessSync(new URL('./dist/admin/listing-category.js', import.meta.url));
 accessSync(new URL('./dist/admin/place-photo.js', import.meta.url));
 accessSync(new URL('./dist/admin/event-photo-links.js', import.meta.url));
 accessSync(new URL('./dist/admin/event-rejection-reason.js', import.meta.url));
