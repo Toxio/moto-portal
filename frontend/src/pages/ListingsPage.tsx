@@ -172,7 +172,7 @@ export function ListingsPage() {
         <title>{t('Объявления — La Moto')}</title>
       </Helmet>
 
-      <div className="mx-auto max-w-5xl px-4 py-5">
+      <div className="mx-auto max-w-4xl px-4 py-5">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold">{t('Объявления')}</h1>
           <div className="flex flex-wrap items-center gap-4">
@@ -198,7 +198,6 @@ export function ListingsPage() {
             preferenceKey="la-moto-catalog-model"
             title={t('Поиск по 3D-схеме')}
             className="mt-5"
-            initiallyOpen
           >
             <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
               <InteractiveBikeModel
@@ -220,12 +219,7 @@ export function ListingsPage() {
           </Disclosure>
         )}
 
-        <Disclosure
-          preferenceKey="la-moto-catalog-filters"
-          title={t('Фильтры')}
-          className="mt-5"
-          initiallyOpen
-        >
+        <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-5">
           <form
             key={params.toString()}
             onSubmit={applyFilters}

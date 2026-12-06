@@ -113,10 +113,12 @@ export function HomePage() {
               {t('Все объявления →')}
             </Link>
           </div>
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {loading && !data
-              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40" />)
-              : data?.items.map((l) => <ListingCard key={l.id} listing={l} />)}
+              ? Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-square" />
+                ))
+              : data?.items.map((l) => <ListingCard key={l.id} listing={l} layout="tile" />)}
           </div>
           {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
           {error && (

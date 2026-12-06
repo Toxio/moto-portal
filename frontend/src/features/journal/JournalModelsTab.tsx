@@ -1,3 +1,4 @@
+import { Disclosure } from '@/components/ui/Disclosure';
 import { t } from '@/lib/language';
 import { useAuth } from '@/features/auth/AuthContext';
 import { LegacyFavorites } from './LegacyFavorites';
@@ -55,36 +56,38 @@ export function JournalModelsTab() {
       {user && models && (
         <LegacyFavorites key={user.id} models={models} onImported={retryFavorites} />
       )}
-      <div className="mb-6 flex flex-wrap items-center justify-end gap-4">
-        <Button
-          variant={showFavorites ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => (user ? setShowFavorites(!showFavorites) : openAuthModal())}
-        >
-          {t('❤️ Избранное (')}
-          {favorites.length})
-        </Button>
-      </div>
+      <Disclosure title={t('Фильтры')} preferenceKey="la-moto-journal-filters" className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-4">
+          <Button
+            variant={showFavorites ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => (user ? setShowFavorites(!showFavorites) : openAuthModal())}
+          >
+            {t('❤️ Избранное (')}
+            {favorites.length})
+          </Button>
+        </div>
 
-      <div className="mb-6 flex flex-wrap gap-3">
-        <Select
-          options={[
-            { value: '', label: t('Все бренды') },
-            ...brands.map((b) => ({ value: b, label: b })),
-          ]}
-          aria-label="Марка"
-          value={brand}
-          onChange={setBrand}
-        />
-        <Select options={TYPES} aria-label="Тип" value={type} onChange={setType} />
-        <Input
-          type="number"
-          placeholder={t('Мин. объём см³')}
-          value={minVolume}
-          onChange={(e) => setMinVolume(e.target.value)}
-          className="w-40"
-        />
-      </div>
+        <div className="flex flex-wrap gap-3">
+          <Select
+            options={[
+              { value: '', label: t('Все бренды') },
+              ...brands.map((b) => ({ value: b, label: b })),
+            ]}
+            aria-label="Марка"
+            value={brand}
+            onChange={setBrand}
+          />
+          <Select options={TYPES} aria-label="Тип" value={type} onChange={setType} />
+          <Input
+            type="number"
+            placeholder={t('Мин. объём см³')}
+            value={minVolume}
+            onChange={(e) => setMinVolume(e.target.value)}
+            className="w-40"
+          />
+        </div>
+      </Disclosure>
 
       {error && <RequestError message={t('Не удалось загрузить модели.')} retry={retry} />}
       {favoriteError && (

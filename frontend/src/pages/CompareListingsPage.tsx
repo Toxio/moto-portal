@@ -1,3 +1,4 @@
+import { Disclosure } from '@/components/ui/Disclosure';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
@@ -102,15 +103,17 @@ export function CompareListingsPage() {
       ) : (
         <>
           {bikes.filter(Boolean).length > 1 && (
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="accent-red-600"
-                checked={different}
-                onChange={(e) => setDifferent(e.target.checked)}
-              />
-              {t('Только различия')}
-            </label>
+            <Disclosure title={t('Фильтры')} preferenceKey="la-moto-compare-filters">
+              <label className="inline-flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="accent-red-600"
+                  checked={different}
+                  onChange={(e) => setDifferent(e.target.checked)}
+                />
+                {t('Только различия')}
+              </label>
+            </Disclosure>
           )}
           <table className="glass-panel w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-xl text-left text-sm">
             <caption className="sr-only">{t('Сравнение мотоциклов')}</caption>

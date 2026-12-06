@@ -72,7 +72,8 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     count: items.length,
     enabled: width > 0,
     getItemKey: useCallback((row: number) => items[row].id, [items]),
-    estimateSize: () => (width >= 640 ? 136 : 168),
+    estimateSize: () =>
+      window.matchMedia('(min-width: 64rem)').matches ? 206 : width >= 640 ? 136 : 168,
     initialMeasurementsCache: anchor?.width === width ? anchor.measurements : undefined,
     scrollMargin: top,
     overscan: 3,

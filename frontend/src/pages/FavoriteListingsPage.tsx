@@ -1,3 +1,4 @@
+import { Disclosure } from '@/components/ui/Disclosure';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -30,27 +31,29 @@ export function FavoriteListingsPage() {
       <p className="text-sm text-zinc-300">
         {t('Здесь появится уведомление, когда цена сохранённого объявления снизится.')}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          aria-pressed={!alerts}
-          variant={alerts ? 'secondary' : 'primary'}
-          className={alerts ? undefined : 'border border-transparent'}
-          onClick={() => setParams({})}
-        >
-          {t('Все сохранённые')}
-        </Button>
-        <Button
-          size="sm"
-          aria-pressed={alerts}
-          variant={alerts ? 'primary' : 'secondary'}
-          className={alerts ? 'border border-transparent' : undefined}
-          onClick={() => setParams({ alerts: '1' })}
-        >
-          {t('Снижения цены')}
-          {newDrops > 0 ? ' · ' + newDrops : ''}
-        </Button>
-      </div>
+      <Disclosure title={t('Фильтры')} preferenceKey="la-moto-favorites-filters">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            aria-pressed={!alerts}
+            variant={alerts ? 'secondary' : 'primary'}
+            className={alerts ? undefined : 'border border-transparent'}
+            onClick={() => setParams({})}
+          >
+            {t('Все сохранённые')}
+          </Button>
+          <Button
+            size="sm"
+            aria-pressed={alerts}
+            variant={alerts ? 'primary' : 'secondary'}
+            className={alerts ? 'border border-transparent' : undefined}
+            onClick={() => setParams({ alerts: '1' })}
+          >
+            {t('Снижения цены')}
+            {newDrops > 0 ? ' · ' + newDrops : ''}
+          </Button>
+        </div>
+      </Disclosure>
       {error && <RequestError message={t('Не удалось загрузить избранное.')} retry={retry} />}
       {loading && <p role="status">{t('Загрузка…')}</p>}
       {readError && <p role="alert">{t('Не удалось сохранить изменение. Попробуйте ещё раз.')}</p>}

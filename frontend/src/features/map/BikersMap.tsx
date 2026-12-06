@@ -115,49 +115,51 @@ export function BikersMap({
               </Button>
             )}
           </Disclosure>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-52">
-              <p className="mb-1 text-sm text-zinc-300">{t('Регион карты')}</p>
-              <Select
-                options={REGIONS.map((value) => ({ value, label: t(value) }))}
-                aria-label={t('Регион карты')}
-                value={view.region}
-                onChange={(region) => setView({ region })}
-              />
+          <Disclosure title={t('Фильтры')} preferenceKey="la-moto-map-filters">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-52">
+                <p className="mb-1 text-sm text-zinc-300">{t('Регион карты')}</p>
+                <Select
+                  options={REGIONS.map((value) => ({ value, label: t(value) }))}
+                  aria-label={t('Регион карты')}
+                  value={view.region}
+                  onChange={(region) => setView({ region })}
+                />
+              </div>
+              <div className="min-w-44">
+                <p className="mb-1 text-sm text-zinc-300">{t('Места на карте')}</p>
+                <Select
+                  aria-label={t('Места на карте')}
+                  value={category}
+                  options={[
+                    { value: '', label: t('Все места') },
+                    ...placeOptions(types.data?.items ?? []),
+                  ]}
+                  onChange={setCategory}
+                />
+              </div>
+              <div
+                role="group"
+                aria-label={t('Активность')}
+                className="flex gap-1 rounded-xl border border-white/10 p-1"
+              >
+                {[
+                  ['online', 'Онлайн'],
+                  ['all', t('Все за сутки')],
+                ].map(([value, label]) => (
+                  <Button
+                    key={value}
+                    size="sm"
+                    variant={mode === value ? 'primary' : 'ghost'}
+                    aria-pressed={mode === value}
+                    onClick={() => setMode(value)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
             </div>
-            <div className="min-w-44">
-              <p className="mb-1 text-sm text-zinc-300">{t('Места на карте')}</p>
-              <Select
-                aria-label={t('Места на карте')}
-                value={category}
-                options={[
-                  { value: '', label: t('Все места') },
-                  ...placeOptions(types.data?.items ?? []),
-                ]}
-                onChange={setCategory}
-              />
-            </div>
-            <div
-              role="group"
-              aria-label={t('Активность')}
-              className="flex gap-1 rounded-xl border border-white/10 p-1"
-            >
-              {[
-                ['online', 'Онлайн'],
-                ['all', t('Все за сутки')],
-              ].map(([value, label]) => (
-                <Button
-                  key={value}
-                  size="sm"
-                  variant={mode === value ? 'primary' : 'ghost'}
-                  aria-pressed={mode === value}
-                  onClick={() => setMode(value)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-          </div>
+          </Disclosure>
         </>
       )}
       <MapFrame
