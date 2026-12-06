@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { BIKE_CATEGORIES } from '@/lib/types';
 import { CategoryThumb } from '@/features/home/CategoryThumb';
-import { ListingCard } from '@/features/listings/ListingCard';
+import { HomePremiumCard } from '@/features/home/HomePremiumCard';
 import { HomeMapSection } from '@/features/map/HomeMapSection';
 import { GameTeaser } from '@/game';
 import { RequestError } from '@/components/ui/RequestError';
@@ -30,7 +30,7 @@ export function HomePage() {
   ];
   const { data, loading, error, retry, more } = useListingPages(
     '/api/v1/listings',
-    'isPremium=true&limit=4',
+    'isPremium=true&limit=3',
   );
 
   return (
@@ -113,12 +113,12 @@ export function HomePage() {
               {t('Все объявления →')}
             </Link>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {loading && !data
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-square" />
+              ? Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-[4/3]" />
                 ))
-              : data?.items.map((l) => <ListingCard key={l.id} listing={l} layout="tile" />)}
+              : data?.items.map((l) => <HomePremiumCard key={l.id} listing={l} />)}
           </div>
           {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
           {error && (
