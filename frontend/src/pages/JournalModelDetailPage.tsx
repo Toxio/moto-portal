@@ -25,7 +25,7 @@ function RelatedListings({ brand, model }: { brand: string; model: string }) {
   return (
     <>
       <h2 className="mb-4 font-semibold">{t('Объявления о продаже')}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3">
         {Array.from(listings.values())
           .slice(0, 4)
           .map((item) => (

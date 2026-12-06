@@ -33,23 +33,19 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
   const [focused, setFocused] = useState<number | undefined>(() =>
     anchor ? items.findIndex((item) => item.id === anchor.id) : undefined,
   );
-  const [layout, setLayout] = useState({ width: 0, top: 0, columns: 1, gap: 24 });
+  const [layout, setLayout] = useState({ width: 0, top: 0, gap: 12 });
 
   useLayoutEffect(() => {
     const element = grid.current!;
     function measure() {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
-      const columns = Number(style.getPropertyValue('--catalog-columns'));
       const top = rect.top + window.scrollY;
       const gap = parseFloat(style.columnGap);
       setLayout((old) =>
-        old.width === rect.width &&
-        Math.abs(old.top - top) < 0.5 &&
-        old.columns === columns &&
-        old.gap === gap
+        old.width === rect.width && Math.abs(old.top - top) < 0.5 && old.gap === gap
           ? old
-          : { width: rect.width, top, columns, gap },
+          : { width: rect.width, top, gap },
       );
     }
     measure();
@@ -60,23 +56,23 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  const { columns, width, gap, top } = layout;
+  const { width, gap, top } = layout;
   const rangeExtractor = useCallback(
     (range: Range) => {
       const indexes = defaultRangeExtractor(range);
-      const row = focused === undefined ? undefined : Math.floor(focused / columns);
+      const row = focused;
       if (row !== undefined && !indexes.includes(row))
         return [...indexes, row].sort((a, b) => a - b);
       return indexes;
     },
-    [columns, focused],
+    [focused],
   );
 
   const rows = useWindowVirtualizer({
-    count: Math.ceil(items.length / columns),
+    count: items.length,
     enabled: width > 0,
-    getItemKey: useCallback((row: number) => items[row * columns].id, [items, columns]),
-    estimateSize: () => ((width - gap * (columns - 1)) / columns) * 0.75 + 115,
+    getItemKey: useCallback((row: number) => items[row].id, [items]),
+    estimateSize: () => 168,
     initialMeasurementsCache: anchor?.width === width ? anchor.measurements : undefined,
     scrollMargin: top,
     overscan: 3,
@@ -148,59 +144,58 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     <div
       ref={grid}
       role="list"
-      className="relative mt-8 gap-6 [--catalog-columns:1] sm:[--catalog-columns:2] lg:[--catalog-columns:3] [&_.animate-fade-in]:animate-none [&_a]:block"
+      className="relative mt-8 gap-3 [&_.animate-fade-in]:animate-none [&_a]:block"
       style={{ height: rows.getTotalSize() }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined);
       }}
     >
-      {rows.getVirtualItems().map((row) => (
-        <div
-          key={row.key}
-          role="presentation"
-          data-index={row.index}
-          ref={rows.measureElement}
-          className="absolute inset-x-0 top-0 grid grid-cols-[repeat(var(--catalog-columns),minmax(0,1fr))] gap-6"
-          style={{ transform: `translateY(${row.start - top}px)` }}
-        >
-          {items.slice(row.index * columns, (row.index + 1) * columns).map((listing, column) => {
-            const index = row.index * columns + column;
-            return (
-              <div
-                key={listing.id}
-                role="listitem"
-                aria-posinset={index + 1}
-                aria-setsize={total}
-                data-card={index}
-                data-listing-id={listing.id}
-                ref={listing.id === anchor?.id ? setAnchorCard : undefined}
-                onFocus={() => setFocused(index)}
-                onClickCapture={(event) => {
-                  const link = (event.target as Element).closest('a');
-                  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                    return;
-                  const restoreFocus =
-                    event.detail === 0 ||
-                    ('pointerType' in event.nativeEvent
-                      ? event.nativeEvent.pointerType === 'mouse'
-                      : window.matchMedia('(hover: hover)').matches);
-                  // Browsers can also restore the tapped link independently on Back.
-                  if (!restoreFocus) link.blur();
-                  onOpen({
-                    id: listing.id,
-                    top: link.getBoundingClientRect().top,
-                    width,
-                    measurements: rows.takeSnapshot(),
-                    restoreFocus,
-                  });
-                }}
-              >
-                <ListingCard listing={listing} catalogSearch={search} />
-              </div>
-            );
-          })}
-        </div>
-      ))}
+      {rows.getVirtualItems().map((row) => {
+        const index = row.index;
+        const listing = items[index];
+        return (
+          <div
+            key={row.key}
+            role="presentation"
+            data-index={row.index}
+            ref={rows.measureElement}
+            className="absolute inset-x-0 top-0"
+            style={{ transform: `translateY(${row.start - top}px)` }}
+          >
+            <div
+              key={listing.id}
+              role="listitem"
+              aria-posinset={index + 1}
+              aria-setsize={total}
+              data-card={index}
+              data-listing-id={listing.id}
+              ref={listing.id === anchor?.id ? setAnchorCard : undefined}
+              onFocus={() => setFocused(index)}
+              onClickCapture={(event) => {
+                const link = (event.target as Element).closest('a');
+                if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                  return;
+                const restoreFocus =
+                  event.detail === 0 ||
+                  ('pointerType' in event.nativeEvent
+                    ? event.nativeEvent.pointerType === 'mouse'
+                    : window.matchMedia('(hover: hover)').matches);
+                // Browsers can also restore the tapped link independently on Back.
+                if (!restoreFocus) link.blur();
+                onOpen({
+                  id: listing.id,
+                  top: link.getBoundingClientRect().top,
+                  width,
+                  measurements: rows.takeSnapshot(),
+                  restoreFocus,
+                });
+              }}
+            >
+              <ListingCard listing={listing} catalogSearch={search} />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

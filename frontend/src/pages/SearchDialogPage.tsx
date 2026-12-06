@@ -194,7 +194,7 @@ export default function SearchDialogPage() {
             {dialog.items.length > 0 && (
               <section className="mt-6" aria-label={t('Найденные объявления')}>
                 <h2 className="mb-3 text-xl font-bold">{t('Подходящие объявления')}</h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3">
                   {dialog.items.map((item) => (
                     <ListingCard key={item.id} listing={item} />
                   ))}

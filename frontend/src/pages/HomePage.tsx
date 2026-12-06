@@ -110,7 +110,7 @@ export function HomePage() {
           {types.error && (
             <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
           )}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6 lg:gap-3">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
@@ -121,7 +121,7 @@ export function HomePage() {
                 }
                 className="group bg-secondary hover:border-accent/65 focus-visible:outline-accent relative isolate overflow-hidden rounded-xl border border-white/15 transition-colors"
               >
-                <CategoryThumb imageUrl={cat.imageUrl} />
+                <CategoryThumb imageUrl={cat.imageUrl} className="lg:aspect-[2.4]" />
                 <span className="absolute inset-x-0 bottom-0 px-3 py-2.5 text-sm font-semibold text-white sm:px-4 sm:py-3 sm:text-base">
                   {cat.label}
                 </span>
@@ -137,12 +137,12 @@ export function HomePage() {
               {t('Все объявления →')}
             </Link>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          <div className="grid gap-3">
             {loading && !data
               ? Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-28 sm:aspect-video sm:h-auto" />
+                  <Skeleton key={i} className="h-40" />
                 ))
-              : data?.items.map((l) => <ListingCard key={l.id} listing={l} compact />)}
+              : data?.items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
           {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
           {error && (

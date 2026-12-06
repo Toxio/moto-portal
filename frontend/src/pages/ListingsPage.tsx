@@ -352,9 +352,9 @@ function ListingResults({ query }: { query: string }) {
   return (
     <>
       {loading && !data && (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-3">
           {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="aspect-[4/3]" />
+            <Skeleton key={i} className="h-40" />
           ))}
         </div>
       )}
