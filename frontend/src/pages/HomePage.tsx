@@ -40,63 +40,39 @@ export function HomePage() {
         <meta name="description" content={t('Мотобарахолка для байкеров Украины и Европы')} />
       </Helmet>
 
-      <section className="relative isolate overflow-hidden pb-8 md:max-h-[980px] md:min-h-[max(640px,100svh)] md:pb-0">
-        <div className="absolute inset-0 overflow-hidden">
-          <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat md:hidden"
-            style={{
-              backgroundImage: `url(${mockImage('heroMotorcycle', 1920)})`,
-            }}
-            aria-hidden
-          />
-          <img
-            src={mockImage('heroMotorcycle', 2400)}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 hidden h-full w-full origin-[50%_56%] scale-100 object-cover object-[50%_56%] md:block"
-          />
-        </div>
-        <div className="absolute inset-0 bg-black/55 md:bg-black/20" />
-        <div className="from-primary/70 via-primary/35 absolute inset-0 bg-gradient-to-b to-transparent md:hidden" />
-        <div className="from-primary via-primary/75 absolute inset-0 hidden bg-gradient-to-t from-15% via-45% to-transparent md:block" />
-        <div className="from-primary absolute inset-x-0 bottom-0 hidden h-24 bg-gradient-to-t to-transparent md:block" />
-
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-[5.5rem] md:absolute md:inset-x-0 md:top-[32%] md:pt-0 lg:top-[36%]">
-          <div className="animate-fade-in mx-auto max-w-2xl text-center">
-            <div className="mb-5 flex items-center justify-center gap-3">
-              <span className="bg-accent h-px w-6 sm:w-10" aria-hidden />
-              <p className="text-accent max-w-xs text-sm font-medium tracking-wide sm:max-w-none md:text-base">
-                {t('Больше чем просто мотобарахолка')}
-              </p>
-              <span className="bg-accent h-px w-6 sm:w-10" aria-hidden />
-            </div>
-
-            <h1 className="mb-4 text-[clamp(2.75rem,12vw,7rem)] leading-[0.88] font-bold tracking-[-0.03em] uppercase md:mb-5">
-              <span className="text-white">La </span>
-              <span className="text-accent drop-shadow-[0_0_42px_rgba(220,38,38,0.5)]">Moto</span>
+      <section className="relative isolate flex min-h-64 items-end overflow-hidden bg-zinc-950 sm:min-h-[clamp(17rem,45svh,32rem)]">
+        <img
+          src={mockImage('heroMotorcycle', 1920)}
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 -z-20 size-full object-cover object-[60%_42%]"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/45 to-black/10" />
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:py-8">
+          <div className="max-w-xl">
+            <h1 className="text-[clamp(3rem,6vw,5.75rem)] leading-none font-bold tracking-tight uppercase">
+              La <span className="text-accent">Moto</span>
             </h1>
-
-            <p className="mx-auto mb-6 max-w-lg text-sm leading-relaxed font-light text-white/75 md:mb-9 md:text-lg">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-white/90 sm:text-base">
               {t('Мотоциклы, запчасти и экипировка от байкеров Украины и Европы')}
             </p>
-
-            <div className="mx-auto grid w-full max-w-72 auto-rows-fr gap-3 sm:flex sm:max-w-none sm:justify-center sm:gap-4">
+            <div className="mt-4 grid max-w-md grid-cols-2 gap-2 sm:flex">
               <Link
                 to="/listings"
-                className="bg-accent hover:bg-accent-hover shadow-accent/20 inline-flex items-center justify-center rounded-full border border-transparent px-7 py-3 font-semibold text-white shadow-lg"
+                className="bg-accent hover:bg-accent-hover shadow-accent/20 inline-flex items-center justify-center rounded-lg border border-transparent px-3 py-2 text-center text-sm font-semibold text-white shadow-lg"
               >
                 {t('Смотреть объявления')}
               </Link>
               <Link
                 to="/listings/new"
-                className="border-accent text-accent hover:bg-accent/10 inline-flex items-center justify-center rounded-full border px-7 py-3 font-semibold"
+                className="inline-flex items-center justify-center rounded-lg border border-white/50 bg-black/35 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-black/60"
               >
                 {t('Подать объявление')}
               </Link>
             </div>
             <Link
               to="/search/dialog"
-              className="mt-5 inline-block text-sm text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
+              className="mt-3 inline-block text-sm text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
             >
               {t('Подобрать объявление в диалоге →')}
             </Link>
@@ -110,7 +86,7 @@ export function HomePage() {
           {types.error && (
             <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
           )}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6 lg:gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-3">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
@@ -121,8 +97,8 @@ export function HomePage() {
                 }
                 className="group bg-secondary hover:border-accent/65 focus-visible:outline-accent relative isolate overflow-hidden rounded-xl border border-white/15 transition-colors"
               >
-                <CategoryThumb imageUrl={cat.imageUrl} className="lg:aspect-[2.4]" />
-                <span className="absolute inset-x-0 bottom-0 px-3 py-2.5 text-sm font-semibold text-white sm:px-4 sm:py-3 sm:text-base">
+                <CategoryThumb imageUrl={cat.imageUrl} className="sm:aspect-[1.65]" />
+                <span className="absolute inset-x-0 bottom-0 px-1.5 py-1 text-xs leading-tight font-semibold text-white sm:px-2.5 sm:py-2 sm:text-sm">
                   {cat.label}
                 </span>
               </Link>
@@ -139,9 +115,7 @@ export function HomePage() {
           </div>
           <div className="grid gap-3">
             {loading && !data
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-40" />
-                ))
+              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40" />)
               : data?.items.map((l) => <ListingCard key={l.id} listing={l} />)}
           </div>
           {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}

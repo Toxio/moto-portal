@@ -72,7 +72,7 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     count: items.length,
     enabled: width > 0,
     getItemKey: useCallback((row: number) => items[row].id, [items]),
-    estimateSize: () => 168,
+    estimateSize: () => (width >= 640 ? 136 : 168),
     initialMeasurementsCache: anchor?.width === width ? anchor.measurements : undefined,
     scrollMargin: top,
     overscan: 3,
@@ -144,7 +144,7 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
     <div
       ref={grid}
       role="list"
-      className="relative mt-8 gap-3 [&_.animate-fade-in]:animate-none [&_a]:block"
+      className="relative mt-4 gap-2 [&_.animate-fade-in]:animate-none [&_a]:block"
       style={{ height: rows.getTotalSize() }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined);

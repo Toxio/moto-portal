@@ -172,7 +172,7 @@ export function ListingsPage() {
         <title>{t('Объявления — La Moto')}</title>
       </Helmet>
 
-      <div className="mx-auto max-w-7xl px-4 py-8">
+      <div className="mx-auto max-w-5xl px-4 py-5">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold">{t('Объявления')}</h1>
           <div className="flex flex-wrap items-center gap-4">
