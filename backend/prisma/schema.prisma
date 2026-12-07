@@ -243,6 +243,7 @@ model Listing {
   partKind    PartKind?
   negotiable  Boolean @default(false)
   favorites   ListingFavorite[]
+  premiumRequests PremiumRequest[]
   exchangeMessages ChatMessage[]
   chats       ListingChat[]
   draft       ListingDraft?
@@ -266,6 +267,26 @@ model Listing {
   @@index([ownerId, publishedAt(sort: Desc), id(sort: Desc)])
   @@unique([source, externalId])
   @@map("listings")
+}
+
+enum PremiumState {
+  pending
+  approved
+  rejected
+  closed
+}
+
+model PremiumRequest {
+  id String @id @default(cuid())
+  listingId String
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  state PremiumState @default(pending)
+  reason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([state, createdAt, id])
+  @@index([listingId, createdAt, id])
+  @@map("premium_requests")
 }
 
 model ListingFavorite {

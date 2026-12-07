@@ -791,6 +791,15 @@
           "publicEmail": { "type": "string", "nullable": true },
           "phone": { "type": "string", "nullable": true },
           "status": { "type": "string", "enum": ["published", "sold", "archived"] },
+          "premiumRequest": {
+            "type": "object",
+            "nullable": true,
+            "required": ["state", "reason"],
+            "properties": {
+              "state": { "type": "string", "enum": ["pending", "approved", "rejected", "closed"] },
+              "reason": { "type": "string", "nullable": true }
+            }
+          },
           "version": { "type": "integer", "minimum": 0 }
         },
         "required": [
@@ -3039,6 +3048,51 @@
             }
           },
           "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/listings/{id}/premium-request": {
+      "post": {
+        "operationId": "requestListingPremium",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-6" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }

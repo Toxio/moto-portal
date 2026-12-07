@@ -8,6 +8,8 @@ import { DraftError } from '../drafts/access.js';
 import { adminLocale } from './locale.js';
 import { adminResources, canUseAdminAction } from './resources.js';
 
+import { registerPremiumQueue } from './premium-queue.js';
+
 const rootPath = '/admin';
 const listingsPath = rootPath + '/resources/Listing';
 
@@ -18,6 +20,9 @@ function canOpenRoute(request: FastifyRequest, role: UserRole) {
     action?: string;
     recordId?: string;
   };
+  if (route === '/admin/premium-queue') return true;
+  if (route === '/admin/pages/:pageName')
+    return (request.params as { pageName: string }).pageName === 'Premium';
   if (!resourceId)
     return (
       route === rootPath ||
@@ -61,6 +66,7 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
     'PlacePhoto',
     fileURLToPath(new URL('./place-photo', import.meta.url)),
   );
+  loader.override('SidebarPages', fileURLToPath(new URL('./premium-sidebar', import.meta.url)));
   const admin = new AdminJS({
     rootPath,
     loginPath: '/profile',
@@ -73,6 +79,15 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
       placePhoto,
       listingCategory,
     ),
+    pages: {
+      Premium: {
+        icon: 'Star',
+        component: loader.add(
+          'PremiumQueue',
+          fileURLToPath(new URL('./premium-page', import.meta.url)),
+        ),
+      },
+    },
     componentLoader: loader,
     dashboard: {
       component: loader.add('StaffHome', fileURLToPath(new URL('./staff-home', import.meta.url))),
@@ -135,6 +150,7 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
       });
     });
     panel.get(rootPath + '/', async (_request, reply) => reply.redirect(listingsPath));
+    registerPremiumQueue(panel, db);
     await buildRouter(admin, panel);
     await admin.initialize();
   });

@@ -121,6 +121,70 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     expect(reply.headers['cache-control']).toContain('no-store');
   });
 
+  it('queues Premium once, rejects with a reason, approves atomically and closes withdrawn requests', async () => {
+    const id = randomUUID();
+    await createListing(member.id, id, 'Premium test');
+    const me = await app.inject({ url: '/api/v1/me', headers: { cookie: member.cookie } });
+    const submit = () =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/me/listings/' + id + '/premium-request',
+        headers: { cookie: member.cookie, 'x-csrf-token': me.json().csrfToken },
+      });
+    const queue = '/admin/premium-queue';
+    const headers = { cookie: admin.cookie, origin };
+    const decide = (requestId: string, decision: string, reason?: string) =>
+      app.inject({
+        method: 'POST',
+        url: queue,
+        headers,
+        payload: { id: requestId, decision, reason },
+      });
+    expect((await app.inject({ url: queue, headers: { cookie: member.cookie } })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (
+        await app.inject({
+          url: '/admin/pages/Premium',
+          headers: { ...headers, accept: 'text/html' },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const attempts = await Promise.all([submit(), submit()]);
+    for (const result of attempts)
+      expect(result.json().premiumRequest, result.body).toEqual({ state: 'pending', reason: null });
+    expect(await db.prisma.premiumRequest.count({ where: { listingId: id } })).toBe(1);
+    const list = await app.inject({ url: queue, headers });
+    const first = list.json().rows.find((r: { listing: { id: string } }) => r.listing.id === id);
+    expect(first.listing.owner.id).toBe(member.id);
+    expect((await decide(first.id, 'rejected', '  ')).statusCode).toBe(400);
+    expect((await decide(first.id, 'rejected', 'Проверьте фото')).statusCode).toBe(204);
+    const owned = await app.inject({
+      url: '/api/v1/me/listings',
+      headers: { cookie: member.cookie },
+    });
+    expect(owned.json().items.find((l: { id: string }) => l.id === id).premiumRequest.reason).toBe(
+      'Проверьте фото',
+    );
+    await submit();
+    await db.prisma.listing.update({ where: { id }, data: { status: 'archived' } });
+    expect(
+      await db.prisma.premiumRequest.count({ where: { listingId: id, state: 'closed' } }),
+    ).toBe(1);
+    expect((await submit()).statusCode).toBe(409);
+    await db.prisma.listing.update({ where: { id }, data: { status: 'published' } });
+    await submit();
+    const last = await db.prisma.premiumRequest.findFirstOrThrow({
+      where: { listingId: id, state: 'pending' },
+    });
+    expect((await decide(last.id, 'approved')).statusCode).toBe(204);
+    expect((await decide(last.id, 'rejected', 'Поздно')).statusCode).toBe(409);
+    expect((await db.prisma.listing.findUniqueOrThrow({ where: { id } })).isPremium).toBe(true);
+    expect((await submit()).statusCode).toBe(409);
+    await db.prisma.listing.delete({ where: { id } });
+  });
+
   it('returns each contact email in the administrator user list and omits it from search', async () => {
     const headers = { cookie: admin.cookie };
     const url = resources + '/User/actions';

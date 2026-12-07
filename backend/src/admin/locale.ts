@@ -5,6 +5,7 @@ export const adminLocale: Locale = {
   availableLanguages: ['ru'],
   translations: {
     ru: {
+      pages: { Premium: 'Заявки на Premium' },
       resources: {
         ListingSourceLabel: {
           properties: { name: 'Название (РУС)', nameUk: 'Название (УКР)' },

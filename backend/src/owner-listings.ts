@@ -23,16 +23,37 @@ import {
 
 const ownedFields = {
   ...publicFields,
+  premiumRequests: {
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 1,
+    select: { state: true, reason: true },
+  },
   contactName: true,
   publicEmail: true,
   phone: true,
   status: true,
   revision: true,
-} as const;
+} satisfies Prisma.ListingSelect;
 type OwnedRow = Prisma.ListingGetPayload<{ select: typeof ownedFields }>;
 
-function ownedDto({ status, revision, contactName, publicEmail, phone, ...listing }: OwnedRow) {
-  return { ...listingDto(listing), contactName, publicEmail, phone, status, version: revision };
+function ownedDto({
+  status,
+  revision,
+  contactName,
+  publicEmail,
+  phone,
+  premiumRequests,
+  ...listing
+}: OwnedRow) {
+  return {
+    ...listingDto(listing),
+    premiumRequest: premiumRequests[0] ?? null,
+    contactName,
+    publicEmail,
+    phone,
+    status,
+    version: revision,
+  };
 }
 
 const ownerSchema = {
@@ -45,6 +66,15 @@ const ownerSchema = {
     publicEmail: { type: 'string', nullable: true },
     phone: { type: 'string', nullable: true },
     status: { type: 'string', enum: ['published', 'sold', 'archived'] },
+    premiumRequest: {
+      type: 'object',
+      nullable: true,
+      required: ['state', 'reason'],
+      properties: {
+        state: { type: 'string', enum: ['pending', 'approved', 'rejected', 'closed'] },
+        reason: { type: 'string', nullable: true },
+      },
+    },
     version: versionProperty,
   },
 };
@@ -137,6 +167,38 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
             ? cursorFor(items[limit - 1].publishedAt, items[limit - 1].id)
             : null,
       };
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    prefix + '/:id/premium-request',
+    {
+      schema: {
+        operationId: 'requestListingPremium',
+        params: draftParams,
+        response: { 200: item, 401: error, 403: error, 404: error, 409: error },
+      },
+    },
+    async (request) => {
+      const ownerId = (await requireSession(db, request)).user.id;
+      const { id } = request.params;
+      return db.$transaction(async (tx) => {
+        const [row] = await tx.$queryRaw<{ status: ListingStatus; isPremium: boolean }[]>`
+          SELECT status, "isPremium" FROM listings
+          WHERE id = ${id} AND "ownerId" = ${ownerId} AND "deletedAt" IS NULL FOR UPDATE`;
+        if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
+        if (row.status !== 'published' || row.isPremium)
+          throw new DraftError(409, 'PREMIUM_UNAVAILABLE', 'Обновите список объявлений.');
+        const pending = await tx.premiumRequest.findFirst({
+          where: { listingId: id, state: 'pending' },
+          select: { id: true },
+        });
+        if (!pending) {
+          await tx.premiumRequest.create({ data: { listingId: id } });
+          await tx.listing.update({ where: { id }, data: { revision: { increment: 1 } } });
+        }
+        return ownedDto(await tx.listing.findUniqueOrThrow({ where: { id }, select: ownedFields }));
+      });
     },
   );
 
