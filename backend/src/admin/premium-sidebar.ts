@@ -37,6 +37,13 @@ export default function PremiumSidebar() {
         href,
         isSelected: pathname === href,
       },
+      {
+        id: 'Reports',
+        label: 'Жалобы',
+        icon: 'Flag',
+        href: '/admin/pages/Reports',
+        isSelected: pathname === '/admin/pages/Reports',
+      },
     ],
   });
 }

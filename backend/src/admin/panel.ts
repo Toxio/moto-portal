@@ -1,3 +1,4 @@
+import { registerReportQueue } from './report-queue.js';
 import { fileURLToPath } from 'node:url';
 import AdminJS, { ComponentLoader } from 'adminjs';
 import { buildRouter } from '@adminjs/fastify';
@@ -20,9 +21,9 @@ function canOpenRoute(request: FastifyRequest, role: UserRole) {
     action?: string;
     recordId?: string;
   };
-  if (route === '/admin/premium-queue') return true;
+  if (route === '/admin/premium-queue' || route === '/admin/report-queue') return true;
   if (route === '/admin/pages/:pageName')
-    return (request.params as { pageName: string }).pageName === 'Premium';
+    return ['Premium', 'Reports'].includes((request.params as { pageName: string }).pageName);
   if (!resourceId)
     return (
       route === rootPath ||
@@ -80,6 +81,13 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
       listingCategory,
     ),
     pages: {
+      Reports: {
+        icon: 'Flag',
+        component: loader.add(
+          'ListingReports',
+          fileURLToPath(new URL('./report-page', import.meta.url)),
+        ),
+      },
       Premium: {
         icon: 'Star',
         component: loader.add(
@@ -151,6 +159,7 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
     });
     panel.get(rootPath + '/', async (_request, reply) => reply.redirect(listingsPath));
     registerPremiumQueue(panel, db);
+    registerReportQueue(panel, db);
     await buildRouter(admin, panel);
     await admin.initialize();
   });

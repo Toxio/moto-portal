@@ -243,6 +243,7 @@ model Listing {
   partKind    PartKind?
   negotiable  Boolean @default(false)
   favorites   ListingFavorite[]
+  reports ListingReport[]
   premiumRequests PremiumRequest[]
   exchangeMessages ChatMessage[]
   chats       ListingChat[]
@@ -590,4 +591,17 @@ model MapPlace {
   @@unique([authorId, requestKey])
   @@index([state, region, lat, lng])
   @@index([authorId, createdAt])
+}
+
+model ListingReport {
+  id String @id @default(cuid())
+  listingId String
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reason String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  reviewed Boolean @default(false)
+
+  @@index([reviewed, createdAt, id])
+  @@index([listingId])
+  @@map("listing_reports")
 }

@@ -1,3 +1,4 @@
+import { registerListingReports } from './listing-reports.js';
 import { PrismaClient } from '@prisma/client';
 import { registerAdmin } from './admin/panel.js';
 import { registerDrafts } from './drafts/routes.js';
@@ -94,6 +95,7 @@ export async function buildApp({
     const privateRoute =
       route.startsWith('/api/v1/auth/') ||
       route === '/api/v1/me' ||
+      route === '/api/v1/listings/:id/reports' ||
       route === '/api/v1/event-submissions' ||
       route.startsWith('/api/v1/event-photos/') ||
       route.startsWith('/api/v1/me/') ||
@@ -117,6 +119,7 @@ export async function buildApp({
   });
   registerOAuth(app, db, oauth);
   registerCatalog(app, db);
+  registerListingReports(app, db);
   registerPortal(app, db);
   registerSearch(app, db);
   registerSearchDialog(app, db);

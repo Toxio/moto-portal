@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto';
-import { isIP } from 'node:net';
+import { countAttempt, clientAddress } from '../rate-limit.js';
 import type { PrismaClient } from '@prisma/client';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { DraftError } from '../drafts/access.js';
+import type { FastifyInstance } from 'fastify';
 import {
   changeCredentials,
   type CredentialChange,
@@ -14,29 +12,6 @@ import {
 } from './password.js';
 import { bikeIcons } from './profile.js';
 import { issueSession, requireSession, recentlyIssued } from './session.js';
-
-function clientAddress(request: FastifyRequest) {
-  const forwarded = request.headers['x-vercel-forwarded-for'];
-  if (process.env.VERCEL === '1' && typeof forwarded === 'string' && isIP(forwarded))
-    return forwarded;
-  return request.ip;
-}
-
-async function countAttempt(db: PrismaClient, scope: string, value: string, limit: number) {
-  const key = createHash('sha256')
-    .update(scope + ':' + value)
-    .digest('hex');
-  // Reserve an attempt before scrypt. One atomic counter is shared by all API instances.
-  const entries = await db.$queryRaw<{ attempts: number }[]>`
-    INSERT INTO password_rate_limits (key, attempts, "expiresAt")
-    VALUES (${key}, 1, now() + interval '15 minutes')
-    ON CONFLICT (key) DO UPDATE SET attempts = password_rate_limits.attempts + 1
-    WHERE password_rate_limits.attempts < ${limit}
-    RETURNING attempts
-  `;
-  if (!entries.length)
-    throw new DraftError(429, 'RATE_LIMITED', 'Слишком много попыток. Попробуйте через 15 минут.');
-}
 
 const profile = { $ref: 'SessionProfile#' };
 const error = { $ref: 'ApiError#' };

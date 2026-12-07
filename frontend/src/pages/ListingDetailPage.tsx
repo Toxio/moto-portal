@@ -1,3 +1,4 @@
+import { ListingReport } from '@/features/listings/ListingReport';
 import { listingThumbnailUrl } from '@/lib/listingThumbnail';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -160,6 +161,7 @@ export function ListingDetailPage() {
           </div>
           <SellerContacts listing={listing} own={user?.id === listing.sellerId} />
         </div>
+        <ListingReport key={listing.id} id={listing.id} />
         {listing.type === 'motorcycle' && listing.sellerId && !listing.sourceLabel && (
           <ExchangeOffers
             key={listing.id + ':' + (user?.id ?? 'guest')}

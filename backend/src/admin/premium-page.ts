@@ -97,24 +97,42 @@ export default function PremiumQueue() {
   return h(
     Box,
     { p: 'xl', variant: 'white' },
-    h(H2, null, 'Заявки на Premium'),
     h(
-      'div',
-      { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-      ...Object.entries(tabs).map(([key, label]) =>
-        h(
-          Button,
-          {
-            key,
-            variant: state === key ? 'primary' : 'light',
-            disabled: busy,
-            onClick: () => {
-              setError('');
-              setState(key as State);
-              setPage(1);
+      'header',
+      {
+        style: {
+          display: 'grid',
+          gap: 12,
+          marginBottom: 20,
+          paddingBottom: 16,
+          borderBottom: '1px solid #e4e7eb',
+        },
+      },
+      h(H2, { style: { margin: 0, fontSize: 24, lineHeight: 1.25 } }, 'Заявки на Premium'),
+      h(
+        'div',
+        {
+          role: 'group',
+          'aria-label': 'Статус заявки',
+          style: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+        },
+        ...Object.entries(tabs).map(([key, label]) =>
+          h(
+            Button,
+            {
+              key,
+              'aria-pressed': state === key,
+              style: { padding: '6px 12px', minHeight: 36 },
+              variant: state === key ? 'primary' : 'light',
+              disabled: busy,
+              onClick: () => {
+                setError('');
+                setState(key as State);
+                setPage(1);
+              },
             },
-          },
-          label + (key === 'pending' && data ? ' (' + data.pending + ')' : ''),
+            label + (key === 'pending' && data ? ' (' + data.pending + ')' : ''),
+          ),
         ),
       ),
     ),

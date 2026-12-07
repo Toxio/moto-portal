@@ -121,6 +121,44 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     expect(reply.headers['cache-control']).toContain('no-store');
   });
 
+  it('accepts guest reports on published listings and lets only staff review them', async () => {
+    const queue = '/admin/report-queue';
+    const url = '/api/v1/listings/' + sample + '/reports';
+    const send = (reason: string) => app.inject({ method: 'POST', url, payload: { reason } });
+    expect((await send('   ')).statusCode).toBe(400);
+    expect((await send('  Объявление скопировано  ')).statusCode).toBe(204);
+    expect((await app.inject({ url: queue })).statusCode).toBe(401);
+    expect((await app.inject({ url: queue, headers: { cookie: member.cookie } })).statusCode).toBe(
+      403,
+    );
+    const headers = { cookie: admin.cookie, origin };
+    const result = await app.inject({ url: queue, headers });
+    const report = result
+      .json()
+      .rows.find((r: { listing: { id: string } }) => r.listing.id === sample);
+    expect(report.reason).toBe('Объявление скопировано');
+    expect(
+      (await app.inject({ method: 'POST', url: queue, headers, payload: { id: report.id } }))
+        .statusCode,
+    ).toBe(204);
+    const reviewed = await app.inject({ url: queue + '?reviewed=true', headers });
+    expect(reviewed.json().rows.some((r: { id: string }) => r.id === report.id)).toBe(true);
+    expect(
+      await db.prisma.staffAuditLog.count({
+        where: { recordId: report.id, actorId: admin.id, action: 'reviewed' },
+      }),
+    ).toBe(1);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/api/v1/listings/missing/reports',
+          payload: { reason: 'Ошибка' },
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
   it('queues Premium once, rejects with a reason, approves atomically and closes withdrawn requests', async () => {
     const id = randomUUID();
     await createListing(member.id, id, 'Premium test');
