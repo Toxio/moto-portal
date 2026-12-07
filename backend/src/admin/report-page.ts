@@ -49,20 +49,42 @@ export default function ReportPage() {
   return h(
     Box,
     { p: 'xl', variant: 'white' },
-    h(H2, null, 'Жалобы на объявления'),
-    ...[false, true].map((value) =>
-      h(
-        Button,
-        {
-          key: String(value),
-          variant: value === reviewed ? 'primary' : 'light',
-          disabled: busy,
-          onClick: () => {
-            setReviewed(value);
-            setPage(1);
-          },
+    h(
+      'header',
+      {
+        style: {
+          display: 'grid',
+          gap: 12,
+          marginBottom: 20,
+          paddingBottom: 16,
+          borderBottom: '1px solid #e4e7eb',
         },
-        value ? 'Рассмотренные' : 'Новые',
+      },
+      h(H2, { style: { margin: 0, fontSize: 24, lineHeight: 1.25 } }, 'Жалобы на объявления'),
+      h(
+        'div',
+        {
+          role: 'group',
+          'aria-label': 'Статус жалобы',
+          style: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+        },
+        ...[false, true].map((value) =>
+          h(
+            Button,
+            {
+              key: String(value),
+              'aria-pressed': value === reviewed,
+              style: { padding: '6px 12px', minHeight: 36 },
+              variant: value === reviewed ? 'primary' : 'light',
+              disabled: busy,
+              onClick: () => {
+                setReviewed(value);
+                setPage(1);
+              },
+            },
+            value ? 'Рассмотренные' : 'Новые',
+          ),
+        ),
       ),
     ),
     error &&
