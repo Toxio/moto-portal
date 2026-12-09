@@ -119,7 +119,9 @@ export function ListingDetailPage() {
             )}
             {listing.type === 'gear' && <GearSummary fields={listing} />}
             <MotorcycleSummary details={listing.motorcycle} />
-            <p className="text-muted mb-6">{listing.description}</p>
+            <p className="mb-6 max-w-prose leading-relaxed wrap-anywhere whitespace-pre-wrap text-zinc-200">
+              {listing.description}
+            </p>
 
             <div className="mb-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
               {listing.brand && listing.type !== 'gear' && (

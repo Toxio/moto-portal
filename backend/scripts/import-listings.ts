@@ -25,6 +25,7 @@ const allowed = new Set([
   'photoFiles',
   'sourceGroup',
   'sellerPhone',
+  'negotiable',
 ]);
 const mime = new Map([
   ['.jpg', 'image/jpeg'],
@@ -85,7 +86,19 @@ const entries = [];
 for (const [index, post] of posts.entries()) {
   if (!post || typeof post !== 'object' || Object.keys(post).some((key) => !allowed.has(key)))
     throw new Error('Неизвестные поля в записи ' + (index + 1));
-  const { externalId: postId, publishedAt, photoFiles, sourceGroup, sellerPhone, ...fields } = post;
+  const {
+    externalId: postId,
+    publishedAt,
+    photoFiles,
+    sourceGroup,
+    sellerPhone,
+    negotiable,
+    ...fields
+  } = post;
+  if (negotiable !== undefined && (typeof negotiable !== 'boolean' || fields.type !== 'motorcycle'))
+    throw new Error(
+      'Поле negotiable ожидает логическое значение для мотоцикла, запись ' + (index + 1),
+    );
   if (fields.phone === undefined && sellerPhone) fields.phone = sellerPhone;
   const externalId = postId ?? motorcycleKey(sourceGroup, sellerPhone, fields);
   if (typeof externalId !== 'string' || !externalId.trim() || externalId.length > 512)
@@ -102,7 +115,7 @@ for (const [index, post] of posts.entries()) {
   if (photoFiles && fields.imageUrls) throw new Error('Укажите один источник фотографий.');
   const photos = photoFiles ? await loadPhotos(photoFiles) : [];
   if (photos.length) fields.imageUrls = photos.map((p) => '/api/v1/media/' + p.id);
-  entries.push({ externalId: externalId.trim(), date, fields, photos });
+  entries.push({ externalId: externalId.trim(), date, fields, photos, negotiable });
 }
 const { prisma } = connectDatabase(databaseUrl(process.env.DATABASE_URL));
 try {
@@ -111,8 +124,9 @@ try {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(7408, 1)`;
       let count = 0;
       let addedPhotos = false;
-      for (const { externalId, date, fields, photos } of entries) {
+      for (const { externalId, date, fields, photos, negotiable } of entries) {
         const listing = await prepareListing(tx, null, { ...fields, source });
+        if (negotiable !== undefined) listing.motorcycle = { negotiable };
         const [created] = await tx.listing.createManyAndReturn({
           data: [{ ...listing, externalId, createdAt: date, publishedAt: date }],
           skipDuplicates: true,

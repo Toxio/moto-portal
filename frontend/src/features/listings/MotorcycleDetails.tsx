@@ -115,32 +115,33 @@ export function MotorcycleDetails({
 }
 export function MotorcycleSummary({ details }: { details: DraftFields['motorcycle'] }) {
   if (!details) return null;
+  const entries = Object.entries(details).filter(
+    ([key, value]) => key !== 'negotiable' && Boolean(value),
+  );
+  if (!entries.length) return null;
   const labels: Record<string, string> = {
     ...Object.fromEntries(Object.entries(groups).map(([k, [v]]) => [k, v])),
     engine: t('Объём, см³'),
     contact: t('Контактное лицо'),
     phone: 'Телефон',
     email: 'Email',
-    negotiable: t('Возможен торг'),
   };
   return (
     <dl className="my-4 grid gap-2 text-sm">
-      {Object.entries(details)
-        .filter(([, v]) => Boolean(v))
-        .map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-muted">{t(labels[k])}</dt>
-            <dd>
-              {Array.isArray(v)
-                ? v.map(t).join(' · ')
-                : v === true
-                  ? t('Да')
-                  : typeof v === 'string' && k in groups
-                    ? t(v)
-                    : v}
-            </dd>
-          </div>
-        ))}
+      {entries.map(([k, v]) => (
+        <div key={k}>
+          <dt className="text-muted">{t(labels[k])}</dt>
+          <dd>
+            {Array.isArray(v)
+              ? v.map(t).join(' · ')
+              : v === true
+                ? t('Да')
+                : typeof v === 'string' && k in groups
+                  ? t(v)
+                  : v}
+          </dd>
+        </div>
+      ))}
     </dl>
   );
 }
