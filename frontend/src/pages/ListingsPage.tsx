@@ -205,7 +205,7 @@ export function ListingsPage() {
         <form
           role="search"
           aria-label={t('Поиск в разделе')}
-          className="mt-5 flex items-stretch gap-2"
+          className="mt-5 flex h-[2.875rem] items-stretch gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             const value = String(new FormData(event.currentTarget).get('q') ?? '').trim();
@@ -257,7 +257,11 @@ export function ListingsPage() {
           </Disclosure>
         )}
 
-        <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-3">
+        <Disclosure
+          preferenceKey="la-moto-catalog-filters"
+          title={t('Фильтры')}
+          className="mt-3 [&:not([open])]:h-[2.875rem] [&:not([open])>summary]:h-full [&:not([open])>summary]:min-h-0 [&:not([open])>summary]:py-0"
+        >
           <form
             key={params.toString()}
             onSubmit={applyFilters}
