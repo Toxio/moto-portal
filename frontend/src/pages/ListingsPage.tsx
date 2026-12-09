@@ -260,7 +260,7 @@ export function ListingsPage() {
         <Disclosure
           preferenceKey="la-moto-catalog-filters"
           title={t('Фильтры')}
-          className="mt-3 [&:not([open])]:h-[2.875rem] [&:not([open])>summary]:h-full [&:not([open])>summary]:min-h-0 [&:not([open])>summary]:py-0"
+          className="mt-3 [&>summary]:h-11 [&>summary]:min-h-0 [&>summary]:py-0"
         >
           <form
             key={params.toString()}
