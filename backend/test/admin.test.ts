@@ -117,7 +117,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
       headers: { cookie: admin.cookie, accept: 'text/html' },
     });
     expect(reply.statusCode).toBe(200);
-    expect(reply.headers['content-type']).toContain('text/html');
+    expect(reply.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(reply.rawPayload.subarray(0, 1024).toString()).toContain('<meta charset="utf-8">');
     expect(reply.headers['cache-control']).toContain('no-store');
   });
 

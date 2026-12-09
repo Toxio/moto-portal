@@ -114,6 +114,18 @@ export async function registerAdmin(app: FastifyInstance, db: PrismaClient, publ
     panel.addHook('onRoute', (route) => {
       route.schema = { ...route.schema, hide: true };
     });
+    panel.addHook('onSend', async (_request, reply, payload) => {
+      const mime = String(reply.getHeader('content-type') ?? '').split(';')[0];
+      if (mime === 'text/javascript' || mime === 'application/javascript')
+        reply.type(mime + '; charset=utf-8');
+      if (mime !== 'text/html') return payload;
+      reply.type('text/html; charset=utf-8');
+      // AdminJS places the encoding declaration after its large inline translation store.
+      if (typeof payload !== 'string') return payload;
+      return payload
+        .replace('</script>\n      <meta charset="utf-8">', '</script>')
+        .replace(/^(\s*<!doctype html>\s*<html[^>]*>\s*<head>)/i, '$1<meta charset="utf-8">');
+    });
     panel.addHook('onRequest', async (request, reply) => {
       reply.header('cache-control', 'private, no-store');
       const route = request.routeOptions.url ?? '';
