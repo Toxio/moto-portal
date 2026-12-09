@@ -7,7 +7,7 @@ export function ListingPhoto({ src, alt }: { src: string; alt: string }) {
           src={src}
           alt={alt}
           fetchPriority="high"
-          className="mx-auto block h-auto max-h-[70svh] w-auto max-w-full object-scale-down"
+          className="block aspect-[4/3] max-h-[70svh] w-full object-scale-down"
         />
       </div>
     </div>
