@@ -91,6 +91,8 @@ export function ListingsPage() {
   const kind = gear ? kindFrom(params.get('gearKind')) : undefined;
   const gearConfig = kind && gearKinds[kind];
   const keyword = params.get('q')?.trim() || '';
+  const [searchText, setSearchText] = useState(keyword);
+  useLayoutEffect(() => setSearchText(keyword), [keyword, tab]);
   const query: ListingQuery = {
     q: keyword || undefined,
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
@@ -211,10 +213,14 @@ export function ListingsPage() {
           }}
         >
           <Input
-            key={tab + ':' + keyword}
             type="search"
             name="q"
-            defaultValue={keyword}
+            value={searchText}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setSearchText(value);
+              if (keyword && !value.trim()) updateParam('q', null);
+            }}
             maxLength={200}
             enterKeyHint="search"
             aria-label={t('Поиск в разделе')}
