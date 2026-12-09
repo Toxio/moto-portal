@@ -200,32 +200,6 @@ export function ListingsPage() {
           onChange={(newTab) => setParams(keyword ? { tab: newTab, q: keyword } : { tab: newTab })}
         />
 
-        {tab === 'parts' && (
-          <Disclosure
-            preferenceKey="la-moto-catalog-model"
-            title={t('Поиск по 3D-схеме')}
-            className="mt-5"
-          >
-            <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
-              <InteractiveBikeModel
-                activePart={query.partId}
-                onPartSelect={(partId) => updateParam('part', partId)}
-                linkToListings={false}
-                viewerHeight={360}
-                cameraZoom={1.1}
-                className="mx-auto max-w-2xl"
-              />
-            </Suspense>
-            {query.partId && (
-              <div className="mt-4 flex justify-center">
-                <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
-                  {t('Сбросить выбранную деталь')}
-                </Button>
-              </div>
-            )}
-          </Disclosure>
-        )}
-
         <form
           role="search"
           aria-label={t('Поиск в разделе')}
@@ -250,6 +224,33 @@ export function ListingsPage() {
             {t('Найти')}
           </Button>
         </form>
+
+        {tab === 'parts' && (
+          <Disclosure
+            preferenceKey="la-moto-catalog-model"
+            title={t('Поиск по 3D-схеме')}
+            className="mt-3"
+          >
+            <Suspense fallback={<Skeleton className="mx-auto h-56 max-w-2xl rounded-xl" />}>
+              <InteractiveBikeModel
+                activePart={query.partId}
+                onPartSelect={(partId) => updateParam('part', partId)}
+                linkToListings={false}
+                viewerHeight={360}
+                cameraZoom={1.1}
+                className="mx-auto max-w-2xl"
+              />
+            </Suspense>
+            {query.partId && (
+              <div className="mt-4 flex justify-center">
+                <Button variant="ghost" size="sm" onClick={() => updateParam('part', null)}>
+                  {t('Сбросить выбранную деталь')}
+                </Button>
+              </div>
+            )}
+          </Disclosure>
+        )}
+
         <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-3">
           <form
             key={params.toString()}
