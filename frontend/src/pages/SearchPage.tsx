@@ -107,7 +107,7 @@ export function SearchPage() {
           method="get"
           role="search"
           aria-label={t('Поиск по порталу')}
-          className="mb-3 flex items-center gap-2"
+          className="mb-3 flex items-stretch gap-2"
         >
           <Input
             aria-label={t('Поисковый запрос')}

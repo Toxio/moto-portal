@@ -205,7 +205,7 @@ export function ListingsPage() {
         <form
           role="search"
           aria-label={t('Поиск в разделе')}
-          className="mt-5 flex items-center gap-2"
+          className="mt-5 flex items-stretch gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             const value = String(new FormData(event.currentTarget).get('q') ?? '').trim();
