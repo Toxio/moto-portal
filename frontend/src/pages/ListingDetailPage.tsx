@@ -1,14 +1,13 @@
 import { ListingReport } from '@/features/listings/ListingReport';
-import { listingThumbnailUrl } from '@/lib/listingThumbnail';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
 import { t } from '@/lib/language';
 import { ExchangeOffers } from '@/features/exchange/ExchangeOffers';
 import { ListingActions } from '@/features/saved/ListingActions';
-import { ListingPhoto } from '@/features/listings/ListingPhoto';
+import { ListingGallery } from '@/features/listings/ListingGallery';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Badge } from '@/components/ui/Badge';
@@ -308,39 +307,5 @@ function SellerContacts({
         )}
       </div>
     </section>
-  );
-}
-
-function ListingGallery({ title, urls }: { title: string; urls: string[] }) {
-  const [index, setIndex] = useState(0);
-  return (
-    <>
-      <ListingPhoto src={urls[index] ?? urls[0]} alt={title} />
-      {urls.length > 1 && (
-        <div className="flex flex-wrap gap-2 p-3" aria-label={t('Фотографии объявления')}>
-          {urls.map((url, i) => (
-            <button
-              key={url}
-              type="button"
-              onClick={() => setIndex(i)}
-              aria-label={t('Показать фото ') + (i + 1)}
-              aria-pressed={i === index}
-              className={
-                'overflow-hidden rounded border-2 ' +
-                (i === index ? 'border-accent' : 'border-transparent')
-              }
-            >
-              <img
-                src={listingThumbnailUrl(url)}
-                alt=""
-                loading="lazy"
-                fetchPriority="low"
-                className="h-12 w-16 object-scale-down"
-              />
-            </button>
-          ))}
-        </div>
-      )}
-    </>
   );
 }
