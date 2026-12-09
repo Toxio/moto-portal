@@ -12,18 +12,25 @@ export function formatPrice(price: number, currency: string): string {
   }).format(price);
 }
 
-export function listingPrice(item: {
-  price?: number;
-  currency?: string;
+type ListingTerms = {
   dealMode?: string;
   negotiable?: boolean;
   motorcycle?: { negotiable?: boolean };
-}): string {
+};
+
+export function allowsNegotiation(item: ListingTerms) {
+  return (
+    item.dealMode !== 'exchange' &&
+    item.dealMode !== 'free' &&
+    (item.motorcycle?.negotiable ?? item.negotiable ?? false)
+  );
+}
+
+export function listingPrice(item: ListingTerms & { price?: number; currency?: string }): string {
   if (item.dealMode === 'exchange') return t('Обмен');
   if (item.dealMode === 'free') return t('Бесплатно');
   if (item.price === undefined || !item.currency) return '';
-  const negotiable = item.motorcycle?.negotiable ?? item.negotiable;
-  return formatPrice(item.price, item.currency) + (negotiable ? ' · Торг' : '');
+  return formatPrice(item.price, item.currency) + (allowsNegotiation(item) ? ' · Торг' : '');
 }
 
 export function formatMileage(km: number): string {

@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { RequestError } from '@/components/ui/RequestError';
 import type { ResponseBody } from '@/lib/api';
 import { useListing } from '@/hooks/useListings';
-import { formatDate, formatMileage, listingPrice } from '@/lib/utils';
+import { allowsNegotiation, formatDate, formatMileage, listingPrice } from '@/lib/utils';
 
 function BrandName({ name }: { name: string }) {
   const { data } = useApiGet('/api/v1/motorcycle-brands');
@@ -154,6 +154,12 @@ export function ListingDetailPage() {
                 <span className="text-muted">{t('Город')}</span>
                 <p className="font-medium">{listing.city}</p>
               </div>
+              {allowsNegotiation(listing) && (
+                <div>
+                  <span className="text-muted">{t('Возможен торг')}</span>
+                  <p className="font-medium">{t('Да')}</p>
+                </div>
+              )}
             </div>
 
             <p className="text-xs text-zinc-400">
