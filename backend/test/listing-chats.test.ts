@@ -141,6 +141,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         amount: 1200.5,
         currency: 'USD',
       });
+      const mineUrl = "/api/v1/listings/" + listingId + "/exchange-offers?mine=true";
+      expect((await app.inject({ url: mineUrl, headers: buyer.headers })).json().items).toEqual([offer]);
+      expect((await app.inject({ url: mineUrl, headers: stranger.headers })).json().items).toEqual([]);
+      const edit = { ...terms, requestKey: randomUUID(), editId: offer.id, amount: 3000 };
+      expect((await propose(edit, stranger)).statusCode).toBe(404);
+      expect((await propose(edit)).statusCode).toBe(200);
+      expect(await publicOffers()).toEqual([{ ...offer, amount: 3000 }]);
       expect(offer).not.toHaveProperty('chatId');
       expect((await inbox(seller)).json().items[0]).toMatchObject({
         unreadCount: 1,

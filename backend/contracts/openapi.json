@@ -4281,6 +4281,7 @@
             "name": "cursor",
             "required": false
           },
+          { "schema": { "type": "boolean" }, "in": "query", "name": "mine", "required": false },
           {
             "schema": { "type": "string", "minLength": 1, "maxLength": 200 },
             "in": "path",
@@ -4383,6 +4384,7 @@
                   "targetId": { "type": "string", "minLength": 1, "maxLength": 200 },
                   "offeredId": { "type": "string", "minLength": 1, "maxLength": 200 },
                   "requestKey": { "type": "string", "format": "uuid" },
+                  "editId": { "type": "string", "format": "uuid" },
                   "payer": { "type": "string", "enum": ["none", "proposer", "seller"] },
                   "amount": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
                   "currency": { "type": "string", "enum": ["USD", "UAH", "EUR"] }

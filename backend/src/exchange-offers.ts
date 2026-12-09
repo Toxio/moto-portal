@@ -27,6 +27,7 @@ type Input = {
   targetId: string;
   offeredId: string;
   requestKey: string;
+  editId?: string;
   payer: ExchangeSnapshot['payer'];
   amount: number;
   currency: Currency;
@@ -75,7 +76,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
       };
     },
   );
-  app.get<{ Params: { id: string }; Querystring: { cursor?: string } }>(
+  app.get<{ Params: { id: string }; Querystring: { cursor?: string; mine?: boolean } }>(
     '/api/v1/listings/:id/exchange-offers',
     {
       schema: {
@@ -83,7 +84,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
         params,
         querystring: {
           type: 'object',
-          properties: { cursor: { type: 'string', minLength: 1, maxLength: 512 } },
+          properties: { cursor: { type: 'string', minLength: 1, maxLength: 512 }, mine: { type: 'boolean' } },
           additionalProperties: false,
         },
         response: {
@@ -110,8 +111,10 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
       const cut = req.query.cursor ? readCursor(req.query.cursor) : null;
       if (req.query.cursor && !cut)
         throw new DraftError(400, 'INVALID_CURSOR', 'Некорректный курсор.');
+      const senderId = req.query.mine ? (await requireSession(db, req)).userId : undefined;
       const rows = await db.chatMessage.findMany({
         where: {
+          senderId,
           chat: { listingId: req.params.id, listing: published },
           offeredListing: published,
           exchangeState: 'active',
@@ -121,7 +124,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
           }),
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: 7,
+        take: req.query.mine ? undefined : 7,
         select: {
           id: true,
           createdAt: true,
@@ -130,7 +133,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
           offeredListing: { select: { title: true, imageUrl: true } },
         },
       });
-      const page = rows.slice(0, 6);
+      const page = req.query.mine ? rows : rows.slice(0, 6);
       return {
         items: page.map((row) => ({
           ...(row.exchange as ExchangeSnapshot),
@@ -138,7 +141,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
           id: row.id,
           proposerId: row.senderId,
         })),
-        nextCursor: rows.length > 6 ? cursorFor(page[5].createdAt, page[5].id) : null,
+        nextCursor: rows.length > page.length ? cursorFor(page[5].createdAt, page[5].id) : null,
       };
     },
   );
@@ -156,6 +159,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
             targetId: idSchema,
             offeredId: idSchema,
             requestKey: uuid,
+            editId: uuid,
             payer: { type: 'string', enum: exchangePayers },
             amount: { type: 'number', minimum: 0, maximum: 9999999999.99 },
             currency: { type: 'string', enum: ['USD', 'UAH', 'EUR'] },
@@ -198,6 +202,26 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
           amount,
           currency: payer === 'none' ? target.currency : currency,
         };
+        if (req.body.editId) {
+          const updated = await tx.listingChat.update({
+            where: { id: chat.id },
+            data: { revision: { increment: 1 } },
+            select: { revision: true },
+          });
+          const changed = await tx.chatMessage.updateMany({
+            where: {
+              id: req.body.editId,
+              chatId: chat.id,
+              senderId: userId,
+              offeredListingId: offeredId,
+              exchangeState: 'active',
+              deletedAt: null,
+            },
+            data: { exchange: snapshot, editedAt: new Date(), revision: updated.revision },
+          });
+          if (!changed.count) throw unavailable();
+          return { chatId: chat.id };
+        }
         await appendChatMessage(
           tx,
           chat.id,

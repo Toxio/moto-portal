@@ -34,9 +34,20 @@ export function ExchangeOffers({
     cursor ? 'cursor=' + encodeURIComponent(cursor) : '',
     id,
   );
+  const ownOffers = useApiGet(
+    '/api/v1/listings/{id}/exchange-offers',
+    'mine=true',
+    id,
+    !!user && !own,
+  );
+  const mine =
+    ownOffers.data?.items ??
+    list.data?.items.filter((offer) => offer.proposerId === user?.id) ??
+    [];
   function refresh() {
     setCursor('');
     list.retry();
+    ownOffers.retry();
   }
   return (
     <section
@@ -49,7 +60,7 @@ export function ExchangeOffers({
         </h2>
         {!own && (
           <Button
-            disabled={loading}
+            disabled={loading || ownOffers.loading}
             variant={expanded ? 'secondary' : 'outline'}
             size="sm"
             aria-expanded={expanded && !!user}
@@ -62,13 +73,20 @@ export function ExchangeOffers({
               setExpanded(!expanded);
             }}
           >
-            {t(expanded ? 'Закрыть' : 'Предложить свой мотоцикл')}
+            {t(
+              expanded
+                ? 'Закрыть'
+                : mine.length
+                  ? 'Редактировать предложение'
+                  : 'Предложить свой мотоцикл',
+            )}
           </Button>
         )}
       </div>
       {expanded && user && !own && (
         <OfferForm
           key={user.id}
+          offers={mine}
           targetId={id}
           defaultCurrency={currency}
           onSent={(chat) => {
@@ -167,30 +185,34 @@ const choices = [
   ['seller', 'С доплатой продавца'],
 ] as const;
 function OfferForm({
+  offers,
   targetId,
   defaultCurrency,
   onSent,
 }: {
+  offers: Offer[];
   targetId: string;
   defaultCurrency: Proposal['currency'];
   onSent: (id: string) => void;
 }) {
   const bikes = useApiGet('/api/v1/me/exchange-motorcycles');
-  const [selected, setSelected] = useState('');
-  const [payer, setPayer] = useState<Proposal['payer']>('none');
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState(defaultCurrency);
+  const [selected, setSelected] = useState(offers[0]?.listingId ?? '');
+  const [payer, setPayer] = useState<Proposal['payer']>(offers[0]?.payer ?? 'none');
+  const [amount, setAmount] = useState(String(offers[0]?.amount || ''));
+  const [currency, setCurrency] = useState(offers[0]?.currency ?? defaultCurrency);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef<{ input: string; key: string }>();
   const items = bikes.data?.items ?? [];
   const offeredId = selected || (items.length === 1 ? items[0].id : '');
+  const editing = offers.find((offer) => offer.listingId === offeredId);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !offeredId) return;
     const input = {
       targetId,
       offeredId,
+      editId: editing?.id,
       payer,
       amount: payer === 'none' ? 0 : Number(amount),
       currency: payer === 'none' ? defaultCurrency : currency,
@@ -247,7 +269,13 @@ function OfferForm({
             required
             aria-label={t('Ваш мотоцикл')}
             value={offeredId}
-            onChange={setSelected}
+            onChange={(value) => {
+              const offer = offers.find((item) => item.listingId === value);
+              setSelected(value);
+              setPayer(offer?.payer ?? 'none');
+              setAmount(String(offer?.amount || ''));
+              setCurrency(offer?.currency ?? defaultCurrency);
+            }}
             options={[
               { value: '', label: t('Выберите мотоцикл') },
               ...items.map((b) => ({ value: b.id, label: b.title })),
@@ -311,7 +339,7 @@ function OfferForm({
           </p>
         )}
         <Button type="submit" disabled={busy || !offeredId}>
-          {t(busy ? 'Отправляем…' : 'Отправить предложение')}
+          {t(busy ? 'Отправляем…' : editing ? 'Сохранить' : 'Отправить предложение')}
         </Button>
       </fieldset>
     </form>

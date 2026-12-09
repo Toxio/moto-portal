@@ -4898,6 +4898,7 @@ export interface operations {
     parameters: {
       query?: {
         cursor?: string;
+        mine?: boolean;
       };
       header?: never;
       path: {
@@ -5001,6 +5002,8 @@ export interface operations {
           offeredId: string;
           /** Format: uuid */
           requestKey: string;
+          /** Format: uuid */
+          editId?: string;
           /** @enum {string} */
           payer: 'none' | 'proposer' | 'seller';
           amount: number;
