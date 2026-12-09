@@ -285,7 +285,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
             invalidField('partId', 'Выберите деталь из справочника.');
         }
         const { condition, ...values } = changes;
-        const [updated] = await tx.listing.updateManyAndReturn({
+        const { count } = await tx.listing.updateMany({
           where: { id, ownerId, revision: version, deletedAt: null },
           data: {
             ...values,
@@ -293,10 +293,9 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
             status,
             revision: { increment: 1 },
           },
-          select: ownedFields,
         });
-        if (!updated) throw stale();
-        return ownedDto(updated);
+        if (!count) throw stale();
+        return ownedDto(await tx.listing.findUniqueOrThrow({ where: { id }, select: ownedFields }));
       });
     },
   );
