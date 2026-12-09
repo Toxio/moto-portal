@@ -1,3 +1,4 @@
+import { ExchangeBadge } from '@/features/listings/ExchangeBadge';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { ListingPhoto } from '@/features/listings/ListingPhoto';
@@ -164,7 +165,10 @@ function ListingDraftEditor() {
                       )}
                       <div className="space-y-1 p-4">
                         <h2 className="text-xl font-semibold wrap-anywhere">{fields.title}</h2>
-                        <p className="text-accent font-semibold">{listingPrice(fields)}</p>
+                        <p className="text-accent font-semibold">
+                          {listingPrice(fields)}
+                          <ExchangeBadge details={fields.motorcycle} />
+                        </p>
                         <p className="text-muted text-sm">{fields.city}</p>
                         {fields.contactName && (
                           <p className="text-sm wrap-anywhere">

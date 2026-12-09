@@ -1,3 +1,4 @@
+import { ExchangeBadge } from '@/features/listings/ExchangeBadge';
 import { ListingReport } from '@/features/listings/ListingReport';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -106,7 +107,10 @@ export function ListingDetailPage() {
               <Badge>{listing.condition}</Badge>
             </div>
             <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
-            <p className="text-accent mb-4 text-3xl font-bold">{listingPrice(listing)}</p>
+            <p className="text-accent mb-4 text-3xl font-bold">
+              {listingPrice(listing)}
+              <ExchangeBadge details={listing.motorcycle} />
+            </p>
             <div className="mb-5">
               <ListingActions id={listing.id} type={listing.type} />
             </div>

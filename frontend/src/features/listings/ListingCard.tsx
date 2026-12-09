@@ -1,3 +1,4 @@
+import { ExchangeBadge } from '@/features/listings/ExchangeBadge';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Link } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
@@ -49,6 +50,7 @@ export function ListingCard({ listing, catalogSearch }: ListingCardProps) {
           <div className="min-w-0 space-y-1.5 pb-10 sm:contents sm:space-y-0">
             <p className="text-lg leading-tight font-bold text-white tabular-nums sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:pt-1 sm:text-right sm:text-xl">
               {listingPrice(listing)}
+              <ExchangeBadge details={listing.motorcycle} />
             </p>
             <div className="space-y-1 sm:col-start-2 sm:row-span-2 sm:row-start-2">
               {listing.type === 'motorcycle' && (
