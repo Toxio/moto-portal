@@ -21,7 +21,6 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { PortalSearch } from '@/components/layout/PortalSearch';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
 import { Input } from '@/components/ui/Input';
@@ -91,7 +90,9 @@ export function ListingsPage() {
   const priceCurrency = CURRENCIES.find((c) => c === requestedCurrency) ?? 'UAH';
   const kind = gear ? kindFrom(params.get('gearKind')) : undefined;
   const gearConfig = kind && gearKinds[kind];
+  const keyword = params.get('q')?.trim() || '';
   const query: ListingQuery = {
+    q: keyword || undefined,
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
     category: parts ? undefined : params.get('category') || undefined,
     gearKind: kind,
@@ -147,6 +148,7 @@ export function ListingsPage() {
     event.preventDefault();
     const next = new URLSearchParams();
     next.set('tab', tab);
+    if (keyword) next.set('q', keyword);
     const form = new FormData(event.currentTarget);
     for (const [name, value] of form) {
       if (typeof value === 'string' && value.trim()) next.append(name, value.trim());
@@ -192,7 +194,11 @@ export function ListingsPage() {
           </div>
         </div>
 
-        <Tabs tabs={TABS} active={tab} onChange={(newTab) => setParams({ tab: newTab })} />
+        <Tabs
+          tabs={TABS}
+          active={tab}
+          onChange={(newTab) => setParams(keyword ? { tab: newTab, q: keyword } : { tab: newTab })}
+        />
 
         {tab === 'parts' && (
           <Disclosure
@@ -220,12 +226,31 @@ export function ListingsPage() {
           </Disclosure>
         )}
 
-        <PortalSearch className="mt-5 md:hidden" />
-        <Disclosure
-          preferenceKey="la-moto-catalog-filters"
-          title={t('Фильтры')}
-          className="mt-3 md:mt-5"
+        <form
+          role="search"
+          aria-label={t('Поиск в разделе')}
+          className="mt-5 flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+            if (value !== keyword) updateParam('q', value);
+          }}
         >
+          <Input
+            key={tab + ':' + keyword}
+            type="search"
+            name="q"
+            defaultValue={keyword}
+            maxLength={200}
+            enterKeyHint="search"
+            aria-label={t('Поиск в разделе')}
+            placeholder={t('Поиск в разделе')}
+          />
+          <Button type="submit" size="sm">
+            {t('Найти')}
+          </Button>
+        </form>
+        <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-3">
           <form
             key={params.toString()}
             onSubmit={applyFilters}
@@ -357,6 +382,11 @@ function ListingResults({ query }: { query: string }) {
             <Skeleton key={i} className="h-40" />
           ))}
         </div>
+      )}
+      {data && (
+        <p role="status" className="mt-4 text-sm text-zinc-300">
+          {t('Найдено результатов:')} {data.total}
+        </p>
       )}
       {!!data?.items.length && (
         <CatalogGrid
