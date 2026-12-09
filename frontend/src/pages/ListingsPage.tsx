@@ -257,11 +257,7 @@ export function ListingsPage() {
           </Disclosure>
         )}
 
-        <Disclosure
-          preferenceKey="la-moto-catalog-filters"
-          title={t('Фильтры')}
-          className="mt-3 [&>summary]:h-11 [&>summary]:min-h-0 [&>summary]:py-0"
-        >
+        <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-3">
           <form
             key={params.toString()}
             onSubmit={applyFilters}
