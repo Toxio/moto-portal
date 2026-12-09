@@ -1,10 +1,15 @@
 import { listingThumbnailUrl } from '@/lib/listingThumbnail';
-import type { Conversation } from './api';
 
 const fallback = '/listing-placeholder.svg';
 
-export function ListingThumbnail({ listing }: { listing: NonNullable<Conversation['listing']> }) {
-  const url = listing.imageUrl || fallback;
+export function ListingThumbnail({
+  imageUrl,
+  className = 'size-14 sm:size-16',
+}: {
+  imageUrl?: string | null;
+  className?: string;
+}) {
+  const url = imageUrl || fallback;
   const thumbnail = listingThumbnailUrl(url);
   return (
     <img
@@ -17,7 +22,9 @@ export function ListingThumbnail({ listing }: { listing: NonNullable<Conversatio
         if (source !== fallback)
           currentTarget.src = source === thumbnail && thumbnail !== url ? url : fallback;
       }}
-      className="size-14 shrink-0 rounded-lg border border-white/10 bg-zinc-800 object-scale-down sm:size-16"
+      className={
+        'shrink-0 rounded-lg border border-white/10 bg-zinc-800 object-scale-down ' + className
+      }
     />
   );
 }

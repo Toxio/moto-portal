@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { RequestError } from '@/components/ui/RequestError';
+import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
 import { ListingProgress } from '@/features/listings/ListingProgress';
 import { useListingPages } from '@/hooks/useListingPages';
 
@@ -24,6 +25,11 @@ function Results({ query }: { query: string }) {
           message={t('Не удалось загрузить результаты поиска.')}
           retry={listings.retry}
         />
+      )}
+      {listings.data && (
+        <p role="status" className="mb-3 text-sm text-zinc-300">
+          {t('Найдено результатов:')} {listings.data.total + (listings.data.related?.length ?? 0)}
+        </p>
       )}
       {!!listings.data?.related?.length && (
         <ul className="mb-4 space-y-2">
@@ -44,10 +50,18 @@ function Results({ query }: { query: string }) {
           {results.map((r) => (
             <li key={r.type + '-' + r.id}>
               <Link className="block" to={r.url}>
-                <Card className="flex items-center justify-between gap-4">
-                  <div>
-                    <h2 className="font-medium">{r.title}</h2>
-                    <p className="text-muted text-sm">{r.subtitle}</p>
+                <Card className="flex items-center gap-2 sm:gap-3">
+                  <div className="relative w-10 shrink-0 self-stretch">
+                    <ListingThumbnail
+                      imageUrl={r.imageUrl}
+                      className="absolute inset-y-0 my-auto h-9 max-h-full w-full"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 title={r.title} className="truncate font-medium">
+                      {r.title}
+                    </h2>
+                    <p className="text-muted truncate text-sm">{r.subtitle}</p>
                   </div>
                   <span className="text-accent text-xs">{t('Объявление')}</span>
                 </Card>

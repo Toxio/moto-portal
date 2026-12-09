@@ -34,12 +34,13 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
                 type: 'array',
                 items: {
                   type: 'object',
-                  required: ['type', 'id', 'title', 'subtitle', 'url'],
+                  required: ['type', 'id', 'title', 'subtitle', 'url', 'imageUrl'],
                   properties: {
                     type: { type: 'string', enum: ['listing'] },
                     id: text,
                     title: text,
                     subtitle: text,
+                    imageUrl: text,
                     url: text,
                   },
                 },
@@ -104,11 +105,12 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               ],
             }
           : {}),
-        items: items.map(({ id, title, city }) => ({
+        items: items.map(({ id, title, city, imageUrl }) => ({
           type: 'listing',
           id,
           title,
           subtitle: city,
+          imageUrl,
           url: '/listings/' + encodeURIComponent(id),
         })),
         nextCursor,

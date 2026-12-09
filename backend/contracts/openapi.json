@@ -2640,12 +2640,13 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["type", "id", "title", "subtitle", "url"],
+                        "required": ["type", "id", "title", "subtitle", "url", "imageUrl"],
                         "properties": {
                           "type": { "type": "string", "enum": ["listing"] },
                           "id": { "type": "string" },
                           "title": { "type": "string" },
                           "subtitle": { "type": "string" },
+                          "imageUrl": { "type": "string" },
                           "url": { "type": "string" }
                         }
                       }

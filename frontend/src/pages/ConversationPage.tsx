@@ -9,7 +9,7 @@ import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth } from '@/features/auth/AuthContext';
 import { conversationUrl, openConversation } from '@/features/messaging/api';
 import { RiderAvatar, RiderStatus } from '@/features/messaging/RiderAvatar';
-import { ListingThumbnail } from '@/features/messaging/ListingThumbnail';
+import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
 import { MessageContent } from '@/features/messaging/MessageContent';
 import { MessageComposer } from '@/features/messaging/MessageComposer';
 import { useConversation } from '@/features/messaging/useConversation';
@@ -182,7 +182,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 </header>
               ) : (
                 <header className="flex items-center gap-3 border-b border-white/10 pb-4">
-                  <ListingThumbnail listing={conversation.listing} />
+                  <ListingThumbnail imageUrl={conversation.listing.imageUrl} />
                   <div className="min-w-0">
                     <h2 className="text-lg leading-tight font-semibold wrap-anywhere">
                       {conversation.listing.status === 'published' ? (

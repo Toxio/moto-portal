@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { enableBadgeOnMessageNavigation } from '@/lib/pwa';
 import { RecipientPicker } from './RecipientPicker';
 import { RiderAvatar, RiderStatus } from './RiderAvatar';
-import { ListingThumbnail } from './ListingThumbnail';
+import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { conversationUrl, inboxPage } from './api';
@@ -115,7 +115,7 @@ function ConversationList({
                     )}
                   >
                     {listing ? (
-                      <ListingThumbnail listing={listing} />
+                      <ListingThumbnail imageUrl={listing.imageUrl} />
                     ) : (
                       <RiderAvatar user={otherUser} />
                     )}

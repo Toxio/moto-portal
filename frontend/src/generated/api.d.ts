@@ -3165,6 +3165,7 @@ export interface operations {
               id: string;
               title: string;
               subtitle: string;
+              imageUrl: string;
               url: string;
             }[];
             related?: {

@@ -43,6 +43,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
       type: 'listing',
       title: 'Гальмівні колодки Yamaha',
       subtitle: 'Київ',
+      imageUrl: '/test-photo.webp',
       url: '/listings/' + partId,
     });
     const catalog = await app.inject('/api/v1/listings?' + q + '&type=part&currency=EUR');
