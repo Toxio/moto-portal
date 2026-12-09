@@ -1,9 +1,9 @@
 import { t } from '@/lib/language';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useState } from 'react';
 import { NAV_ITEMS } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/Input';
+import { PortalSearch } from './PortalSearch';
 import { Button } from '@/components/ui/Button';
 import { AccountMenu } from './AccountMenu';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -13,17 +13,9 @@ import { LanguageSwitch } from './LanguageSwitch';
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const navigate = useNavigate();
   const { loading, user, openAuthModal } = useAuth();
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (search.trim()) {
-      navigate(`/search?q=${encodeURIComponent(search.trim())}`);
-      setSearch('');
-      setMobileOpen(false);
-    }
-  };
+  const searchProps = { value: search, onChange: setSearch, onSearch: () => setMobileOpen(false) };
 
   return (
     <header className="bg-primary/90 sticky top-0 z-40 border-b border-white/10 backdrop-blur-md">
@@ -32,17 +24,7 @@ export function Header() {
           La <span className="text-accent">Moto</span>
         </Link>
 
-        <form onSubmit={handleSearch} className="hidden max-w-md min-w-0 flex-1 md:block">
-          <Input
-            className="md:max-lg:px-2"
-            placeholder={t('Поиск...')}
-            type="search"
-            aria-label={t('Поиск по порталу')}
-            maxLength={200}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </form>
+        <PortalSearch {...searchProps} className="hidden max-w-md min-w-0 flex-1 md:block" />
 
         <nav className="hidden shrink-0 items-center whitespace-nowrap md:flex lg:gap-1">
           {NAV_ITEMS.map((item) => (
@@ -90,16 +72,7 @@ export function Header() {
 
       {mobileOpen && (
         <div className="border-t border-white/10 px-4 py-4 md:hidden">
-          <form onSubmit={handleSearch} className="mb-4">
-            <Input
-              placeholder={t('Поиск...')}
-              type="search"
-              aria-label={t('Поиск по порталу')}
-              maxLength={200}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </form>
+          <PortalSearch {...searchProps} className="mb-4" />
           <nav className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => (
               <NavLink

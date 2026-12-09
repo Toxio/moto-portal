@@ -21,6 +21,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { PortalSearch } from '@/components/layout/PortalSearch';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
 import { Input } from '@/components/ui/Input';
@@ -219,7 +220,12 @@ export function ListingsPage() {
           </Disclosure>
         )}
 
-        <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-5">
+        <PortalSearch className="mt-5 md:hidden" />
+        <Disclosure
+          preferenceKey="la-moto-catalog-filters"
+          title={t('Фильтры')}
+          className="mt-3 md:mt-5"
+        >
           <form
             key={params.toString()}
             onSubmit={applyFilters}
