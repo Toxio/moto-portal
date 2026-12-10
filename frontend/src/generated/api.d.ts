@@ -3306,7 +3306,9 @@ export interface operations {
   };
   startListingDraft: {
     parameters: {
-      query?: never;
+      query?: {
+        type?: 'motorcycle' | 'part' | 'gear';
+      };
       header?: never;
       path?: never;
       cookie?: never;

@@ -270,7 +270,7 @@ export function DraftQuestionForm({
 
   if (step === 'type')
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-2 sm:grid-cols-3">
         {(Object.keys(TYPES) as (keyof typeof TYPES)[]).map((type) => (
           <Button
             type="button"
@@ -278,7 +278,7 @@ export function DraftQuestionForm({
             variant={type === fields.type ? 'primary' : 'secondary'}
             onClick={() => onAnswer({ type })}
           >
-            {t(TYPES[type])}
+            {t(type === 'part' ? 'Деталь' : TYPES[type])}
           </Button>
         ))}
       </div>

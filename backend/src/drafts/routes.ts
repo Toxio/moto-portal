@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+import { types } from '../catalog.js';
 import { checkSubmissionText } from './text-moderation.js';
 import { requireSession } from '../auth/session.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -38,31 +40,49 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
   app.addSchema(draftSchema);
   const prefix = '/api/v1/listing-drafts';
 
-  app.post(
+  app.post<{ Querystring: Pick<DraftFields, 'type'> }>(
     prefix,
-    { schema: { operationId: 'startListingDraft', response: draftResponse } },
+    {
+      schema: {
+        operationId: 'startListingDraft',
+        querystring: { type: 'object', properties: { type: { type: 'string', enum: types } } },
+        response: draftResponse,
+      },
+    },
     async (request) => {
       const { id: ownerId, contactName, phone, allowTelegram, allowViber } = (await requireSession(db, request)).user;
       return db.$transaction(async (tx) => {
         // Serialize concurrent opens even when there is no draft row to lock yet.
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${ownerId}))`;
-        const [active] = await tx.$queryRaw<{ id: string }[]>`
-          SELECT id FROM "listing_drafts" WHERE "ownerId" = ${ownerId} AND status = 'active' FOR UPDATE
+        const { type } = request.query;
+        const filter = type ? Prisma.sql`AND (fields->>'type' = ${type} OR fields->>'type' IS NULL)` : Prisma.empty;
+        const [active] = await tx.$queryRaw<{ id: string; fields: DraftFields }[]>`
+          SELECT id, fields FROM "listing_drafts"
+          WHERE "ownerId" = ${ownerId} AND status = 'active' ${filter}
+          ORDER BY (fields->>'type' IS NOT NULL) DESC, "updatedAt" DESC, id LIMIT 1 FOR UPDATE
         `;
-        const draft =
-          active ??
-          (await tx.listingDraft.create({
-            data: {
-              ownerId,
-              fields: {
-                ...(allowTelegram && { allowTelegram }),
-                ...(allowViber && { allowViber }),
-                ...(phone && { phone }),
-                ...(contactName && { contactName }),
-              },
-              conversation: { create: {} },
+        if (active) {
+          if (type && !active.fields.type) {
+            await tx.listingDraft.update({
+              where: { id: active.id },
+              data: { fields: { ...active.fields, type }, version: { increment: 1 } },
+            });
+          }
+          return getDraftDto(tx, active.id);
+        }
+        const draft = await tx.listingDraft.create({
+          data: {
+            ownerId,
+            fields: {
+              ...(type && { type }),
+              ...(allowTelegram && { allowTelegram }),
+              ...(allowViber && { allowViber }),
+              ...(phone && { phone }),
+              ...(contactName && { contactName }),
             },
-          }));
+            conversation: { create: {} },
+          },
+        });
         return getDraftDto(tx, draft.id);
       });
     },
@@ -106,6 +126,7 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
       const { version, clientMessageId } = request.body;
       const answer = cleanAnswer(request.body.fields);
       return db.$transaction(async (tx) => {
+        if (answer.type) await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${ownerId}))`;
         const draft = await lockOwnedDraft(tx, request.params.id, ownerId);
         const conversation = await tx.conversation.findUniqueOrThrow({
           where: { draftId: draft.id },
@@ -125,6 +146,13 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
           return getDraftDto(tx, draft.id);
         }
         requireActiveVersion(draft, version);
+        if (answer.type && answer.type !== (draft.fields as DraftFields).type) {
+          const existing = await tx.listingDraft.findFirst({
+            where: { ownerId, status: 'active', fields: { path: ['type'], equals: answer.type } },
+            select: { id: true },
+          });
+          if (existing) throw new DraftError(409, 'DRAFT_TYPE_EXISTS', 'В этом разделе уже есть черновик.');
+        }
         checkSubmissionText(answer);
         const fields = await mergeAnswer(tx, draft.fields as DraftFields, answer);
         await tx.message.create({

@@ -2784,6 +2784,14 @@
     "/api/v1/listing-drafts": {
       "post": {
         "operationId": "startListingDraft",
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
+            "in": "query",
+            "name": "type",
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",

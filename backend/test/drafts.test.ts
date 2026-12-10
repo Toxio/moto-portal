@@ -140,6 +140,43 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     });
   }
 
+  it('resumes only the selected type, including concurrent opens and legacy drafts', async () => {
+    const { draft: legacy } = await start();
+    const open = async (type: 'part' | 'motorcycle' | 'gear') => {
+      const result = await seller.inject({ method: 'POST', url: collection + '?type=' + type, payload: {} });
+      expect(result.statusCode, result.body).toBe(200);
+      expect(result.json().fields.type).toBe(type);
+      return result.json();
+    };
+    const part = await open('part');
+    expect(part.id).toBe(legacy.id);
+    const saved = await seller.inject({ method: 'POST', url: collection + '/' + part.id + '/messages',
+      payload: { clientMessageId: randomUUID(), version: part.version, fields: { title: 'Глушитель' } },
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    const created = new Set<string>();
+    try {
+      const [bike, sameBike, gear] = await Promise.all((['motorcycle', 'motorcycle', 'gear'] as const).map(
+        async type => {
+          const draft = await open(type);
+          created.add(draft.id);
+          return draft;
+        },
+      ));
+      expect(bike.id).toBe(sameBike.id);
+      expect(new Set([part.id, bike.id, gear.id]).size).toBe(3);
+      expect(bike.fields.title).toBeUndefined();
+      expect((await open('part')).fields.title).toBe('Глушитель');
+      const collision = await seller.inject({ method: 'POST', url: collection + '/' + part.id + '/messages',
+        payload: { clientMessageId: randomUUID(), version: saved.json().version, fields: { type: 'motorcycle' } },
+      });
+      expect(collision.statusCode).toBe(409);
+      expect(collision.json().code).toBe('DRAFT_TYPE_EXISTS');
+    } finally {
+      await db.prisma.listingDraft.deleteMany({ where: { ownerId: 'dev-a', id: { in: [...created] } } });
+    }
+  });
+
   it('flags words in manual submissions and checks previously saved text at publication', async () => {
     const { url, draft } = await start();
     const send = (patch: Record<string, string>, version = draft.version) =>

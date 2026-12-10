@@ -27,13 +27,16 @@ function send<K extends DraftMutation>(url: string, method: string, body: Body<K
 }
 
 export const listingDraftApi = {
-  open(id: string | null, signal?: AbortSignal) {
-    return requestJson<ListingDraft>(id ? draftUrl(id) : draftsUrl, {
-      ...(id
-        ? { method: 'GET' }
-        : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-      signal,
-    });
+  open(id: string | null, signal?: AbortSignal, type?: DraftFields['type']) {
+    return requestJson<ListingDraft>(
+      id ? draftUrl(id) : draftsUrl + (type ? '?type=' + type : ''),
+      {
+        ...(id
+          ? { method: 'GET' }
+          : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+        signal,
+      },
+    );
   },
   answer(draft: ListingDraft, clientMessageId: string, fields: DraftAnswer) {
     return send<'answerListingDraft'>(draftUrl(draft.id) + '/messages', 'POST', {

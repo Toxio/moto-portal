@@ -18,25 +18,66 @@ import {
   type DraftAnswer,
   type ListingDraft,
 } from '@/features/listings/listingDraft';
-import { answerFor, draftQuestions, promptFor, type Step } from '@/features/listings/draftSteps';
+import {
+  answerFor,
+  draftQuestions,
+  promptFor,
+  TYPES,
+  type Step,
+} from '@/features/listings/draftSteps';
 import { DraftConversation, DraftQuestionForm } from '@/features/listings/DraftQuestions';
 import { DraftPhotos } from '@/features/listings/DraftPhotos';
 
 export default function ListingDraftPage() {
   useLanguage();
   const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const id = params.get('draft');
+  const typeParam = params.get('type');
+  const requestedType =
+    typeParam && Object.hasOwn(TYPES, typeParam) ? (typeParam as keyof typeof TYPES) : undefined;
+  if (!id && !requestedType)
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-8">
+        <Helmet>
+          <title>{t('Новое объявление — La Moto')}</title>
+        </Helmet>
+        <h1 className="mb-6 text-3xl font-bold">{t('Новое объявление')}</h1>
+        <fieldset className="glass-panel rounded-xl p-4 sm:p-6">
+          <legend className="px-1 text-xl font-semibold">{promptFor('type', {})}</legend>
+          <DraftQuestionForm
+            step="type"
+            fields={{}}
+            onAnswer={({ type }) => {
+              if (type) setParams({ type });
+            }}
+          />
+        </fieldset>
+      </div>
+    );
   return (
     <AccountRequired
       message={t('Войдите, чтобы создать объявление или продолжить сохранённый черновик.')}
     >
-      {user && <ListingDraftEditor key={user.id} />}
+      {user && (
+        <ListingDraftEditor
+          key={user.id + ':' + (id ?? requestedType)}
+          id={id}
+          requestedType={requestedType}
+        />
+      )}
     </AccountRequired>
   );
 }
 
-function ListingDraftEditor() {
-  const [params, setParams] = useSearchParams();
-  const id = params.get('draft');
+function ListingDraftEditor({
+  id,
+  requestedType,
+}: {
+  id: string | null;
+  requestedType?: keyof typeof TYPES;
+}) {
+  const [, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<ListingDraft | null>(null);
   const [step, setStep] = useState<Step | null>(null);
@@ -50,24 +91,27 @@ function ListingDraftEditor() {
   useEffect(() => {
     const controller = new AbortController();
     listingDraftApi
-      .open(id, controller.signal)
+      .open(id, controller.signal, requestedType)
       .then((result) => {
         if (controller.signal.aborted) return;
         if (result.status === 'published' && result.listingId) {
           navigate('/listings/' + encodeURIComponent(result.listingId), { replace: true });
           return;
         }
+        if (!id) {
+          setParams({ draft: result.id }, { replace: true });
+          return;
+        }
         setDraft(result);
         setStep(null);
         setConfirmCancel(false);
         setError(null);
-        if (!id) setParams({ draft: result.id }, { replace: true });
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(reason);
       });
     return () => controller.abort();
-  }, [id, attempt, navigate, setParams]);
+  }, [requestedType, id, attempt, navigate, setParams]);
 
   const visibleDraft = draft?.id === id ? draft : null;
   const closed = visibleDraft?.status === 'cancelled';
@@ -102,7 +146,16 @@ function ListingDraftEditor() {
       currentMessage.current = { key, id: crypto.randomUUID() };
     const messageId = currentMessage.current.id;
     void run(async () => {
-      const result = await listingDraftApi.answer(visibleDraft, messageId, fields);
+      let result: ListingDraft;
+      try {
+        result = await listingDraftApi.answer(visibleDraft, messageId, fields);
+      } catch (reason) {
+        if (fields.type && reason instanceof ApiError && reason.code === 'DRAFT_TYPE_EXISTS') {
+          setParams({ type: fields.type }, { replace: true });
+          return;
+        }
+        throw reason;
+      }
       setDraft(result);
       setStep(null);
     });
