@@ -2077,6 +2077,7 @@
                     "sellerId": { "type": "string" },
                     "viberChatUrl": { "type": "string" },
                     "telegramChatUrl": { "type": "string" },
+                    "olxUrl": { "type": "string" },
                     "phone": { "type": "string" },
                     "contactName": { "type": "string" },
                     "publicEmail": { "type": "string" }

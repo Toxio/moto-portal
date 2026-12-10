@@ -202,9 +202,9 @@ function SellerContacts({
   listing: ResponseBody<'/api/v1/listings/{id}'>;
   own: boolean;
 }) {
-  const { contactName, phone, publicEmail, viberChatUrl, telegramChatUrl } = listing;
+  const { contactName, phone, publicEmail, viberChatUrl, telegramChatUrl, olxUrl } = listing;
   const hasChat = !!listing.sellerId && !listing.sourceLabel;
-  if (!contactName && !phone && !publicEmail && !telegramChatUrl && !hasChat) return null;
+  if (!contactName && !phone && !publicEmail && !telegramChatUrl && !olxUrl && !hasChat) return null;
   const displayPhone = phone?.replace(/^(\+380)(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5');
   return (
     <section
@@ -238,7 +238,7 @@ function SellerContacts({
             </a>
           )}
         </div>
-        {(phone || hasChat || telegramChatUrl) && (
+        {(phone || hasChat || telegramChatUrl || olxUrl) && (
           <div
             className={
               hasChat && (viberChatUrl || telegramChatUrl)
@@ -318,6 +318,11 @@ function SellerContacts({
                   <path d="M21.5 3.8 18 20c-.25 1.15-.95 1.45-1.91.79l-5.3-3.9-2.56 2.46c-.28.28-.52.52-1.06.52l.38-5.42 9.87-8.92c.42-.38-.09-.59-.65-.21L4.58 13.01.92 11.87c-1.07-.34-1.09-1.07.22-1.58L20.34 2.9c.89-.33 1.66.2 1.16.9Z" />
                 </svg>
                 Telegram
+              </a>
+            )}
+            {olxUrl && (
+              <a href={olxUrl} target="_blank" rel="noopener noreferrer" className={contactAction}>
+                {t('Открыть на OLX')}
               </a>
             )}
             {hasChat && (
