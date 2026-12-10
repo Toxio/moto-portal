@@ -5,7 +5,7 @@ import { MotoGameEngine } from './engine';
 import { loadSprites } from './sprites';
 import type { InputState } from './types';
 import riderRideUrl from './assets/sprites/rider-ride.png';
-import rideMusicUrl from './assets/kyiv-night-ride.mp3';
+import { RideMusic } from './rideMusic';
 import { RideCover } from './RideCover';
 import { BonusIcon } from './BonusIcon';
 
@@ -40,7 +40,7 @@ export function MotoRideGame() {
   const engineRef = useRef<MotoGameEngine | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
 
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useRef<RideMusic | null>(null);
   const [musicEnabled, setMusicEnabled] = useState(() => {
     try {
       return localStorage.getItem('la-moto-ride-music') !== 'off';
@@ -49,34 +49,33 @@ export function MotoRideGame() {
     }
   });
 
+  const musicEnabledRef = useRef(musicEnabled);
+
   // Start playback inside the same user gesture that starts or resumes the ride.
   const changeRide = useCallback((action: 'tapStart' | 'togglePause' | 'pause') => {
     const engine = engineRef.current;
     const audio = audioRef.current;
-    if (!engine || !audio) return;
+    if (!engine) return;
     const previous = engine.getPanelState().status;
     engine[action]();
     const next = engine.getPanelState();
     if (previous === next.status) return;
     setPanel(next);
     if (next.status === 'playing') {
-      if (previous !== 'paused') audio.currentTime = 0;
-      if (!audio.muted) void audio.play().catch(() => {});
+      if (previous !== 'paused') audio?.pause(true);
+      if (musicEnabledRef.current) void audio?.play();
     } else {
-      audio.pause();
+      audio?.pause();
     }
   }, []);
 
   function toggleMusic() {
     const enabled = !musicEnabled;
     setMusicEnabled(enabled);
-    const audio = audioRef.current;
-    if (audio) {
-      audio.muted = !enabled;
-      if (enabled && engineRef.current?.getPanelState().status === 'playing')
-        void audio.play().catch(() => {});
-      else audio.pause();
-    }
+    musicEnabledRef.current = enabled;
+    if (enabled && engineRef.current?.getPanelState().status === 'playing')
+      void audioRef.current?.play();
+    else audioRef.current?.pause();
     try {
       localStorage.setItem('la-moto-ride-music', enabled ? 'on' : 'off');
     } catch {
@@ -87,8 +86,9 @@ export function MotoRideGame() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const shell = shellRef.current;
-    const audio = audioRef.current;
     if (!canvas || !shell) return;
+    const audio = new RideMusic();
+    audioRef.current = audio;
 
     let engine: MotoGameEngine | null = null;
     let cancelled = false;
@@ -111,7 +111,7 @@ export function MotoRideGame() {
         if (!engine) return;
         const next = engine.getPanelState();
         setPanel(next);
-        if (next.status === 'over' && audio && !audio.paused) audio.pause();
+        if (next.status === 'over') audio.pause(true);
       }, 100);
 
       const fit = () => {
@@ -170,7 +170,8 @@ export function MotoRideGame() {
 
     return () => {
       cancelled = true;
-      audio?.pause();
+      audio.dispose();
+      audioRef.current = null;
       cleanups.forEach((fn) => fn());
     };
   }, [changeRide]);
@@ -181,7 +182,6 @@ export function MotoRideGame() {
 
   return (
     <div ref={shellRef} className="flex w-full flex-col items-center">
-      <audio ref={audioRef} src={rideMusicUrl} loop preload="none" muted={!musicEnabled} />
       <div
         ref={arenaRef}
         className="game-arena w-full overflow-hidden rounded-xl border border-white/15 bg-[#0d1018] shadow-[0_24px_100px_#0009]"

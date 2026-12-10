@@ -58,6 +58,18 @@ export default defineConfig({
         ],
       },
       workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname.startsWith('/api/v1/category-photos/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'la-moto-category-photos-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 64, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+        ],
         navigateFallbackDenylist: [/^\/(?:api|admin)(?:\/|$)/],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         globIgnores: ['**/heic-to-*.js'],

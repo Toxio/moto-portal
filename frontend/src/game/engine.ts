@@ -313,7 +313,7 @@ export class MotoGameEngine {
 
   private get difficulty(): number {
     const completed = this.level - 1;
-    return completed / (completed + 4);
+    return completed / (completed + 6);
   }
 
   private spawn(dt: number) {
@@ -321,7 +321,7 @@ export class MotoGameEngine {
     if (this.distanceToWave > 0) return;
 
     const firstLane = Math.floor(Math.random() * LANE_COUNT);
-    const count = Math.random() < 0.48 + 0.43 * this.difficulty ? 2 : 1;
+    const count = Math.random() < 0.48 + 0.5 * this.difficulty ? 2 : 1;
     const laneStep = Math.random() < 0.5 ? 1 : -1;
     let spacing = 255 - 64 * this.difficulty;
     for (let i = 0; i < count; i++) {
@@ -329,7 +329,7 @@ export class MotoGameEngine {
       const spec = this.pickObstacle();
       this.actors.push(this.make(spec.kind, GAME_W + 16, lane, spec.w, spec.h, spec.variant));
       // Leave room to clear the longest vehicle and change lanes before the next wave.
-      spacing = Math.max(spacing, spec.w + PLAYER_W + MAX_SPEED * 0.45);
+      spacing = Math.max(spacing, spec.w + PLAYER_W + this.speed * 0.42);
     }
     const bonus = Math.random();
     const openLane = (firstLane - laneStep + LANE_COUNT) % LANE_COUNT;

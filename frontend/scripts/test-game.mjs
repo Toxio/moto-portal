@@ -124,9 +124,7 @@ try {
   assert.equal(e.multiplier, 2);
   assert.equal(e.wheelieBank, 0);
   console.log('PASS: wheelie bank paid on release');
-  const { START_SPEED } = await import(
-    pathToFileURL(join(dir, 'constants.mjs')).href
-  );
+  const { START_SPEED, PLAYER_W } = await import(pathToFileURL(join(dir, 'constants.mjs')).href);
   const ride = new MotoGameEngine({ getContext: () => ({}) });
   ride.tapStart();
   run(ride, 1.8);
@@ -136,7 +134,7 @@ try {
   const { isObstacle, isPickup } = await import(pathToFileURL(join(dir, 'types.mjs')).href);
   const random = Math.random;
   // Check the first transition at its intended distance independently of the level formula.
-  ride.distPx = 1439;
+  ride.distPx = 1119;
   ride.update(0);
   assert.equal(ride.level, 1);
   assert.equal(ride.speed, START_SPEED);
@@ -144,7 +142,7 @@ try {
   let previousDensity = 0;
   try {
     for (const level of [1, 2, 3, 10, 30]) {
-      ride.distPx = (level - 1) * 1440;
+      ride.distPx = (level - 1) * 1120;
       ride.update(0);
       assert.equal(ride.level, level);
       assert(ride.speed > previousSpeed);
@@ -158,14 +156,18 @@ try {
         ride.actors = [];
         ride.spawn(0);
         const obstacles = ride.actors.filter((actor) => isObstacle(actor.kind));
+        for (const obstacle of obstacles) {
+          assert(ride.distanceToWave >= obstacle.w + PLAYER_W + ride.speed * 0.42);
+        }
         const lanes = new Set(obstacles.map((actor) => actor.lane));
         assert(lanes.size >= 1 && lanes.size <= 2 && lanes.size === obstacles.length);
         assert(ride.actors.every((actor) => !isPickup(actor.kind) || !lanes.has(actor.lane)));
         count += obstacles.length;
         distance += ride.distanceToWave;
       }
-      assert(count / distance > previousDensity);
-      previousDensity = count / distance;
+      const obstaclesPerSecond = (count * ride.speed) / distance;
+      assert(obstaclesPerSecond > previousDensity);
+      previousDensity = obstaclesPerSecond;
       previousSpeed = ride.speed;
     }
   } finally {
@@ -178,6 +180,17 @@ try {
   console.log(
     'PASS: levels increase road speed and obstacle density, keep a free lane, and reset on restart',
   );
+  const pace = game();
+  for (const [seconds, minimum] of [
+    [30, 150],
+    [60, 180],
+    [120, 205],
+  ]) {
+    run(pace, seconds - pace.timeSec);
+    const { speed } = pace.getPanelState();
+    assert(speed >= minimum);
+    console.log(`PASS: at ${seconds}s the speedometer reads ${speed} km/h`);
+  }
 
   e = game();
   e.setInput({ wheelie: true });
