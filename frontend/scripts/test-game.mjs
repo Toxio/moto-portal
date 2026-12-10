@@ -61,8 +61,8 @@ try {
     assert(step <= 1);
   }
   console.log('PASS: Kyiv scenery scrolls continuously through three districts and the loop seam');
-  const game = () => {
-    const e = new MotoGameEngine({ getContext: () => ({}) });
+  const game = (onSound) => {
+    const e = new MotoGameEngine({ getContext: () => ({}) }, onSound);
     e.tapStart();
     e.actors = [];
     e.spawn = () => {};
@@ -82,6 +82,18 @@ try {
     passed: false,
     collected: false,
   });
+  const sounds = [];
+  const audibleRide = game((sound) => sounds.push(sound));
+  for (const kind of ['coin', 'mult', 'star', 'cone']) {
+    audibleRide.actors = [obstacle(1, kind)];
+    run(audibleRide, 0.1);
+  }
+  assert.deepEqual(sounds, ['coin', 'bonus', 'bonus']);
+  run(audibleRide, 4);
+  audibleRide.actors = [obstacle(), obstacle()];
+  run(audibleRide, 0.1);
+  assert.deepEqual(sounds, ['coin', 'bonus', 'bonus', 'crash']);
+  console.log('PASS: pickups and unshielded crashes emit one sound per event');
   const taps = game();
   const tap = (key) => {
     taps.setInput({ [key]: true });

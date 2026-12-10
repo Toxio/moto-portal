@@ -1,3 +1,4 @@
+import type { RideSound } from './types';
 import musicUrl from './assets/night-avenue.flac?url';
 
 // Loop decoded PCM on the audio thread, including when a render frame is late.
@@ -10,12 +11,51 @@ export class RideMusic {
   private generation = 0;
   private readonly controller = new AbortController();
 
+  async unlock() {
+    const context = (this.context ??= new AudioContext());
+    await context.resume();
+    return context;
+  }
+
+  effect(sound: RideSound) {
+    const context = this.context;
+    if (!context || context.state !== 'running') return;
+    const now = context.currentTime;
+    const voice = context.createOscillator();
+    const volume = context.createGain();
+    let duration: number;
+    let peak: number;
+    if (sound === 'crash') {
+      duration = 0.24;
+      peak = 0.19;
+      voice.type = 'sawtooth';
+      voice.frequency.setValueAtTime(190, now);
+      voice.frequency.exponentialRampToValueAtTime(34, now + duration);
+    } else {
+      const notes = sound === 'coin' ? [1319, 1760] : [659, 831, 988, 1319];
+      const step = sound === 'coin' ? 0.032 : 0.052;
+      duration = notes.length * step + 0.03;
+      peak = sound === 'coin' ? 0.13 : 0.11;
+      voice.type = sound === 'coin' ? 'triangle' : 'square';
+      notes.forEach((hz, index) => voice.frequency.setValueAtTime(hz, now + index * step));
+    }
+    volume.gain.setValueAtTime(0, now);
+    volume.gain.linearRampToValueAtTime(peak, now + 0.004);
+    volume.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    voice.connect(volume).connect(context.destination);
+    voice.onended = () => {
+      voice.disconnect();
+      volume.disconnect();
+    };
+    voice.start(now);
+    voice.stop(now + duration);
+  }
+
   async play() {
     const generation = ++this.generation;
     try {
-      const context = (this.context ??= new AudioContext());
-      // Unlock during the start/toggle gesture, before waiting for the download.
-      const unlocked = context.resume();
+      const context = await this.unlock();
+      if (generation !== this.generation) return;
       this.buffer ??= fetch(musicUrl, { signal: this.controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error('Music unavailable');
@@ -25,7 +65,7 @@ export class RideMusic {
           this.buffer = undefined;
           throw error;
         });
-      const [buffer] = await Promise.all([this.buffer, unlocked]);
+      const buffer = await this.buffer;
       if (generation !== this.generation || this.source) return;
       const source = context.createBufferSource();
       source.buffer = buffer;

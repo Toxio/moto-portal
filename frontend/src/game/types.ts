@@ -3,6 +3,8 @@ export type GameStatus = 'title' | 'playing' | 'paused' | 'over';
 export type ObstacleKind = 'pothole' | 'cone' | 'police' | 'car' | 'truck' | 'barrier';
 export type PickupKind = 'coin' | 'mult' | 'star';
 
+export type RideSound = 'coin' | 'bonus' | 'crash';
+
 export interface InputState {
   left: boolean;
   right: boolean;

@@ -20,6 +20,22 @@ const KEY_MAP: Record<string, keyof InputState> = {
   Space: 'jump',
 };
 
+function readAudioPreference(key: string) {
+  try {
+    return localStorage.getItem(key) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function saveAudioPreference(key: string, enabled: boolean) {
+  try {
+    localStorage.setItem(key, enabled ? 'on' : 'off');
+  } catch {
+    // The switches still work for this ride when storage is unavailable.
+  }
+}
+
 export function MotoRideGame() {
   const [ready, setReady] = useState(false);
   const [panel, setPanel] = useState<ReturnType<MotoGameEngine['getPanelState']>>({
@@ -41,14 +57,11 @@ export function MotoRideGame() {
   const shellRef = useRef<HTMLDivElement>(null);
 
   const audioRef = useRef<RideMusic | null>(null);
-  const [musicEnabled, setMusicEnabled] = useState(() => {
-    try {
-      return localStorage.getItem('la-moto-ride-music') !== 'off';
-    } catch {
-      return true;
-    }
-  });
-
+  const [musicEnabled, setMusicEnabled] = useState(() => readAudioPreference('la-moto-ride-music'));
+  const [effectsEnabled, setEffectsEnabled] = useState(() =>
+    readAudioPreference('la-moto-ride-effects'),
+  );
+  const effectsEnabledRef = useRef(effectsEnabled);
   const musicEnabledRef = useRef(musicEnabled);
 
   // Start playback inside the same user gesture that starts or resumes the ride.
@@ -64,6 +77,7 @@ export function MotoRideGame() {
     if (next.status === 'playing') {
       if (previous !== 'paused') audio?.pause(true);
       if (musicEnabledRef.current) void audio?.play();
+      else if (effectsEnabledRef.current) void audio?.unlock().catch(() => {});
     } else {
       audio?.pause();
     }
@@ -76,11 +90,17 @@ export function MotoRideGame() {
     if (enabled && engineRef.current?.getPanelState().status === 'playing')
       void audioRef.current?.play();
     else audioRef.current?.pause();
-    try {
-      localStorage.setItem('la-moto-ride-music', enabled ? 'on' : 'off');
-    } catch {
-      // The switch still works for this ride when storage is unavailable.
+    saveAudioPreference('la-moto-ride-music', enabled);
+  }
+
+  function toggleEffects() {
+    const enabled = !effectsEnabled;
+    setEffectsEnabled(enabled);
+    effectsEnabledRef.current = enabled;
+    if (enabled && engineRef.current?.getPanelState().status === 'playing') {
+      void audioRef.current?.unlock().catch(() => {});
     }
+    saveAudioPreference('la-moto-ride-effects', enabled);
   }
 
   useEffect(() => {
@@ -102,7 +122,9 @@ export function MotoRideGame() {
       ]);
       if (cancelled || !canvasRef.current || !shellRef.current) return;
 
-      engine = new MotoGameEngine(canvas);
+      engine = new MotoGameEngine(canvas, (sound) => {
+        if (effectsEnabledRef.current) audio.effect(sound);
+      });
       engineRef.current = engine;
       setPanel(engine.getPanelState());
       engine.start();
@@ -428,6 +450,15 @@ export function MotoRideGame() {
             >
               <span aria-hidden="true">♫ </span>
               {t(musicEnabled ? 'Музыка вкл.' : 'Музыка выкл.')}
+            </button>
+            <button
+              type="button"
+              aria-label={t('Звуковые эффекты')}
+              aria-pressed={effectsEnabled}
+              onClick={toggleEffects}
+              className="min-h-11 rounded-md border border-white/15 px-3 py-2 font-medium hover:bg-white/10 aria-pressed:text-amber-300"
+            >
+              {t(effectsEnabled ? 'Эффекты вкл.' : 'Эффекты выкл.')}
             </button>
             <button
               type="button"

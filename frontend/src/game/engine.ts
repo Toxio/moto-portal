@@ -35,6 +35,7 @@ import {
   type GameStatus,
   type InputState,
   type ObstacleKind,
+  type RideSound,
 } from './types';
 
 function loadHighScore(): number {
@@ -99,7 +100,10 @@ export class MotoGameEngine {
   private actors: Actor[] = [];
   private frame = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  private readonly onSound?: (sound: RideSound) => void;
+
+  constructor(canvas: HTMLCanvasElement, onSound?: (sound: RideSound) => void) {
+    this.onSound = onSound;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D unavailable');
     this.ctx = ctx;
@@ -401,6 +405,7 @@ export class MotoGameEngine {
         const by = laneY(actor.lane) - 12;
         if (Math.abs(actor.lane - this.laneF) < 0.45 && hit(ply, actor, by)) {
           actor.collected = true;
+          this.onSound?.(actor.kind === 'coin' ? 'coin' : 'bonus');
           if (actor.kind === 'coin') {
             this.score += 80 * this.multiplier;
           } else if (actor.kind === 'star') {
@@ -459,6 +464,7 @@ export class MotoGameEngine {
 
   private crash(now: number) {
     this.lives -= 1;
+    this.onSound?.('crash');
     this.wheelieMs = 0;
     this.wheelieBank = 0;
     this.balance = 0;
