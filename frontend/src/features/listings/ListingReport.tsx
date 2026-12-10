@@ -9,7 +9,7 @@ export function ListingReport({ id }: { id: string }) {
     [sent, setSent] = useState(false),
     [error, setError] = useState('');
   return (
-    <section className="mt-4 text-sm">
+    <section className="mx-px mt-4 px-4 text-sm sm:px-6">
       {sent ? (
         <p role="status">{t('Жалоба отправлена на рассмотрение.')}</p>
       ) : (
