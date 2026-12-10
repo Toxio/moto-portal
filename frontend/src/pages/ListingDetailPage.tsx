@@ -17,7 +17,13 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { RequestError } from '@/components/ui/RequestError';
 import type { ResponseBody } from '@/lib/api';
 import { useListing } from '@/hooks/useListings';
-import { allowsNegotiation, formatDate, formatMileage, listingPrice } from '@/lib/utils';
+import {
+  allowsExchange,
+  allowsNegotiation,
+  formatDate,
+  formatMileage,
+  listingPrice,
+} from '@/lib/utils';
 
 function BrandName({ name }: { name: string }) {
   const { data } = useApiGet('/api/v1/motorcycle-brands');
@@ -109,7 +115,7 @@ export function ListingDetailPage() {
             <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
             <p className="text-accent mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-3xl font-bold">
               <span>{listingPrice(listing)}</span>
-              <ExchangeBadge details={listing.motorcycle} />
+              <ExchangeBadge listing={listing} />
             </p>
             <div className="mb-5">
               <ListingActions id={listing.id} type={listing.type} />
@@ -173,7 +179,7 @@ export function ListingDetailPage() {
           <SellerContacts listing={listing} own={user?.id === listing.sellerId} />
         </div>
         <ListingReport key={listing.id} id={listing.id} />
-        {listing.type === 'motorcycle' && listing.sellerId && !listing.sourceLabel && (
+        {listing.type === 'motorcycle' && listing.sellerId && allowsExchange(listing) && (
           <ExchangeOffers
             key={listing.id + ':' + (user?.id ?? 'guest')}
             id={listing.id}

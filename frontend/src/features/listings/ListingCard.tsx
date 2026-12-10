@@ -50,7 +50,7 @@ export function ListingCard({ listing, catalogSearch }: ListingCardProps) {
           <div className="min-w-0 space-y-1.5 pb-10 sm:contents sm:space-y-0">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg leading-tight font-bold text-white tabular-nums sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:justify-end sm:self-start sm:pt-1 sm:text-right sm:text-xl">
               <span>{listingPrice(listing)}</span>
-              <ExchangeBadge details={listing.motorcycle} />
+              <ExchangeBadge listing={listing} />
             </p>
             <div className="space-y-1 sm:col-start-2 sm:row-span-2 sm:row-start-2">
               {listing.type === 'motorcycle' && (

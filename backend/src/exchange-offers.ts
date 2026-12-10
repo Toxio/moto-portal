@@ -115,7 +115,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
       const rows = await db.chatMessage.findMany({
         where: {
           senderId,
-          chat: { listingId: req.params.id, listing: published },
+          chat: { listingId: req.params.id, listing: { ...published, motorcycle: { path: ['terms'], array_contains: ['Возможен обмен'] } } },
           offeredListing: published,
           exchangeState: 'active',
           deletedAt: null,
@@ -181,7 +181,9 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
         const bikes = await tx.$queryRaw<
           LockedBike[]
         >`SELECT id,"ownerId",title,"imageUrl",currency FROM listings
-        WHERE id IN (${targetId},${offeredId}) AND type='motorcycle' AND status='published' AND source IS NULL AND "deletedAt" IS NULL AND "ownerId" IS NOT NULL ORDER BY id FOR SHARE`;
+        WHERE id IN (${targetId},${offeredId}) AND type='motorcycle' AND status='published' AND source IS NULL AND "deletedAt" IS NULL AND "ownerId" IS NOT NULL 
+        AND (id <> ${targetId} OR motorcycle->'terms' @> '["Возможен обмен"]'::jsonb)
+        ORDER BY id FOR SHARE`;
         const target = bikes.find((b) => b.id === targetId),
           offered = bikes.find((b) => b.id === offeredId);
         if (!target || !offered || offered.ownerId !== userId || target.ownerId === userId)

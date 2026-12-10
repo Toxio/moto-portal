@@ -18,6 +18,16 @@ type ListingTerms = {
   motorcycle?: { negotiable?: boolean };
 };
 
+export function allowsExchange(item: {
+  source?: string;
+  motorcycle?: { terms?: readonly string[] } | null;
+}) {
+  return (
+    (!item.source || item.source === 'manual') &&
+    item.motorcycle?.terms?.includes('Возможен обмен') === true
+  );
+}
+
 export function allowsNegotiation(item: ListingTerms) {
   return (
     item.dealMode !== 'exchange' &&

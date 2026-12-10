@@ -129,6 +129,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         { payer: 'proposer', amount: 1.123 },
       ])
         expect((await propose({ ...terms, ...invalid })).statusCode).toBe(400);
+      expect((await propose()).statusCode).toBe(404);
+      await db.prisma.listing.update({
+        where: { id: listingId },
+        data: { motorcycle: { terms: ['Возможен обмен'] }, source: 'viber' },
+      });
+      expect((await propose()).statusCode).toBe(404);
+      await db.prisma.listing.update({ where: { id: listingId }, data: { source: null } });
       const [a, b] = await Promise.all([propose(), propose()]);
       expect(a.statusCode, a.body).toBe(200);
       expect(b.statusCode, b.body).toBe(200);
@@ -145,6 +152,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await app.inject({ url: mineUrl, headers: buyer.headers })).json().items).toEqual([offer]);
       expect((await app.inject({ url: mineUrl, headers: stranger.headers })).json().items).toEqual([]);
       const edit = { ...terms, requestKey: randomUUID(), editId: offer.id, amount: 3000 };
+      await db.prisma.listing.update({ where: { id: listingId }, data: { motorcycle: { terms: [] } } });
+      expect(await publicOffers()).toEqual([]);
+      expect((await propose(edit)).statusCode).toBe(404);
+      await db.prisma.listing.update({ where: { id: listingId }, data: { motorcycle: { terms: ['Возможен обмен'] } } });
       expect((await propose(edit, stranger)).statusCode).toBe(404);
       expect((await propose(edit)).statusCode).toBe(200);
       expect(await publicOffers()).toEqual([{ ...offer, amount: 3000 }]);

@@ -34,7 +34,7 @@ export function HomePremiumCard({ listing }: HomePremiumCardProps) {
             <h3 className="mb-1 line-clamp-1 font-semibold">{listing.title}</h3>
             <p className="text-accent mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold">
               <span>{listingPrice(listing)}</span>
-              <ExchangeBadge details={listing.motorcycle} />
+              <ExchangeBadge listing={listing} />
             </p>
             <div className="text-muted flex flex-wrap items-center gap-2 text-xs">
               {listing.type === 'motorcycle' && listing.mileageKm != null && (

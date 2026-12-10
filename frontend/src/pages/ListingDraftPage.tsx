@@ -167,7 +167,7 @@ function ListingDraftEditor() {
                         <h2 className="text-xl font-semibold wrap-anywhere">{fields.title}</h2>
                         <p className="text-accent flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
                           <span>{listingPrice(fields)}</span>
-                          <ExchangeBadge details={fields.motorcycle} />
+                          <ExchangeBadge listing={fields} />
                         </p>
                         <p className="text-muted text-sm">{fields.city}</p>
                         {fields.contactName && (

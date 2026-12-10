@@ -1,11 +1,8 @@
 import { t } from '@/lib/language';
+import { allowsExchange } from '@/lib/utils';
 
-export function ExchangeBadge({
-  details,
-}: {
-  details?: { deal?: string; terms?: readonly string[] } | null;
-}) {
-  if (details?.deal !== 'Обмен' && !details?.terms?.includes('Возможен обмен')) return null;
+export function ExchangeBadge({ listing }: { listing: Parameters<typeof allowsExchange>[0] }) {
+  if (!allowsExchange(listing)) return null;
   return (
     <span
       title={t('Возможен обмен')}
