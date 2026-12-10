@@ -1,10 +1,11 @@
 import { t, locale } from '@/lib/language';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GAME_H, GAME_W, HUD_H, START_SPEED } from './constants';
 import { MotoGameEngine } from './engine';
 import { loadSprites } from './sprites';
 import type { InputState } from './types';
 import riderRideUrl from './assets/sprites/rider-ride.png';
+import rideMusicUrl from './assets/kyiv-night-ride.mp3';
 import { RideCover } from './RideCover';
 import { BonusIcon } from './BonusIcon';
 
@@ -39,9 +40,54 @@ export function MotoRideGame() {
   const engineRef = useRef<MotoGameEngine | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
 
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [musicEnabled, setMusicEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('la-moto-ride-music') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+
+  // Start playback inside the same user gesture that starts or resumes the ride.
+  const changeRide = useCallback((action: 'tapStart' | 'togglePause' | 'pause') => {
+    const engine = engineRef.current;
+    const audio = audioRef.current;
+    if (!engine || !audio) return;
+    const previous = engine.getPanelState().status;
+    engine[action]();
+    const next = engine.getPanelState();
+    if (previous === next.status) return;
+    setPanel(next);
+    if (next.status === 'playing') {
+      if (previous !== 'paused') audio.currentTime = 0;
+      if (!audio.muted) void audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }, []);
+
+  function toggleMusic() {
+    const enabled = !musicEnabled;
+    setMusicEnabled(enabled);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.muted = !enabled;
+      if (enabled && engineRef.current?.getPanelState().status === 'playing')
+        void audio.play().catch(() => {});
+      else audio.pause();
+    }
+    try {
+      localStorage.setItem('la-moto-ride-music', enabled ? 'on' : 'off');
+    } catch {
+      // The switch still works for this ride when storage is unavailable.
+    }
+  }
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const shell = shellRef.current;
+    const audio = audioRef.current;
     if (!canvas || !shell) return;
 
     let engine: MotoGameEngine | null = null;
@@ -62,7 +108,10 @@ export function MotoRideGame() {
       engine.start();
       setReady(true);
       const panelTimer = window.setInterval(() => {
-        if (engine) setPanel(engine.getPanelState());
+        if (!engine) return;
+        const next = engine.getPanelState();
+        setPanel(next);
+        if (next.status === 'over' && audio && !audio.paused) audio.pause();
       }, 100);
 
       const fit = () => {
@@ -79,15 +128,16 @@ export function MotoRideGame() {
       const onDown = (e: KeyboardEvent) => {
         if (!engine) return;
         if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+        if (e.code === 'Space' && (e.target as HTMLElement)?.closest('button')) return;
         if (KEY_MAP[e.code]) e.preventDefault();
         if (e.code === 'KeyP' || e.code === 'Escape') {
           e.preventDefault();
-          if (!e.repeat) engine.togglePause();
+          if (!e.repeat) changeRide('togglePause');
           return;
         }
         const key = KEY_MAP[e.code];
         if (!key || e.repeat) return;
-        if (e.code === 'Space') engine.tapStart();
+        if (e.code === 'Space') changeRide('tapStart');
         engine.setInput({ [key]: true }, e.code);
       };
       const onUp = (e: KeyboardEvent) => {
@@ -95,10 +145,10 @@ export function MotoRideGame() {
         if (key) engine?.setInput({ [key]: false }, e.code);
       };
       const onHide = () => {
-        if (document.hidden) engine?.pause();
+        if (document.hidden) changeRide('pause');
       };
 
-      const onBlur = () => engine?.pause();
+      const onBlur = () => changeRide('pause');
       window.addEventListener('blur', onBlur);
       window.addEventListener('keydown', onDown, { passive: false });
       window.addEventListener('keyup', onUp);
@@ -120,9 +170,10 @@ export function MotoRideGame() {
 
     return () => {
       cancelled = true;
+      audio?.pause();
       cleanups.forEach((fn) => fn());
     };
-  }, []);
+  }, [changeRide]);
 
   const hold = (key: keyof InputState, pressed: boolean) => {
     engineRef.current?.setInput({ [key]: pressed });
@@ -130,6 +181,7 @@ export function MotoRideGame() {
 
   return (
     <div ref={shellRef} className="flex w-full flex-col items-center">
+      <audio ref={audioRef} src={rideMusicUrl} loop preload="none" muted={!musicEnabled} />
       <div
         ref={arenaRef}
         className="game-arena w-full overflow-hidden rounded-xl border border-white/15 bg-[#0d1018] shadow-[0_24px_100px_#0009]"
@@ -181,7 +233,7 @@ export function MotoRideGame() {
             tabIndex={0}
             onClick={() => {
               canvasRef.current?.focus();
-              engineRef.current?.tapStart();
+              changeRide('tapStart');
             }}
             aria-label={t(
               'La Moto Ride. Пробел — старт и прыжок. Стрелка вверх — на полосу выше, вниз — на полосу ниже. Удерживайте W или стрелку влево для вилли. P — пауза.',
@@ -217,8 +269,7 @@ export function MotoRideGame() {
                   type="button"
                   disabled={!ready}
                   onClick={() => {
-                    engineRef.current?.tapStart();
-                    if (engineRef.current) setPanel(engineRef.current.getPanelState());
+                    changeRide('tapStart');
                     canvasRef.current?.focus();
                   }}
                 >
@@ -270,7 +321,7 @@ export function MotoRideGame() {
                     label={t('Прыжок')}
                     text={t('Прыжок')}
                     onHold={(v) => {
-                      if (v) engineRef.current?.tapStart();
+                      if (v) changeRide('tapStart');
                       hold('jump', v);
                     }}
                   />
@@ -370,7 +421,17 @@ export function MotoRideGame() {
             <p className="text-slate-400">{t('3 жизни · Рекорд сохраняется в браузере')}</p>
             <button
               type="button"
-              onClick={() => engineRef.current?.togglePause()}
+              aria-label={t('Музыка')}
+              aria-pressed={musicEnabled}
+              onClick={toggleMusic}
+              className="ml-auto min-h-11 rounded-md border border-white/15 px-3 py-2 font-medium hover:bg-white/10 aria-pressed:text-amber-300"
+            >
+              <span aria-hidden="true">♫ </span>
+              {t(musicEnabled ? 'Музыка вкл.' : 'Музыка выкл.')}
+            </button>
+            <button
+              type="button"
+              onClick={() => changeRide('togglePause')}
               className="rounded-md border border-white/15 px-3 py-2 font-medium hover:bg-white/10"
             >
               {panel.status === 'paused' ? t('Продолжить') : 'Пауза'}{' '}
