@@ -74,8 +74,9 @@ export function MotorcycleDetails({
   return (
     <div className="space-y-5">
       {Object.entries(groups).map(([key, [label, ...options]]) => {
-        if ((section === 'sale') !== ['deal', 'terms'].includes(key)) return null;
-        const selected = d[key as keyof typeof d];
+        if ((section === 'sale') !== (key === 'terms')) return null;
+        const selected =
+          key === 'terms' ? (d.terms ?? ['Обычная продажа']) : d[key as keyof typeof d];
         return (
           <fieldset key={key}>
             <legend className="mb-2 font-semibold">{t(label)}</legend>
@@ -94,7 +95,7 @@ export function MotorcycleDetails({
                     defaultChecked={
                       Array.isArray(selected)
                         ? (selected as string[]).includes(option)
-                        : option === (selected ?? (key === 'deal' ? 'Продажа' : ''))
+                        : option === selected
                     }
                   />
                   {t(option)}
@@ -115,10 +116,6 @@ export function MotorcycleDetails({
 }
 export function MotorcycleSummary({ details }: { details: DraftFields['motorcycle'] }) {
   if (!details) return null;
-  const entries = Object.entries(details).filter(
-    ([key, value]) => key !== 'negotiable' && Boolean(value),
-  );
-  if (!entries.length) return null;
   const labels: Record<string, string> = {
     ...Object.fromEntries(Object.entries(groups).map(([k, [v]]) => [k, v])),
     engine: t('Объём, см³'),
@@ -126,6 +123,11 @@ export function MotorcycleSummary({ details }: { details: DraftFields['motorcycl
     phone: 'Телефон',
     email: 'Email',
   };
+  const entries = Object.entries(details).filter(
+    ([key, value]) =>
+      Object.hasOwn(labels, key) && (Array.isArray(value) ? value.length > 0 : Boolean(value)),
+  );
+  if (!entries.length) return null;
   return (
     <dl className="my-4 grid gap-2 text-sm">
       {entries.map(([k, v]) => (

@@ -196,7 +196,7 @@ export function DraftQuestionForm({
     if (step === 'sale' || step === 'edit') Object.assign(patch, messengers);
     if (part && form.has('dealMode')) patch.negotiable = priced && form.has('negotiable');
     onAnswer(
-      form.has('group.deal') || form.has('group.drive')
+      form.has('group.terms') || form.has('group.drive')
         ? { ...patch, motorcycle: readDetails(form, fields.motorcycle) }
         : gear
           ? {

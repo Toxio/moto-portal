@@ -1,6 +1,5 @@
 import type { DraftFields } from './listingDraft';
 export const groups = {
-  deal: ['Сделка', 'Продажа', 'Обмен'],
   transmission: ['Коробка передач', 'Механика', 'Автомат'],
   customs: ['Растаможен', 'Да', 'Нет'],
   drive: ['Привод', 'Кардан', 'Ремень', 'Цепь'],
@@ -33,6 +32,7 @@ export const multiple = new Set<string>(['terms', 'technical', 'safety', 'comfor
 
 export function readDetails(form: FormData, previous: DraftFields['motorcycle']) {
   const data: Record<string, string | number | boolean | string[]> = { ...previous };
+  delete data.deal;
   if (form.has('phone')) {
     delete data.phone;
     delete data.contact;
@@ -42,13 +42,13 @@ export function readDetails(form: FormData, previous: DraftFields['motorcycle'])
     if (!form.has('group.' + key)) continue;
     delete data[key];
     const values = form.getAll('moto.' + key).map(String);
-    if (values.length) data[key] = multiple.has(key) ? values : values[0];
+    if (values.length || key === 'terms') data[key] = multiple.has(key) ? values : values[0];
   }
   if (form.has('moto.engine')) {
     const engine = String(form.get('moto.engine') ?? '').trim();
     if (engine) data.engine = Number(engine);
     else delete data.engine;
   }
-  if (form.has('group.deal')) data.negotiable = form.has('moto.negotiable');
+  if (form.has('group.terms')) data.negotiable = form.has('moto.negotiable');
   return data as DraftFields['motorcycle'];
 }
