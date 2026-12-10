@@ -1,3 +1,9 @@
+import {
+  FieldValidation,
+  useFieldValidation,
+  type FieldIssue,
+} from '@/components/ui/fieldValidation';
+import { validateDraftForm } from './draftValidation';
 import { t } from '@/lib/language';
 import { GearFields } from './GearFields';
 import { sizesFor, kindFrom } from './gearOptions';
@@ -30,6 +36,29 @@ function Field({ name, children }: { name: string; children: React.ReactNode }) 
       <span>{name}</span>
       {children}
     </label>
+  );
+}
+
+function DescriptionField({ value, onChange }: { value?: string; onChange?: () => void }) {
+  const feedback = useFieldValidation('description');
+  return (
+    <>
+      <textarea
+        className="bg-secondary/50 focus:border-accent w-full rounded-lg border border-white/10 px-4 py-2.5 outline-none"
+        {...feedback.attributes}
+        name="description"
+        required
+        rows={4}
+        maxLength={4000}
+        defaultValue={value}
+        onChange={onChange}
+      />
+      {feedback.message && (
+        <span id={feedback.id} role="alert" className="text-sm text-red-400">
+          {feedback.message}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -164,12 +193,23 @@ export function DraftQuestionForm({
     if (start >= 0) field.setSelectionRange(start, start + textIssue.message.length);
   }, [textIssue]);
 
-  function textValidation(name: string) {
-    return {
-      'aria-invalid': textIssue?.path === name || undefined,
-      'aria-describedby': textIssue?.path === name ? 'listing-text-error' : undefined,
-      onChange: textIssue?.path === name ? onTextChange : undefined,
-    };
+  const [localIssues, setLocalIssues] = useState<Record<string, FieldIssue>>({});
+  const issues = textIssue?.message
+    ? {
+        ...localIssues,
+        [textIssue.path]: {
+          message: 'Замените нецензурное слово',
+          detail: `«${textIssue.message}».`,
+        },
+      }
+    : localIssues;
+
+  function refresh() {
+    if (!Object.keys(localIssues).length) return;
+    // Allow conditional fields and custom selects to commit their new values first.
+    requestAnimationFrame(() => {
+      if (formRef.current) setLocalIssues(validateDraftForm(formRef.current).issues);
+    });
   }
   const [messengers, setMessengers] = useState({
     allowTelegram: !!fields.allowTelegram,
@@ -181,6 +221,12 @@ export function DraftQuestionForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const result = validateDraftForm(event.currentTarget);
+    setLocalIssues(result.issues);
+    if (result.first) {
+      result.first.focus();
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const patch: Record<string, string | number | boolean | null> = {};
     const gear = fields.type === 'gear' && (step === 'description' || step === 'edit');
@@ -202,14 +248,6 @@ export function DraftQuestionForm({
         if (key === 'brand' && (part || gear) && fields.brand) patch.brand = null;
         if (['phone', 'contactName', 'publicEmail'].includes(key)) patch[key] = null;
         if (key === 'category' && fields.category) patch.category = null;
-        const input = event.currentTarget.elements.namedItem(key);
-        if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
-          if (input.required) {
-            input.value = '';
-            input.reportValidity();
-            return;
-          }
-        }
         continue;
       }
       patch[key] = ['year', 'price', 'mileageKm'].includes(key) ? Number(clean) : clean;
@@ -246,8 +284,8 @@ export function DraftQuestionForm({
       </div>
     );
 
-  return (
-    <form ref={formRef} onSubmit={submit} className="space-y-4">
+  const formView = (
+    <form ref={formRef} noValidate onChange={refresh} onSubmit={submit} className="space-y-4">
       {fields.type === 'motorcycle' && (
         <p className="text-muted text-sm">{t('* Обязательные поля')}</p>
       )}
@@ -299,7 +337,7 @@ export function DraftQuestionForm({
                   />
                   <span
                     aria-hidden="true"
-                    className="text-muted pointer-events-none absolute inset-y-0 right-4 flex items-center"
+                    className="text-muted pointer-events-none absolute top-0 right-4 flex h-11 items-center"
                   >
                     км
                   </span>
@@ -318,7 +356,7 @@ export function DraftQuestionForm({
           )}
           <Field name={t('Название *')}>
             <Input
-              {...textValidation('title')}
+              onChange={textIssue?.path === 'title' ? onTextChange : undefined}
               name="title"
               required
               maxLength={160}
@@ -327,21 +365,11 @@ export function DraftQuestionForm({
           </Field>
 
           <Field name={t('Описание *')}>
-            <textarea
-              className="bg-secondary/50 focus:border-accent w-full rounded-lg border border-white/10 px-4 py-2.5 outline-none"
-              {...textValidation('description')}
-              name="description"
-              required
-              rows={4}
-              maxLength={4000}
-              defaultValue={fields.description}
+            <DescriptionField
+              value={fields.description}
+              onChange={textIssue?.path === 'description' ? onTextChange : undefined}
             />
           </Field>
-          {textIssue && (
-            <p id="listing-text-error" role="alert" className="text-sm text-red-300">
-              {t('Замените нецензурное слово')} «{textIssue.message}».
-            </p>
-          )}
         </>
       )}
       {(step === 'sale' || step === 'edit') && (
@@ -477,5 +505,8 @@ export function DraftQuestionForm({
       )}
       <Button type="submit">{submitLabel}</Button>
     </form>
+  );
+  return (
+    <FieldValidation.Provider value={{ issues, refresh }}>{formView}</FieldValidation.Provider>
   );
 }

@@ -131,32 +131,9 @@ function OwnerListing({
           <p className="text-muted text-sm">{t(statuses[listing.status])}</p>
         </div>
       </div>
-      {listing.status === 'published' && (
-        <div role="status" className="text-sm">
-          {listing.isPremium
-            ? t('Premium активен')
-            : listing.premiumRequest?.state === 'pending'
-              ? t('Заявка на Premium на рассмотрении')
-              : listing.premiumRequest?.state === 'rejected'
-                ? t('Заявка на Premium отклонена') + ' · ' + listing.premiumRequest.reason
-                : t('Premium поднимает объявление в каталоге и показывает его на главной.')}
-        </div>
-      )}
       <fieldset disabled={busy || stale} className="space-y-3">
         {!editing && !confirmation && (
           <div className="flex flex-wrap gap-2">
-            {listing.status === 'published' &&
-              !listing.isPremium &&
-              listing.premiumRequest?.state !== 'pending' && (
-                <Button variant="secondary" size="sm" onClick={() => void requestPremium()}>
-                  {t('Запросить Premium')}
-                </Button>
-              )}
-            {listing.status !== 'published' && (
-              <Button size="sm" onClick={() => void save({ status: 'published' })}>
-                {t('Опубликовать снова')}
-              </Button>
-            )}
             <Button
               variant="secondary"
               size="sm"
@@ -167,6 +144,11 @@ function OwnerListing({
             >
               {t('Редактировать')}
             </Button>
+            {listing.status !== 'published' && (
+              <Button size="sm" onClick={() => void save({ status: 'published' })}>
+                {t('Опубликовать снова')}
+              </Button>
+            )}
             {listing.status === 'published' && (
               <Button variant="ghost" size="sm" onClick={() => setConfirmation('sold')}>
                 {t('Отметить проданным')}
@@ -219,6 +201,27 @@ function OwnerListing({
             <Button size="sm" variant="ghost" onClick={() => setConfirmation(null)}>
               {t('Отмена')}
             </Button>
+          </div>
+        )}
+        {listing.status === 'published' && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+            <p role="status" className="text-muted text-sm">
+              {listing.isPremium
+                ? t('Premium активен')
+                : listing.premiumRequest?.state === 'pending'
+                  ? t('Заявка на Premium на рассмотрении')
+                  : listing.premiumRequest?.state === 'rejected'
+                    ? t('Заявка на Premium отклонена') + ' · ' + listing.premiumRequest.reason
+                    : t('Premium поднимает объявление в каталоге и показывает его на главной.')}
+            </p>
+            {!editing &&
+              !confirmation &&
+              !listing.isPremium &&
+              listing.premiumRequest?.state !== 'pending' && (
+                <Button variant="secondary" size="sm" onClick={() => void requestPremium()}>
+                  {t('Запросить Premium')}
+                </Button>
+              )}
           </div>
         )}
       </fieldset>
