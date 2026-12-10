@@ -81,27 +81,25 @@ export function MotorcycleDetails({
             <legend className="mb-2 font-semibold">{t(label)}</legend>
             <input type="hidden" name={'group.' + key} value="1" />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {options
-                .filter((option) => option !== 'Возможен обмен')
-                .map((option) => (
-                  <label
-                    key={option}
-                    className="bg-secondary/50 has-checked:border-accent flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm"
-                  >
-                    <input
-                      className="accent-red-600"
-                      type={multiple.has(key) ? 'checkbox' : 'radio'}
-                      name={'moto.' + key}
-                      value={option}
-                      defaultChecked={
-                        Array.isArray(selected)
-                          ? (selected as string[]).includes(option)
-                          : option === (selected ?? (key === 'deal' ? 'Продажа' : ''))
-                      }
-                    />
-                    {t(option)}
-                  </label>
-                ))}
+              {options.map((option) => (
+                <label
+                  key={option}
+                  className="bg-secondary/50 has-checked:border-accent flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm"
+                >
+                  <input
+                    className="accent-red-600"
+                    type={multiple.has(key) ? 'checkbox' : 'radio'}
+                    name={'moto.' + key}
+                    value={option}
+                    defaultChecked={
+                      Array.isArray(selected)
+                        ? (selected as string[]).includes(option)
+                        : option === (selected ?? (key === 'deal' ? 'Продажа' : ''))
+                    }
+                  />
+                  {t(option)}
+                </label>
+              ))}
             </div>
           </fieldset>
         );

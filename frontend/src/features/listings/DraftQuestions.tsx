@@ -360,18 +360,6 @@ export function DraftQuestionForm({
               />
             </label>
           )}
-          {fields.type === 'motorcycle' && (
-            <label className="bg-secondary/50 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium sm:col-span-2">
-              {t('Возможен обмен')}
-              <input
-                type="checkbox"
-                name="moto.terms"
-                value="Возможен обмен"
-                defaultChecked={fields.motorcycle?.terms?.includes('Возможен обмен')}
-                className="size-4 accent-red-600"
-              />
-            </label>
-          )}
           {part ? (
             <ChoiceGroup
               label={t('Состояние *')}
