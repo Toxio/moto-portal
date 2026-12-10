@@ -1512,6 +1512,8 @@ export interface components {
         loginEmail: string | null;
         id: string;
         nickname: string;
+        allowTelegram: boolean;
+        allowViber: boolean;
         contactName: string | null;
         phone: string | null;
         email: string | null;
@@ -1875,6 +1877,8 @@ export interface components {
       /** @enum {string} */
       condition?: 'new' | 'used' | 'for-parts';
       city?: string;
+      allowTelegram?: boolean;
+      allowViber?: boolean;
       phone?: string | null;
       contactName?: string | null;
       /** Format: email */
@@ -2076,6 +2080,8 @@ export interface components {
       createdAt: string;
       contactName?: string | null;
       publicEmail?: string | null;
+      allowTelegram?: boolean;
+      allowViber?: boolean;
       phone?: string | null;
       /** @enum {string} */
       status: 'published' | 'sold' | 'archived';
@@ -2420,6 +2426,8 @@ export interface operations {
           allowMapMessages?: boolean;
           useAvatarOnMap?: boolean;
           phone?: string | null;
+          allowTelegram?: boolean;
+          allowViber?: boolean;
           contactName?: string | null;
           city?: string;
           /** @enum {string} */
@@ -3991,6 +3999,8 @@ export interface operations {
             /** @enum {string} */
             condition?: 'new' | 'used' | 'for-parts';
             city?: string;
+            allowTelegram?: boolean;
+            allowViber?: boolean;
             phone?: string | null;
             contactName?: string | null;
             /** Format: email */

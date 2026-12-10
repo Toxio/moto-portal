@@ -241,9 +241,11 @@ function SellerContacts({
         {(phone || hasChat || telegramChatUrl) && (
           <div
             className={
-              phone && (viberChatUrl || telegramChatUrl)
-                ? 'grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 sm:flex sm:shrink-0'
-                : 'flex flex-wrap gap-2 sm:shrink-0'
+              hasChat && (viberChatUrl || telegramChatUrl)
+                ? 'grid grid-cols-2 gap-2 sm:flex sm:max-w-[65%] sm:flex-wrap sm:justify-end'
+                : phone && (viberChatUrl || telegramChatUrl)
+                  ? 'grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 sm:flex sm:shrink-0'
+                  : 'flex flex-wrap gap-2 sm:shrink-0'
             }
           >
             {phone && (

@@ -7,6 +7,7 @@ import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { getSharingRegions, profileMapRegion } from '@/features/map/mapDefaults';
+import { MessengerChoices } from '@/features/listings/MessengerChoices';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Input } from '@/components/ui/Input';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
@@ -24,6 +25,10 @@ export function ProfileSettings() {
   const user = useOutletContext<Account>();
   const { updateProfile } = useAuth();
   const [contactName, setContactName] = useState(user.contactName ?? '');
+  const [messengers, setMessengers] = useState({
+    allowTelegram: !!user.allowTelegram,
+    allowViber: !!user.allowViber,
+  });
   const [phone, setPhone] = useState(user.phone ?? '');
   const [city, setCity] = useState(user.city);
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
@@ -39,6 +44,7 @@ export function ProfileSettings() {
     setFeedback('');
     try {
       await updateProfile({
+        ...messengers,
         contactName: contactName.trim() || null,
         phone: phone.trim() || null,
         city: city.trim(),
@@ -116,6 +122,13 @@ export function ProfileSettings() {
                 )}
               </span>
             </label>
+            <MessengerChoices
+              value={messengers}
+              onChange={(value) => {
+                setMessengers(value);
+                setFeedback('');
+              }}
+            />
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid content-start gap-1">
                 <p className="text-sm">{t('Регион карты по умолчанию')}</p>
@@ -166,6 +179,8 @@ export function ProfileSettings() {
             <Button
               type="submit"
               disabled={
+                !!user.allowTelegram === messengers.allowTelegram &&
+                !!user.allowViber === messengers.allowViber &&
                 (user.contactName ?? '') === contactName.trim() &&
                 (user.phone ?? '') === phone.trim() &&
                 user.city === city.trim() &&

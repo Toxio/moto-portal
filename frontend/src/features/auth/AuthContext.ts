@@ -6,6 +6,8 @@ export type Account = NonNullable<ResponseBody<'/api/v1/me'>['user']>;
 export type ProfileUpdate = Partial<
   Pick<
     Account,
+    | 'allowTelegram'
+    | 'allowViber'
     | 'contactName'
     | 'phone'
     | 'city'

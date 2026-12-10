@@ -1,4 +1,4 @@
-import { contactPhone } from '../phone.js';
+import { contactPhone, validateMessengerPhone } from '../phone.js';
 import { gearChanges } from '../gear.js';
 import { Prisma } from '@prisma/client';
 import { DraftError } from './access.js';
@@ -101,6 +101,8 @@ export async function mergeAnswer(
       ? await gearChanges(tx, fields.gearKind, answer, invalidField)
       : answer,
   );
+  if (answer.phone !== undefined || answer.allowViber !== undefined || answer.allowTelegram !== undefined)
+    validateMessengerPhone(fields, invalidField);
   if (fields.type !== 'gear') {
     delete fields.gearKind;
     delete fields.gearGender;
@@ -153,12 +155,15 @@ export function listingFromDraft(
   function required<K extends keyof DraftFields>(key: K): NonNullable<DraftFields[K]> {
     return fields[key] ?? invalid(key, 'Заполните поле перед публикацией.');
   }
+  validateMessengerPhone(fields, invalid);
   const type = required('type');
   const unpriced = type === 'part' && fields.dealMode && fields.dealMode !== 'sale';
   const condition = type === 'motorcycle' ? (fields.condition ?? 'used') : required('condition');
   return {
     ownerId,
     type,
+    allowTelegram: fields.allowTelegram,
+    allowViber: fields.allowViber,
     phone: fields.phone,
     contactName: fields.contactName,
     publicEmail: fields.publicEmail,

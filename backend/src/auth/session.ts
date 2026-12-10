@@ -66,6 +66,8 @@ function meResponse(
     user: {
       id,
       nickname,
+      allowTelegram: user.allowTelegram,
+      allowViber: user.allowViber,
       contactName: user.contactName,
       phone: user.phone,
       email,
@@ -189,6 +191,8 @@ export async function updateProfile(
   fields: Partial<
     Pick<
       User,
+      | 'allowTelegram'
+      | 'allowViber'
       | 'contactName'
       | 'phone'
       | 'city'
@@ -217,6 +221,8 @@ export async function updateProfile(
       data: {
         allowMapMessages: fields.allowMapMessages,
         useAvatarOnMap: fields.useAvatarOnMap,
+        allowTelegram: fields.allowTelegram,
+        allowViber: fields.allowViber,
         contactName:
           fields.contactName === undefined ? undefined : fields.contactName?.trim() || null,
         phone:

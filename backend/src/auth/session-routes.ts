@@ -27,6 +27,8 @@ const profileSchema = {
       required: [
         'id',
         'nickname',
+        'allowTelegram',
+        'allowViber',
         'contactName',
         'phone',
         'email',
@@ -48,6 +50,8 @@ const profileSchema = {
         loginEmail: { type: 'string', nullable: true },
         id: text,
         nickname: text,
+        allowTelegram: { type: 'boolean' },
+        allowViber: { type: 'boolean' },
         contactName: contactNameSchema,
         phone: phoneSchema,
         email: { type: 'string', nullable: true },
@@ -101,6 +105,8 @@ export function registerSessionRoutes(
   );
   app.patch<{
     Body: {
+      allowTelegram?: boolean;
+      allowViber?: boolean;
       contactName?: string | null;
       phone?: string | null;
       city?: string;
@@ -123,6 +129,8 @@ export function registerSessionRoutes(
             enum: [
               'city',
               'phone',
+              'allowTelegram',
+              'allowViber',
               'contactName',
               'bikeIcon',
               'mapRegion',
@@ -135,6 +143,8 @@ export function registerSessionRoutes(
             allowMapMessages: { type: 'boolean' },
             useAvatarOnMap: { type: 'boolean' },
             phone: phoneSchema,
+            allowTelegram: { type: 'boolean' },
+            allowViber: { type: 'boolean' },
             contactName: contactNameSchema,
             city: { type: 'string', maxLength: 120 },
             bikeIcon: icon,

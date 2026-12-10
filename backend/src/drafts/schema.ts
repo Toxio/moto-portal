@@ -13,6 +13,8 @@ export type DraftFields = GearFields & {
   currency?: Currency;
   condition?: (typeof conditions)[number];
   city?: string;
+  allowTelegram?: boolean;
+  allowViber?: boolean;
   contactName?: string | null;
   publicEmail?: string | null;
   phone?: string | null;
@@ -49,6 +51,8 @@ export const draftFieldsSchema = {
     currency: enumString(currencies),
     condition: enumString(conditions),
     city: term(120),
+    allowTelegram: { type: 'boolean' },
+    allowViber: { type: 'boolean' },
     phone: phoneSchema,
     contactName: { ...term(100), nullable: true },
     publicEmail: { type: 'string', format: 'email', maxLength: 254, nullable: true },

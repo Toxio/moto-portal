@@ -4,7 +4,7 @@ import { Input } from './Input';
 export function PhoneInput(
   props: Pick<
     React.InputHTMLAttributes<HTMLInputElement>,
-    'name' | 'value' | 'defaultValue' | 'onChange'
+    'name' | 'value' | 'defaultValue' | 'onChange' | 'required'
   >,
 ) {
   return (

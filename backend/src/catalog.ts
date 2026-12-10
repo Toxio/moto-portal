@@ -462,6 +462,8 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
           ...publicFields,
           ownerId: true,
           externalId: true,
+          allowTelegram: true,
+          allowViber: true,
           phone: true,
           contactName: true,
           publicEmail: true,
@@ -471,14 +473,18 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         return reply
           .code(404)
           .send({ code: 'NOT_FOUND', message: 'Listing not found', requestId: request.id });
-      const { ownerId, externalId, contactName, publicEmail, phone, ...publicRow } = row;
+      const { ownerId, externalId, contactName, publicEmail, phone, allowTelegram, allowViber, ...publicRow } =
+        row;
+      const native = !!ownerId && !publicRow.source;
+      const importedViber = publicRow.source === 'viber' && externalId;
+      const importedTelegram = publicRow.source === 'telegram' && externalId;
       return {
         ...listingDto(publicRow),
         ...(phone && { phone }),
-        viberChatUrl: publicRow.source === 'viber' && externalId ? viberChatUrl(phone) : undefined,
-        telegramChatUrl: publicRow.source === 'telegram' && externalId
+        viberChatUrl: importedViber || (native && allowViber) ? viberChatUrl(phone) : undefined,
+        telegramChatUrl: importedTelegram
           ? telegramChatUrl(phone, contactName, publicRow.description)
-          : undefined,
+          : native && allowTelegram ? telegramChatUrl(phone) : undefined,
         ...(contactName && { contactName }),
         ...(publicEmail && { publicEmail }),
         ...(!publicRow.source && ownerId && { sellerId: ownerId }),

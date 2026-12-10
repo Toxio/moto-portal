@@ -1,3 +1,4 @@
+import { validateMessengerPhone } from './phone.js';
 import { gearChanges } from './gear.js';
 import type { ListingStatus, Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
@@ -28,6 +29,8 @@ const ownedFields = {
     take: 1,
     select: { state: true, reason: true },
   },
+  allowTelegram: true,
+  allowViber: true,
   contactName: true,
   publicEmail: true,
   phone: true,
@@ -64,6 +67,8 @@ const ownerSchema = {
     ...listingSchema.properties,
     contactName: { type: 'string', nullable: true },
     publicEmail: { type: 'string', nullable: true },
+    allowTelegram: { type: 'boolean' },
+    allowViber: { type: 'boolean' },
     phone: { type: 'string', nullable: true },
     status: { type: 'string', enum: ['published', 'sold', 'archived'] },
     premiumRequest: {
@@ -230,10 +235,15 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
       return db.$transaction(async (tx) => {
         const row = await tx.listing.findFirst({
           where: { id, ownerId, deletedAt: null },
-          select: { type: true, gearKind: true, dealMode: true, revision: true, status: true },
+          select: { type: true, gearKind: true, dealMode: true, revision: true, status: true, phone: true, allowViber: true, allowTelegram: true },
         });
         if (!row) throw new DraftError(404, 'NOT_FOUND', 'Объявление не найдено.');
         if (row.revision !== version) throw stale();
+        validateMessengerPhone({
+          phone: changes.phone === undefined ? row.phone : changes.phone,
+          allowViber: changes.allowViber ?? row.allowViber,
+          allowTelegram: changes.allowTelegram ?? row.allowTelegram,
+        }, invalidField);
         if (row.type === 'gear')
           Object.assign(changes, await gearChanges(tx, row.gearKind, changes, invalidField));
         if (row.status === 'archived' && status === 'sold')

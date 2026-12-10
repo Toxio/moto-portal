@@ -6,6 +6,7 @@ import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
+import { MessengerChoices } from './MessengerChoices';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -149,6 +150,10 @@ export function DraftQuestionForm({
   submitLabel?: string;
 }) {
   const { user } = useAuth();
+  const [messengers, setMessengers] = useState({
+    allowTelegram: !!fields.allowTelegram,
+    allowViber: !!fields.allowViber,
+  });
   const [dealMode, setDealMode] = useState<string>(fields.dealMode ?? 'sale');
   const part = fields.type === 'part';
   const priced = !part || dealMode === 'sale';
@@ -188,6 +193,7 @@ export function DraftQuestionForm({
       }
       patch[key] = ['year', 'price', 'mileageKm'].includes(key) ? Number(clean) : clean;
     }
+    if (step === 'sale' || step === 'edit') Object.assign(patch, messengers);
     if (part && form.has('dealMode')) patch.negotiable = priced && form.has('negotiable');
     onAnswer(
       form.has('group.deal') || form.has('group.drive')
@@ -406,9 +412,16 @@ export function DraftQuestionForm({
               }
             />
           </Field>
-          <Field name={t('Телефон для звонков (необязательно)')}>
+          <Field
+            name={
+              messengers.allowTelegram || messengers.allowViber
+                ? t('Телефон для связи *')
+                : t('Телефон для звонков (необязательно)')
+            }
+          >
             <PhoneInput
               name="phone"
+              required={messengers.allowTelegram || messengers.allowViber}
               defaultValue={
                 fields.phone === undefined && step === 'sale'
                   ? (user?.phone ?? '')
@@ -416,6 +429,7 @@ export function DraftQuestionForm({
               }
             />
           </Field>
+          <MessengerChoices value={messengers} onChange={setMessengers} />
           <Field name={t('Публичный email')}>
             <Input
               type="email"

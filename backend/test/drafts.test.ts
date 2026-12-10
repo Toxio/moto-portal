@@ -153,9 +153,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       expect((await seller.inject(me)).json().user.contactName).toBe('Олена');
       expect((await profilePhone('invalid')).statusCode).toBe(400);
       expect((await profilePhone('+380 (67) 000-00-01')).json().user.phone).toBe('+380670000001');
+      const preferences = (allowTelegram: boolean, allowViber: boolean) =>
+        seller.inject({ method: 'PATCH', url: me, payload: { allowTelegram, allowViber } });
+      expect((await preferences(true, true)).json().user).toMatchObject({ allowTelegram: true, allowViber: true });
       const { draft, url } = await start();
       expect(draft.fields.phone).toBe('+380670000001');
       expect(draft.fields.contactName).toBe('Олена');
+      await preferences(false, false);
+      expect((await start()).draft.fields).toMatchObject({ allowTelegram: true, allowViber: true });
       expect(draft.fields).not.toHaveProperty('publicEmail');
       expect((await setName(null)).json().user.contactName).toBeNull();
       expect((await start()).draft.fields.contactName).toBe('Олена');
@@ -177,6 +182,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
             condition: 'used',
             city: 'Київ',
             phone: '+48 500 000 001',
+            allowViber: false,
             contactName: 'Алекс',
             publicEmail: 'seller@example.org',
           },
@@ -199,16 +205,34 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
         contactName: 'Алекс',
         publicEmail: 'seller@example.org',
       });
+      const publicDetail = async () => (await reader.inject(path)).json();
+      expect((await publicDetail()).telegramChatUrl).toBe('https://t.me/+48500000001');
+      expect(await publicDetail()).not.toHaveProperty('viberChatUrl');
+      let version = 0;
+      for (const [allowTelegram, allowViber] of [[true, true], [false, true], [false, false]]) {
+        const saved = await seller.inject({
+          method: 'PATCH', url: '/api/v1/me/listings/' + listingId,
+          payload: { version, fields: { allowTelegram, allowViber } },
+        });
+        expect(saved.statusCode, saved.body).toBe(200);
+        expect(saved.json()).toMatchObject({ allowTelegram, allowViber });
+        version = saved.json().version;
+        const detail = await publicDetail();
+        expect(detail.telegramChatUrl).toBe(allowTelegram ? 'https://t.me/+48500000001' : undefined);
+        expect(detail.viberChatUrl).toBe(allowViber ? 'viber://chat?number=%2B48500000001' : undefined);
+      }
       const clear = await seller.inject({
         method: 'PATCH',
         url: '/api/v1/me/listings/' + listingId,
-        payload: { version: 0, fields: { phone: null, contactName: null, publicEmail: null } },
+        payload: { version, fields: { phone: null, contactName: null, publicEmail: null } },
       });
       expect(clear.statusCode, clear.body).toBe(200);
       const updated = (await reader.inject(path)).json();
       for (const key of ['phone', 'contactName', 'publicEmail'])
         expect(updated).not.toHaveProperty(key);
     } finally {
+      await seller.inject({ method: 'PATCH', url: me,
+        payload: { allowTelegram: original.allowTelegram, allowViber: original.allowViber } });
       await profilePhone(original.phone);
       await setName(original.contactName);
     }

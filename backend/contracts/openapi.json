@@ -32,6 +32,8 @@
             "required": [
               "id",
               "nickname",
+              "allowTelegram",
+              "allowViber",
               "contactName",
               "phone",
               "email",
@@ -53,6 +55,8 @@
               "loginEmail": { "type": "string", "nullable": true },
               "id": { "type": "string" },
               "nickname": { "type": "string" },
+              "allowTelegram": { "type": "boolean" },
+              "allowViber": { "type": "boolean" },
               "contactName": { "type": "string", "maxLength": 100, "nullable": true },
               "phone": { "type": "string", "maxLength": 32, "nullable": true },
               "email": { "type": "string", "nullable": true },
@@ -534,6 +538,8 @@
           "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
           "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
           "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "allowTelegram": { "type": "boolean" },
+          "allowViber": { "type": "boolean" },
           "phone": { "type": "string", "maxLength": 32, "nullable": true },
           "contactName": { "type": "string", "minLength": 1, "maxLength": 100, "nullable": true },
           "publicEmail": {
@@ -789,6 +795,8 @@
           "createdAt": { "type": "string", "format": "date-time" },
           "contactName": { "type": "string", "nullable": true },
           "publicEmail": { "type": "string", "nullable": true },
+          "allowTelegram": { "type": "boolean" },
+          "allowViber": { "type": "boolean" },
           "phone": { "type": "string", "nullable": true },
           "status": { "type": "string", "enum": ["published", "sold", "archived"] },
           "premiumRequest": {
@@ -1149,6 +1157,8 @@
                   "enum": [
                     "city",
                     "phone",
+                    "allowTelegram",
+                    "allowViber",
                     "contactName",
                     "bikeIcon",
                     "mapRegion",
@@ -1161,6 +1171,8 @@
                   "allowMapMessages": { "type": "boolean" },
                   "useAvatarOnMap": { "type": "boolean" },
                   "phone": { "type": "string", "maxLength": 32, "nullable": true },
+                  "allowTelegram": { "type": "boolean" },
+                  "allowViber": { "type": "boolean" },
                   "contactName": { "type": "string", "maxLength": 100, "nullable": true },
                   "city": { "type": "string", "maxLength": 120 },
                   "bikeIcon": {
@@ -3386,6 +3398,8 @@
                       "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
                       "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },
                       "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "allowTelegram": { "type": "boolean" },
+                      "allowViber": { "type": "boolean" },
                       "phone": { "type": "string", "maxLength": 32, "nullable": true },
                       "contactName": {
                         "type": "string",
