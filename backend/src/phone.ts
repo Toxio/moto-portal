@@ -9,7 +9,7 @@ export function contactPhone(value: unknown, invalid: (field: string, message: s
   return invalid('phone', 'Введите номер телефона с кодом страны или города.');
 }
 
-export function viberChatUrl(phone: string | null) {
+function internationalPhone(phone: string | null) {
   if (!phone) return undefined;
   const number = phone.replace(/[ ()-]/g, '');
   // Ukrainian domestic numbers in imported posts use a leading trunk zero.
@@ -17,5 +17,18 @@ export function viberChatUrl(phone: string | null) {
     ? '+38' + number
     : number.replace(/^00/, '+').replace(/^([1-9]\d{9,14})$/, '+$1');
   if (!/^\+[1-9]\d{6,14}$/.test(international)) return undefined;
-  return 'viber://chat?number=' + encodeURIComponent(international);
+  return international;
+}
+
+export function viberChatUrl(phone: string | null) {
+  const number = internationalPhone(phone);
+  return number ? 'viber://chat?number=' + encodeURIComponent(number) : undefined;
+}
+
+export function telegramChatUrl(phone: string | null, contactName: string | null, description: string) {
+  const username = contactName?.trim().match(/^@([a-z][a-z0-9_]{3,31})$/i)?.[1] ??
+    description.match(/(?:^|[^\p{L}\p{N}_])(?:telegram|телеграм|тг|tg)[\s:—–-]*(?:@|(?:https?:\/\/)?t\.me\/)([a-z][a-z0-9_]{3,31})(?=$|[\s,;!)]|\.(?:\s|$))/iu)?.[1];
+  if (username) return 'https://t.me/' + username;
+  const number = internationalPhone(phone);
+  return number ? 'https://t.me/' + number : undefined;
 }

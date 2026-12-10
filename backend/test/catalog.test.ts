@@ -33,7 +33,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
   });
 
-  it('offers Viber chat only for a Viber import with a usable seller phone', async () => {
+  it('offers the imported seller’s messenger only when a contact is available', async () => {
+    await database.prisma.listingSourceLabel.upsert({
+      where: { id: 'telegram' },
+      create: { id: 'telegram', name: 'Telegram' },
+      update: {},
+    });
     const listing = await database.prisma.listing.create({
       data: {
         type: 'motorcycle',
@@ -49,7 +54,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
       },
     });
     const detail = async () => (await app.inject('/api/v1/listings/' + listing.id)).json();
-    const update = (fields: { externalId?: string; phone?: string | null; source?: string }) =>
+    const update = (fields: { externalId?: string; phone?: string | null; source?: string; description?: string }) =>
       database.prisma.listing.update({ where: { id: listing.id }, data: fields });
     try {
       expect(await detail()).not.toHaveProperty('viberChatUrl');
@@ -59,7 +64,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
       expect((await detail()).viberChatUrl).toBe('viber://chat?number=%2B48500000001');
       await update({ phone: null });
       expect(await detail()).not.toHaveProperty('viberChatUrl');
+      await update({ source: 'telegram', phone: '0670000001' });
+      expect((await detail()).telegramChatUrl).toBe('https://t.me/+380670000001');
+      expect(await detail()).not.toHaveProperty('viberChatUrl');
+      await update({ description: '📱 ТГ - @example_rider', phone: null });
+      expect((await detail()).telegramChatUrl).toBe('https://t.me/example_rider');
+      await update({ description: 'Публікація: https://t.me/moto_bazar_ua/123' });
+      expect(await detail()).not.toHaveProperty('telegramChatUrl');
       await update({ source: 'olx', phone: '+380670000001' });
+      expect(await detail()).not.toHaveProperty('telegramChatUrl');
       expect(await detail()).not.toHaveProperty('viberChatUrl');
     } finally {
       await database.prisma.listing.delete({ where: { id: listing.id } });

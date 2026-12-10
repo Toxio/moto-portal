@@ -3033,6 +3033,7 @@ export interface operations {
             createdAt: string;
             sellerId?: string;
             viberChatUrl?: string;
+            telegramChatUrl?: string;
             phone?: string;
             contactName?: string;
             publicEmail?: string;

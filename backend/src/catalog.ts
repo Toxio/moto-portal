@@ -1,4 +1,4 @@
-import { viberChatUrl } from './phone.js';
+import { telegramChatUrl, viberChatUrl } from './phone.js';
 import { contentLanguage, translated } from './language.js';
 import { gearProperties, type GearFields } from './gear.js';
 import type { FastifyInstance } from 'fastify';
@@ -444,6 +444,7 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
               ...listingSchema.properties,
               sellerId: text,
               viberChatUrl: text,
+              telegramChatUrl: text,
               phone: text,
               contactName: text,
               publicEmail: text,
@@ -475,6 +476,9 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
         ...listingDto(publicRow),
         ...(phone && { phone }),
         viberChatUrl: publicRow.source === 'viber' && externalId ? viberChatUrl(phone) : undefined,
+        telegramChatUrl: publicRow.source === 'telegram' && externalId
+          ? telegramChatUrl(phone, contactName, publicRow.description)
+          : undefined,
         ...(contactName && { contactName }),
         ...(publicEmail && { publicEmail }),
         ...(!publicRow.source && ownerId && { sellerId: ownerId }),
