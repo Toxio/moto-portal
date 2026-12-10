@@ -445,7 +445,6 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
               sellerId: text,
               viberChatUrl: text,
               telegramChatUrl: text,
-              olxUrl: text,
               phone: text,
               contactName: text,
               publicEmail: text,
@@ -481,9 +480,6 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
       const importedTelegram = publicRow.source === 'telegram' && externalId;
       return {
         ...listingDto(publicRow),
-        ...(publicRow.source === 'olx' && externalId && /^ID[a-zA-Z0-9]+$/.test(externalId) && {
-          olxUrl: 'https://www.olx.ua/d/uk/obyavlenie/-' + externalId + '.html',
-        }),
         ...(phone && { phone }),
         viberChatUrl: importedViber || (native && allowViber) ? viberChatUrl(phone) : undefined,
         telegramChatUrl: importedTelegram

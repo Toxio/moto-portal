@@ -3042,7 +3042,6 @@ export interface operations {
             sellerId?: string;
             viberChatUrl?: string;
             telegramChatUrl?: string;
-            olxUrl?: string;
             phone?: string;
             contactName?: string;
             publicEmail?: string;
