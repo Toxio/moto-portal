@@ -107,8 +107,8 @@ export function ListingDetailPage() {
               <Badge>{listing.condition}</Badge>
             </div>
             <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
-            <p className="text-accent mb-4 text-3xl font-bold">
-              {listingPrice(listing)}
+            <p className="text-accent mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-3xl font-bold">
+              <span>{listingPrice(listing)}</span>
               <ExchangeBadge details={listing.motorcycle} />
             </p>
             <div className="mb-5">
