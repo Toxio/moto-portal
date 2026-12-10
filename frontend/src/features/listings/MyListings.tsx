@@ -178,7 +178,7 @@ function OwnerListing({
               </Button>
             )}
             <Button variant="ghost" size="sm" onClick={() => setConfirmation('remove')}>
-              {t('Убрать из списка')}
+              {t('Удалить объявление')}
             </Button>
           </div>
         )}
@@ -200,7 +200,7 @@ function OwnerListing({
             <p className="text-sm">
               {confirmation === 'remove'
                 ? t(
-                    'Объявление исчезнет из каталога и ваших объявлений. Переписка сохранится. Убрать объявление?',
+                    'Удалить объявление? Оно исчезнет из каталога и списка ваших объявлений. Переписка сохранится.',
                   )
                 : (confirmation === 'sold'
                     ? t('Отметить объявление проданным?')
@@ -214,7 +214,7 @@ function OwnerListing({
                 void save(confirmation === 'remove' ? 'remove' : { status: confirmation })
               }
             >
-              {t('Подтвердить')}
+              {confirmation === 'remove' ? t('Удалить') : t('Подтвердить')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirmation(null)}>
               {t('Отмена')}
