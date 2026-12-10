@@ -140,6 +140,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     });
   }
 
+  it('flags words in manual submissions and checks previously saved text at publication', async () => {
+    const { url, draft } = await start();
+    const send = (patch: Record<string, string>, version = draft.version) =>
+      seller.inject({ method: 'POST', url: url + '/messages', payload: {
+        clientMessageId: randomUUID(), version, fields: patch,
+      } });
+    for (const [path, word] of [
+      ['title', 'Х.У.Й'], ['description', 'піздець'], ['title', 'eбать'], ['description', 'йобаний'],
+      ['title', 'F.U.C.K'], ['description', 'bullsh1t'], ['description', 'motherfuckers'],
+      ['title', 'asshole'], ['description', 'bitching'],
+    ]) {
+      const result = await send({ [path]: 'Honda ' + word });
+      expect(result.statusCode).toBe(400);
+      expect(result.json()).toMatchObject({ code: 'LISTING_PROFANITY', fields: [{ path, message: word }] });
+    }
+    const clean = await send({ title: 'Honda Monkey Classic', description: 'Страхуй мотоцикл. Євробляха, колір синій. Chassis assembly, cockpit, Scunthorpe.' });
+    expect(clean.statusCode, clean.body).toBe(200);
+    await db.prisma.listingDraft.update({ where: { id: draft.id }, data: { fields: { ...fields, description: 'Fucking bike' } } });
+    const blocked = await seller.inject({ method: 'POST', url: url + '/publish', payload: { version: clean.json().version } });
+    expect(blocked.statusCode).toBe(400);
+    expect((await seller.inject(url)).json().status).toBe('active');
+  });
+
   it('copies profile contact defaults once and lets the owner change or remove them per listing', async () => {
     const me = '/api/v1/me';
     const original = (await seller.inject(me)).json().user;

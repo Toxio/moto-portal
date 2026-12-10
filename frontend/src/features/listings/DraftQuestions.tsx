@@ -4,7 +4,7 @@ import { sizesFor, kindFrom } from './gearOptions';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { readDetails } from './motorcycleFields';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { MessengerChoices } from './MessengerChoices';
 import { PhoneInput } from '@/components/ui/PhoneInput';
@@ -142,14 +142,35 @@ export function DraftQuestionForm({
   step,
   fields,
   onAnswer,
+  textIssue,
+  onTextChange,
   submitLabel = t('Сохранить и продолжить'),
 }: {
   step: Question | 'edit';
   fields: DraftFields;
   onAnswer: (fields: DraftAnswer) => void;
+  textIssue?: { path: string; message?: string };
+  onTextChange?: () => void;
   submitLabel?: string;
 }) {
   const { user } = useAuth();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!textIssue?.message) return;
+    const field = formRef.current?.elements.namedItem(textIssue.path);
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+    const start = field.value.indexOf(textIssue.message);
+    field.focus();
+    if (start >= 0) field.setSelectionRange(start, start + textIssue.message.length);
+  }, [textIssue]);
+
+  function textValidation(name: string) {
+    return {
+      'aria-invalid': textIssue?.path === name || undefined,
+      'aria-describedby': textIssue?.path === name ? 'listing-text-error' : undefined,
+      onChange: textIssue?.path === name ? onTextChange : undefined,
+    };
+  }
   const [messengers, setMessengers] = useState({
     allowTelegram: !!fields.allowTelegram,
     allowViber: !!fields.allowViber,
@@ -226,7 +247,7 @@ export function DraftQuestionForm({
     );
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form ref={formRef} onSubmit={submit} className="space-y-4">
       {fields.type === 'motorcycle' && (
         <p className="text-muted text-sm">{t('* Обязательные поля')}</p>
       )}
@@ -296,11 +317,19 @@ export function DraftQuestionForm({
             </div>
           )}
           <Field name={t('Название *')}>
-            <Input name="title" required maxLength={160} defaultValue={fields.title} />
+            <Input
+              {...textValidation('title')}
+              name="title"
+              required
+              maxLength={160}
+              defaultValue={fields.title}
+            />
           </Field>
+
           <Field name={t('Описание *')}>
             <textarea
               className="bg-secondary/50 focus:border-accent w-full rounded-lg border border-white/10 px-4 py-2.5 outline-none"
+              {...textValidation('description')}
               name="description"
               required
               rows={4}
@@ -308,6 +337,11 @@ export function DraftQuestionForm({
               defaultValue={fields.description}
             />
           </Field>
+          {textIssue && (
+            <p id="listing-text-error" role="alert" className="text-sm text-red-300">
+              {t('Замените нецензурное слово')} «{textIssue.message}».
+            </p>
+          )}
         </>
       )}
       {(step === 'sale' || step === 'edit') && (

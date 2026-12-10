@@ -1,3 +1,4 @@
+import { checkSubmissionText } from './text-moderation.js';
 import { requireSession } from '../auth/session.js';
 import { isDeepStrictEqual } from 'node:util';
 import type { PrismaClient } from '@prisma/client';
@@ -124,6 +125,7 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
           return getDraftDto(tx, draft.id);
         }
         requireActiveVersion(draft, version);
+        checkSubmissionText(answer);
         const fields = await mergeAnswer(tx, draft.fields as DraftFields, answer);
         await tx.message.create({
           data: {
@@ -193,6 +195,7 @@ export function registerDrafts(app: FastifyInstance, db: PrismaClient) {
           photos.some((photo) => photo.status !== 'ready')
         )
           invalidField('media', 'Загрузите фотографии или удалите незавершённые загрузки.');
+        checkSubmissionText(draft.fields as DraftFields);
         const data = listingFromDraft(
           draft.fields as DraftFields,
           ownerId,

@@ -72,6 +72,8 @@ function ListingDraftEditor() {
   const visibleDraft = draft?.id === id ? draft : null;
   const closed = visibleDraft?.status === 'cancelled';
   const conflict = error instanceof ApiError && error.status === 409;
+  const textIssue =
+    error instanceof ApiError && error.code === 'LISTING_PROFANITY' ? error.fields[0] : undefined;
   const missing = !visibleDraft && error instanceof ApiError && error.status === 404;
   function reload() {
     setDraft(null);
@@ -86,6 +88,7 @@ function ListingDraftEditor() {
     try {
       await action();
     } catch (reason) {
+      if (reason instanceof ApiError && reason.code === 'LISTING_PROFANITY') setStep('description');
       setError(reason);
     } finally {
       locked.current = false;
@@ -220,13 +223,15 @@ function ListingDraftEditor() {
                     key={activeStep}
                     step={activeStep}
                     fields={fields}
+                    textIssue={textIssue}
+                    onTextChange={() => setError(null)}
                     onAnswer={answer}
                   />
                 )}
               </fieldset>
             </>
           )}
-          {error != null && (
+          {error != null && !textIssue && (
             <div role="alert" className="space-y-2">
               <p className="text-sm text-red-300">{draftError(error)}</p>
               {missing && (
