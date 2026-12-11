@@ -125,6 +125,18 @@ export function CompareListingsPage() {
                     scope="col"
                     className="border-r border-white/10 p-2 align-top wrap-anywhere last:border-r-0 sm:p-4"
                   >
+                    <button
+                      type="button"
+                      className="mb-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-red-400/40 bg-red-500/10 px-1 text-xs font-semibold text-red-300 hover:bg-red-500/20 focus-visible:outline-white sm:gap-2 sm:text-sm"
+                      aria-label={t('Убрать из сравнения') + ' — ' + (bikes[i]?.title || i + 1)}
+                      onClick={() => toggleCompare(id)}
+                    >
+                      <span aria-hidden="true" className="text-xl leading-none">
+                        ×
+                      </span>
+                      <span className="md:hidden">{t('Убрать')}</span>
+                      <span className="hidden md:inline">{t('Убрать из сравнения')}</span>
+                    </button>
                     {bikes[i] ? (
                       <Link to={'/listings/' + encodeURIComponent(id)} className="hover:underline">
                         <img
@@ -141,13 +153,6 @@ export function CompareListingsPage() {
                     ) : (
                       '—'
                     )}
-                    <button
-                      type="button"
-                      className="mt-1 block min-h-10 text-xs font-normal text-zinc-300 underline"
-                      onClick={() => toggleCompare(id)}
-                    >
-                      {t('Убрать')}
-                    </button>
                   </th>
                 ))}
               </tr>

@@ -95,7 +95,7 @@ export function ListingActions({
             strokeLinecap="round"
             className={cn('size-4 shrink-0', selected && 'text-red-400')}
           >
-            <path d="M4 20h16M6 16V9m6 7V4m6 12v-5" />
+            <path d={selected ? 'M5 5l14 14M19 5 5 19' : 'M4 20h16M6 16V9m6 7V4m6 12v-5'} />
           </svg>
           {!compact && compareLabel}
         </Button>
