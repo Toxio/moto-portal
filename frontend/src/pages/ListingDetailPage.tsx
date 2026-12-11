@@ -172,7 +172,7 @@ export function ListingDetailPage() {
             </div>
 
             <p className="text-xs text-zinc-400">
-              {t('Опубликовано: ')}
+              {listing.source === 'rst' ? t('Примерная дата публикации: ') : t('Опубликовано: ')}
               {formatDate(listing.createdAt)}
             </p>
           </div>
