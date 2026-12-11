@@ -100,21 +100,23 @@ export function BikersMap({
     <div className="space-y-4">
       {showControls && (
         <>
-          <Disclosure title={t('Моя видимость на карте')}>
-            {user ? (
-              <MapSharing
-                key={user.id}
-                defaultRegion={profileMapRegion(user)}
-                defaultBike={user.bikeType ?? ''}
-                onShare={share}
-                onHide={refresh}
-              />
-            ) : (
-              <Button disabled={loading} onClick={openAuthModal}>
-                {t('Войти, чтобы показать себя')}
-              </Button>
-            )}
-          </Disclosure>
+          {user ? (
+            <MapSharing
+              key={user.id}
+              defaultRegion={profileMapRegion(user)}
+              defaultBike={user.bikeType ?? ''}
+              onShare={share}
+              onHide={refresh}
+            />
+          ) : (
+            <Button
+              className="min-h-11 w-full sm:w-auto"
+              disabled={loading}
+              onClick={openAuthModal}
+            >
+              {t('Показать меня на карте')}
+            </Button>
+          )}
           <Disclosure title={t('Фильтры')} preferenceKey="la-moto-map-filters">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-52">

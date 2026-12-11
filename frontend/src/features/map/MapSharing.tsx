@@ -1,13 +1,8 @@
 import { t } from '@/lib/language';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuth } from '@/features/auth/AuthContext';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api';
-import { Link } from 'react-router-dom';
-import { getSharingRegions } from './mapDefaults';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
 
 const path = '/api/v1/me/map-presence';
@@ -55,52 +50,6 @@ export function MapSharing(props: Props) {
   if (!data) return <p role="status">{t('Проверяем видимость…')}</p>;
   return <SharingForm {...props} initial={data.presence} />;
 }
-function MapMessagePermission() {
-  const { user, updateProfile } = useAuth();
-  const [pending, setPending] = useState<boolean | null>(null);
-  const [error, setError] = useState('');
-  async function change(allowed: boolean) {
-    setPending(allowed);
-    setError('');
-    try {
-      await updateProfile({ allowMapMessages: allowed });
-    } catch {
-      setError(t('Не удалось сохранить настройку. Попробуйте ещё раз.'));
-    } finally {
-      setPending(null);
-    }
-  }
-  return (
-    <div>
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg border border-white/10 px-4 py-3 sm:w-fit">
-        <span className="text-sm font-medium">{t('Разрешить новые личные чаты')}</span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="peer sr-only"
-          checked={pending ?? user?.allowMapMessages ?? true}
-          disabled={pending !== null}
-          aria-describedby="map-message-hint"
-          onChange={(e) => void change(e.target.checked)}
-        />
-        <span
-          aria-hidden="true"
-          className="peer-checked:bg-accent peer-focus-visible:outline-accent relative h-6 w-11 shrink-0 rounded-full bg-white/20 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-5 motion-safe:transition-colors motion-safe:after:transition-transform"
-        />
-      </label>
-      <p id="map-message-hint" className="mt-1 text-sm text-zinc-400">
-        {t(
-          'Настройка действует для поиска по нику и карты. В существующих диалогах можно продолжать общение.',
-        )}
-      </p>
-      {error && (
-        <p role="alert" className="text-sm text-red-300">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 function SharingForm({
   initial,
   defaultRegion,
@@ -108,11 +57,6 @@ function SharingForm({
   onShare,
   onHide,
 }: Props & { initial: Initial }) {
-  const [regionOverride, setRegion] = useState<string>();
-  const region = regionOverride ?? defaultRegion;
-  const [bikeOverride, setBike] = useState<string>();
-  const bike = bikeOverride ?? defaultBike;
-  const [km, setKm] = useState(String(initial?.kmToday ?? 0));
   const [published, setPublished] = useState(!!initial);
   const [version, setVersion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -189,16 +133,16 @@ function SharingForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...point,
-          region,
-          bikeType: bike,
-          kmToday: Number(km),
+          region: defaultRegion,
+          bikeType: defaultBike,
+          kmToday: initial?.kmToday ?? 0,
           consent: true,
         }),
       });
       if (!mounted.current) return;
       setPublished(true);
       setVersion(result.version);
-      onShare(region, point);
+      onShare(defaultRegion, point);
     } catch (e) {
       if (mounted.current) setNotice(failure(e));
     } finally {
@@ -206,77 +150,21 @@ function SharingForm({
     }
   }
   return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void share();
-      }}
-    >
-      <p>
-        {version
-          ? t('Ваша позиция видна и обновляется.')
-          : published
-            ? t('На карте видна последняя позиция. Обновите её, чтобы вернуться онлайн.')
-            : t('Ваша позиция скрыта.')}
-      </p>
+    <div className="space-y-2">
+      <Button
+        type="button"
+        className="min-h-11 w-full sm:w-auto"
+        variant={published ? 'secondary' : 'primary'}
+        disabled={busy}
+        onClick={() => void (published ? hide() : share())}
+      >
+        {published ? t('Скрыть меня с карты') : t('Показать меня на карте')}
+      </Button>
       <p className="text-sm text-zinc-400">
-        {t(
-          'После включения все посетители увидят отметку с точностью около километра. Пока карта открыта, позиция обновляется. Через 2 минуты без обновлений отметка уйдёт из «Онлайн», через 24 часа исчезнет совсем.',
-        )}
+        {t('Все посетители увидят вашу примерную позицию с точностью около километра.')}
       </p>
-      <p className="text-sm text-zinc-400">
-        {t('Регион и модель мотоцикла взяты из')}{' '}
-        <Link className="text-accent underline" to="/profile/settings">
-          {t('настроек профиля')}
-        </Link>
-        {t('. Здесь их можно изменить для этой поездки.')}
-      </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <p className="mb-1 text-sm">{t('Мой регион')}</p>
-          <Select
-            aria-label={t('Мой регион')}
-            options={getSharingRegions()}
-            value={region}
-            onChange={setRegion}
-          />
-        </div>
-        <label className="text-sm">
-          Модель мотоцикла
-          <Input
-            value={bike}
-            maxLength={80}
-            placeholder={t('Например, Honda Africa Twin')}
-            onChange={(e) => setBike(e.target.value)}
-          />
-        </label>
-        <label className="text-sm">
-          {t('Км сегодня')}
-          <Input
-            type="number"
-            min="0"
-            max="3000"
-            step="1"
-            required
-            value={km}
-            onChange={(e) => setKm(e.target.value)}
-          />
-        </label>
-      </div>
-      <MapMessagePermission />
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={busy}>
-          {published ? t('Обновить мою позицию') : t('Показать меня на карте')}
-        </Button>
-        {published && (
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void hide()}>
-            {t('Скрыть меня')}
-          </Button>
-        )}
-      </div>
       {busy && <p role="status">{t('Обрабатываем запрос…')}</p>}
       {notice && <p role="status">{notice}</p>}
-    </form>
+    </div>
   );
 }

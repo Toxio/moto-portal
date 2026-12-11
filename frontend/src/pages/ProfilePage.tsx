@@ -34,6 +34,7 @@ export function ProfileSettings() {
   const [bikeIcon, setBikeIcon] = useState(user.bikeIcon);
   const [avatarSelected, setAvatarSelected] = useState(user.useAvatarOnMap);
   const useAvatarOnMap = !!user.avatarUrl && avatarSelected;
+  const [allowMapMessages, setAllowMapMessages] = useState(user.allowMapMessages);
   const [mapRegion, setMapRegion] = useState(user.mapRegion ?? '');
   const [bikeType, setBikeType] = useState(user.bikeType ?? '');
   const [busy, setBusy] = useState(false);
@@ -50,6 +51,7 @@ export function ProfileSettings() {
         city: city.trim(),
         bikeIcon,
         useAvatarOnMap,
+        allowMapMessages,
         mapRegion,
         bikeType: bikeType.trim(),
       });
@@ -162,6 +164,17 @@ export function ProfileSettings() {
                 />
               </label>
             </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={allowMapMessages}
+                onChange={(e) => {
+                  setAllowMapMessages(e.target.checked);
+                  setFeedback('');
+                }}
+              />
+              {t('Разрешить новые личные чаты')}
+            </label>
             <BikeIconPicker
               avatarUrl={user.avatarUrl}
               useAvatar={useAvatarOnMap}
@@ -184,6 +197,7 @@ export function ProfileSettings() {
                 (user.contactName ?? '') === contactName.trim() &&
                 (user.phone ?? '') === phone.trim() &&
                 user.city === city.trim() &&
+                user.allowMapMessages === allowMapMessages &&
                 user.bikeIcon === bikeIcon &&
                 user.useAvatarOnMap === useAvatarOnMap &&
                 (user.mapRegion ?? '') === mapRegion &&
