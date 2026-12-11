@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <title>La Moto · LM</title>
-  <path fill="#f3bd59" d="M15 25 36 33 50 12 64 33 85 25 80 55Q75 75 50 88 25 75 20 55Z"/>
+  <path fill="#f14740" d="M15 25 36 33 50 12 64 33 85 25 80 55Q75 75 50 88 25 75 20 55Z"/>
   <path fill="#181b22" d="M25 36 39 42 50 26 61 42 75 36 71 50H29Z"/>
-  <path fill="#b41122" d="M32 54h5v12h8v5H32zM48 54h5l5 8 5-8h5v17h-5V62l-5 8-5-8v9h-5z"/>
+  <path fill="#181b22" d="M32 54h5v12h8v5H32zM48 54h5l5 8 5-8h5v17h-5V62l-5 8-5-8v9h-5z"/>
 </svg>
