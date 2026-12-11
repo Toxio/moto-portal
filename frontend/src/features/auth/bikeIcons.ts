@@ -16,6 +16,10 @@ export const legacyIcons = {
   '🕰️': 'Часы',
 } as const;
 
+export const adminBikeIcon = 'night-marshal';
+
 export function bikeIconImage(icon: string) {
-  return Object.hasOwn(motorcycleIcons, icon) ? '/bike-icons/' + icon + '.svg' : undefined;
+  return icon === adminBikeIcon || Object.hasOwn(motorcycleIcons, icon)
+    ? '/bike-icons/' + icon + '.svg'
+    : undefined;
 }

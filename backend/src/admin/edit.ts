@@ -14,7 +14,7 @@ import {
   type ActionRequest,
 } from 'adminjs';
 import { gearKinds } from '../gear.js';
-import { bikeIcons } from '../auth/profile.js';
+import { adminBikeIcon, profileBikeIcons } from '../auth/profile.js';
 import { createPasswordUser } from '../auth/password.js';
 import { contactPhone } from '../phone.js';
 import { currencies, types } from '../catalog.js';
@@ -135,7 +135,7 @@ function userChanges(fields: Fields, self: boolean) {
   const data: Prisma.UserUpdateInput = {};
   if ('nickname' in fields) data.nickname = text(fields, 'nickname', 160);
   if ('city' in fields) data.city = text(fields, 'city', 120, true);
-  if ('bikeIcon' in fields) data.bikeIcon = option(fields, 'bikeIcon', bikeIcons);
+  if ('bikeIcon' in fields) data.bikeIcon = option(fields, 'bikeIcon', profileBikeIcons);
   if ('email' in fields) {
     const email = fields.email === null ? '' : text(fields, 'email', 254, true);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -560,12 +560,17 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
       if (resource === 'Listing') saved = await saveListing(tx, recordId, fields);
       else if (resource === 'ListingSourceLabel')
         saved = await saveSourceLabel(tx, fields, recordId);
-      else if (resource === 'User')
+      else if (resource === 'User') {
         saved = await tx.user.update({
           where: { id: recordId },
           data: userChanges(fields, actorId === recordId),
         });
-      else if (resource === 'MapPlaceType') {
+        if (saved.role !== 'admin' && saved.bikeIcon === adminBikeIcon) {
+          if (fields.role !== 'user')
+            invalid('bikeIcon', 'Эта иконка доступна только администраторам.');
+          saved = await tx.user.update({ where: { id: recordId }, data: { bikeIcon: '🏍️' } });
+        }
+      } else if (resource === 'MapPlaceType') {
         const previous = await tx.mapPlaceType.findUniqueOrThrow({ where: { id: recordId } });
         saved = await savePlaceType(tx, { ...previous, ...fields }, recordId);
       } else if (gearDictionary(resource))

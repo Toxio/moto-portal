@@ -1,7 +1,7 @@
 import { t } from '@/lib/language';
-import { legacyIcons, motorcycleIcons } from './bikeIcons';
+import { adminBikeIcon, legacyIcons, motorcycleIcons } from './bikeIcons';
 import { ProfileAvatar } from './ProfileAvatar';
-import type { Account } from './AuthContext';
+import type { RegistrationFields } from './AuthContext';
 
 export function BikeIconPicker({
   bikeIcon,
@@ -9,12 +9,14 @@ export function BikeIconPicker({
   avatarUrl,
   useAvatar,
   onAvatar,
+  onAdminIcon,
 }: {
   bikeIcon: string;
-  onChange: (icon: Account['bikeIcon']) => void;
+  onChange: (icon: NonNullable<RegistrationFields['bikeIcon']>) => void;
   avatarUrl?: string | null;
   useAvatar?: boolean;
   onAvatar?: () => void;
+  onAdminIcon?: () => void;
 }) {
   const options = { ...motorcycleIcons, ...legacyIcons };
   const card =
@@ -23,6 +25,21 @@ export function BikeIconPicker({
     <fieldset className="min-w-0">
       <legend className="mb-2 text-sm">{t('Иконка на карте')}</legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {onAdminIcon && (
+          <label className={card}>
+            <input
+              type="radio"
+              name="bikeIcon"
+              className="sr-only"
+              checked={!useAvatar && bikeIcon === adminBikeIcon}
+              onChange={onAdminIcon}
+            />
+            <span className="grid h-9 w-12 place-items-center">
+              <ProfileAvatar icon={adminBikeIcon} />
+            </span>
+            {t('Ночной маршал')}
+          </label>
+        )}
         {avatarUrl && onAvatar && (
           <label className={card}>
             <input

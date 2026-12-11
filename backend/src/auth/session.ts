@@ -5,7 +5,7 @@ import { isLoopback } from '../config.js';
 import { DraftError } from '../drafts/access.js';
 
 import { contactPhone } from '../phone.js';
-import { avatarUrl } from './profile.js';
+import { adminBikeIcon, avatarUrl } from './profile.js';
 import type { Provider } from './oauth-providers.js';
 
 export type LoginProvider = Provider | 'dev' | 'password';
@@ -206,7 +206,13 @@ export async function updateProfile(
 ) {
   const session = await requireSession(db, request);
   const user = await db.$transaction(async (tx) => {
-    if (fields.useAvatarOnMap) {
+    if (fields.bikeIcon === adminBikeIcon) {
+      const [owner] = await tx.$queryRaw<
+        { role: string }[]
+      >`SELECT role FROM users WHERE id=${session.userId} FOR NO KEY UPDATE`;
+      if (owner?.role !== 'admin')
+        throw new DraftError(403, 'ADMIN_ICON_ONLY', 'Эта иконка доступна только администраторам.');
+    } else if (fields.useAvatarOnMap) {
       // Removing an avatar also updates the user first. Serialize both choices on that row.
       await tx.$queryRaw`SELECT id FROM users WHERE id=${session.userId} FOR NO KEY UPDATE`;
     }

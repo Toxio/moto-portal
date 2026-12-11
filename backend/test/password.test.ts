@@ -43,6 +43,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
     for (const invalid of [
       { ...body, role: 'admin' },
       { ...body, bikeIcon: 'unknown' },
+      { ...body, bikeIcon: 'night-marshal' },
       { ...body, nickname: '   ' },
       { ...body, email: 'bad address' },
       { ...body, password: 'tiny' },

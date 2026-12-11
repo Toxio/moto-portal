@@ -93,6 +93,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('local account sessions with Pos
     expect((await closed.inject({ url, headers })).statusCode).toBe(401);
   });
 
+  it('reserves the Night Marshal map icon for administrators', async () => {
+    for (const persona of ['dev-a', 'dev-admin'] as const) {
+      const { cookie, state } = await login(persona);
+      try {
+        const response = await app.inject({
+          method: 'PATCH',
+          url: me,
+          headers: { cookie, 'x-csrf-token': state.csrfToken },
+          payload: { bikeIcon: 'night-marshal' },
+        });
+        expect(response.statusCode).toBe(persona === 'dev-admin' ? 200 : 403);
+        if (persona === 'dev-admin') expect(response.json().user.bikeIcon).toBe('night-marshal');
+      } finally {
+        await db.prisma.user.update({
+          where: { id: persona },
+          data: { bikeIcon: state.user.bikeIcon },
+        });
+      }
+    }
+  });
+
   it('upgrades an existing API cookie on /me without extending its session', async () => {
     const { cookie, id } = await login('dev-a');
     const oldCookie = cookie.replace('la_moto_account=', 'la_moto_session=');

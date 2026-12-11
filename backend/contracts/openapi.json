@@ -77,7 +77,8 @@
                   "motocross",
                   "street",
                   "chopper",
-                  "touring"
+                  "touring",
+                  "night-marshal"
                 ]
               },
               "role": { "type": "string", "enum": ["user", "admin"] },
@@ -1189,7 +1190,8 @@
                       "motocross",
                       "street",
                       "chopper",
-                      "touring"
+                      "touring",
+                      "night-marshal"
                     ]
                   },
                   "mapRegion": {

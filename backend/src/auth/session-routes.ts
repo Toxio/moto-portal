@@ -2,7 +2,7 @@ import { UserRole, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { phoneSchema } from '../phone.js';
 import { providers } from './oauth-providers.js';
-import { bikeIcons, mapRegions } from './profile.js';
+import { profileBikeIcons, mapRegions } from './profile.js';
 import { registerPasswordRoutes } from './password-routes.js';
 import { DraftError } from '../drafts/access.js';
 import { currentUser, devLoginAvailable, issueSession, logout, updateProfile } from './session.js';
@@ -15,7 +15,7 @@ const localAccounts = {
 
 const text = { type: 'string' };
 const contactNameSchema = { type: 'string', maxLength: 100, nullable: true } as const;
-const icon = { type: 'string', enum: bikeIcons };
+const icon = { type: 'string', enum: profileBikeIcons };
 const profileSchema = {
   $id: 'SessionProfile',
   type: 'object',

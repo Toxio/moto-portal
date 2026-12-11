@@ -13,6 +13,9 @@ export const bikeIcons = [
   'touring',
 ] as const;
 
+export const adminBikeIcon = 'night-marshal';
+export const profileBikeIcons = [...bikeIcons, adminBikeIcon] as const;
+
 export const mapRegions = [
   'Киев и область',
   'Львов и область',

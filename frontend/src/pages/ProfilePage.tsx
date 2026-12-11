@@ -15,6 +15,7 @@ import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
 import { Inbox } from '@/features/messaging/Inbox';
 
+import { adminBikeIcon } from '@/features/auth/bikeIcons';
 import { BikeIconPicker } from '@/features/auth/BikeIconPicker';
 
 import { AvatarSettings } from '@/features/auth/AvatarSettings';
@@ -182,6 +183,15 @@ export function ProfileSettings() {
                 setAvatarSelected(true);
                 setFeedback('');
               }}
+              onAdminIcon={
+                user.role === 'admin'
+                  ? () => {
+                      setAvatarSelected(false);
+                      setBikeIcon(adminBikeIcon);
+                      setFeedback('');
+                    }
+                  : undefined
+              }
               bikeIcon={bikeIcon}
               onChange={(icon) => {
                 setAvatarSelected(false);

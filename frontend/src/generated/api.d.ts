@@ -1533,7 +1533,8 @@ export interface components {
           | 'motocross'
           | 'street'
           | 'chopper'
-          | 'touring';
+          | 'touring'
+          | 'night-marshal';
         /** @enum {string} */
         role: 'user' | 'admin';
         /** @enum {string} */
@@ -2443,7 +2444,8 @@ export interface operations {
             | 'motocross'
             | 'street'
             | 'chopper'
-            | 'touring';
+            | 'touring'
+            | 'night-marshal';
           /** @enum {string} */
           mapRegion?:
             '' | 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';

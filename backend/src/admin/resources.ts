@@ -24,7 +24,7 @@ import {
   newUserFields,
   type ResourceId,
 } from './edit.js';
-import { bikeIcons } from '../auth/profile.js';
+import { profileBikeIcons } from '../auth/profile.js';
 import { passwordLimits } from '../auth/password.js';
 type ReadAction = 'list' | 'show' | 'search';
 
@@ -320,7 +320,9 @@ export function adminResources(
         properties:
           id === 'User'
             ? {
-                bikeIcon: { availableValues: bikeIcons.map((value) => ({ value, label: value })) },
+                bikeIcon: {
+                  availableValues: profileBikeIcons.map((value) => ({ value, label: value })),
+                },
                 city: { isRequired: false },
                 email: {
                   description:
