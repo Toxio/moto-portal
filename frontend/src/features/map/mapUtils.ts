@@ -8,14 +8,16 @@ export function bikerMapIcon(symbol: string, avatarUrl?: string | null) {
   const badge = document.createElement('span');
   const isAdminBadge = symbol === adminBikeIcon && !avatarUrl;
   badge.className = isAdminBadge
-    ? 'block size-14 drop-shadow-md'
-    : 'grid size-9 place-items-center rounded-full border-2 border-white bg-zinc-900 text-white text-xl shadow-lg';
+    ? 'relative block size-14 drop-shadow-md'
+    : 'relative grid size-9 place-items-center overflow-hidden rounded-full border-2 border-white bg-zinc-900 text-white text-xl shadow-lg';
   const src = avatarUrl || bikeIconImage(symbol);
   if (src) {
     const img = document.createElement('img');
     img.src = src;
     img.alt = '';
-    img.className = avatarUrl ? 'size-full rounded-full object-cover' : 'size-full object-contain';
+    // Leaflet sets marker images to width: auto. Size them against the badge instead.
+    img.className =
+      'absolute inset-0 size-full! ' + (avatarUrl ? 'object-cover' : 'object-contain');
     badge.append(img);
   } else badge.textContent = symbol;
   const icon = L.divIcon({
