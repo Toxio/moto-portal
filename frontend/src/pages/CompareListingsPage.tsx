@@ -1,7 +1,7 @@
 import { Disclosure } from '@/components/ui/Disclosure';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { RequestError } from '@/components/ui/RequestError';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError, getJson, type ResponseBody } from '@/lib/api';
@@ -13,6 +13,11 @@ import { useSelection } from '@/features/saved/selection';
 type Bike = ResponseBody<'/api/v1/listings/{id}'>;
 export function CompareListingsPage() {
   const { compared, toggleCompare } = useSelection();
+  const navigate = useNavigate();
+  function removeBike(id: string) {
+    toggleCompare(id);
+    if (compared.length === 1) navigate('/listings', { replace: true });
+  }
   const [rows, setRows] = useState<Record<string, Bike | null>>({});
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
@@ -129,7 +134,7 @@ export function CompareListingsPage() {
                       type="button"
                       className="mb-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-red-400/40 bg-red-500/10 px-1 text-xs font-semibold text-red-300 hover:bg-red-500/20 focus-visible:outline-white sm:gap-2 sm:text-sm"
                       aria-label={t('Убрать из сравнения') + ' — ' + (bikes[i]?.title || i + 1)}
-                      onClick={() => toggleCompare(id)}
+                      onClick={() => removeBike(id)}
                     >
                       <span aria-hidden="true" className="text-xl leading-none">
                         ×
