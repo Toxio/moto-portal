@@ -1,13 +1,15 @@
 import L from 'leaflet';
-import { bikeIconImage } from '@/features/auth/bikeIcons';
+import { adminBikeIcon, bikeIconImage } from '@/features/auth/bikeIcons';
 
 const icons = new Map<string, L.DivIcon>();
 export function bikerMapIcon(symbol: string, avatarUrl?: string | null) {
   const cached = icons.get(symbol);
   if (!avatarUrl && cached) return cached;
   const badge = document.createElement('span');
-  badge.className =
-    'grid size-9 place-items-center rounded-full border-2 border-white bg-zinc-900 text-white text-xl shadow-lg';
+  const isAdminBadge = symbol === adminBikeIcon && !avatarUrl;
+  badge.className = isAdminBadge
+    ? 'block size-14 drop-shadow-md'
+    : 'grid size-9 place-items-center rounded-full border-2 border-white bg-zinc-900 text-white text-xl shadow-lg';
   const src = avatarUrl || bikeIconImage(symbol);
   if (src) {
     const img = document.createElement('img');
@@ -19,8 +21,9 @@ export function bikerMapIcon(symbol: string, avatarUrl?: string | null) {
   const icon = L.divIcon({
     html: badge.outerHTML,
     className: '',
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
+    iconSize: isAdminBadge ? [56, 56] : [36, 36],
+    iconAnchor: isAdminBadge ? [28, 55] : [18, 18],
+    popupAnchor: isAdminBadge ? [0, -55] : [0, 0],
   });
   if (!avatarUrl) icons.set(symbol, icon);
   return icon;
