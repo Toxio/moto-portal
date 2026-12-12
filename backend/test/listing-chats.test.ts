@@ -373,6 +373,37 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await history(sender, id)).json().conversation.otherUser.online).toBe(false);
     });
 
+    it('accepts SOS from both production frontends behind the API proxy', async () => {
+      const rider = await actor('Райдер');
+      const canonical = 'https://www.lamoto.com.ua';
+      const proxied = await buildApp({
+        prisma: db.prisma, checkDatabase: db.check, logger: false,
+        oauth: { origin: canonical, providers: {} },
+      });
+      const url = '/api/v1/me/map-presence/sos';
+      const payload = { region: 'Киев и область', bikeType: '', lat: 50.45, lng: 30.52, consent: true, reason: 'engine' };
+      try {
+        for (const origin of [canonical, 'https://moto-portal.vercel.app', 'https://lamoto.com.ua']) {
+          const headers = { ...rider.headers, origin, host: 'moto-portal-ysud.vercel.app', 'sec-fetch-site': 'same-origin' };
+          const sent = await proxied.inject({ method: 'PUT', url, headers, payload });
+          expect(sent.statusCode, sent.body).toBe(200);
+          expect(sent.json().presence.sos.reason).toBe('engine');
+          const removed = await proxied.inject({ method: 'DELETE', url, headers });
+          expect(removed.json().presence).toBeNull();
+        }
+        const headers = { ...rider.headers, origin: 'https://moto-portal.vercel.app' };
+        for (const invalid of [
+          { ...headers, origin: 'https://another-project.vercel.app' },
+          { ...headers, 'sec-fetch-site': 'cross-site' },
+          { ...headers, 'x-csrf-token': '' },
+        ]) {
+          expect((await proxied.inject({ method: 'PUT', url, headers: invalid, payload })).statusCode).toBe(403);
+        }
+      } finally {
+        await proxied.close();
+      }
+    });
+
     it('publishes rider SOS with consent, expires it and restores previous visibility on cancellation', async () => {
       const rider = await actor('SOS');
       const other = await actor('Сосед');
