@@ -102,10 +102,6 @@ export function RiderMarker({
             <span>{b.isOnline ? 'Онлайн' : t('Был на карте за сутки')}</span>
             {b.bikeType && <span>{b.bikeType}</span>}
             {b.city && <span>{b.city}</span>}
-            <span>
-              {b.kmToday}
-              {t(' км сегодня')}
-            </span>
             {b.id === user?.id ? (
               <strong>{t('Это вы')}</strong>
             ) : b.allowMapMessages === false ? (
