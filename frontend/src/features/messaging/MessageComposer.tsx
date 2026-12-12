@@ -2,25 +2,25 @@ import { t } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
-import { sendMessage, type Message } from './api';
+type Submission = { clientMessageId: string; text: string };
 
-export function MessageComposer({
+export function MessageComposer<M extends { senderId: string; clientMessageId: string }>({
   blocked,
-  conversationId,
+  send,
   userId,
   messages,
   onSent,
 }: {
   blocked: boolean;
-  conversationId: string;
+  send: (input: Submission) => Promise<M>;
   userId: string;
-  messages: Message[];
-  onSent: (message: Message) => void;
+  messages: M[];
+  onSent: (message: M) => void;
 }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const pending = useRef<{ clientMessageId: string; text: string }>();
+  const pending = useRef<Submission>();
   const sending = useRef(false);
 
   // Polling can confirm delivery even when the POST response was lost.
@@ -48,7 +48,7 @@ export function MessageComposer({
     setBusy(true);
     setError('');
     try {
-      const message = await sendMessage(conversationId, pending.current);
+      const message = await send(pending.current);
       onSent(message);
       setText('');
       pending.current = undefined;

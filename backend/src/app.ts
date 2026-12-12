@@ -10,6 +10,7 @@ import { registerMapPlaces } from './map-places.js';
 import { registerMap } from './map.js';
 import { registerListingFavorites } from './listing-favorites.js';
 import { registerExchangeOffers } from './exchange-offers.js';
+import { registerCommunityChat } from './community-chat.js';
 import { registerListingChats } from './listing-chats.js';
 import { registerOwnerListings } from './owner-listings.js';
 import { registerMedia } from './media.js';
@@ -125,6 +126,7 @@ export async function buildApp({
   registerSearchDialog(app, db);
   registerDrafts(app, db);
   registerOwnerListings(app, db);
+  registerCommunityChat(app, db);
   registerListingChats(app, db);
   registerExchangeOffers(app, db);
   registerListingFavorites(app, db);

@@ -88,6 +88,30 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(reply.statusCode, reply.body).toBe(200);
       return { buyer, seller, listingId, chat: reply.json() };
     }
+    it('shares community posts between members without creating private conversations', async () => {
+      const author = await actor('Байкер');
+      const reader = await actor('Читатель');
+      const url = '/api/v1/community/general/messages';
+      const payload = { clientMessageId: randomUUID(), text: 'Всем привет!' };
+      const post = () => app.inject({ method: 'POST', url, headers: author.headers, payload });
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'POST', url, payload })).statusCode).toBe(401);
+      const noCsrf = await app.inject({
+        method: 'POST', url, payload, headers: { cookie: author.headers.cookie },
+      });
+      expect(noCsrf.statusCode).toBe(403);
+      const [first, retry] = await Promise.all([post(), post()]);
+      expect(first.statusCode, first.body).toBe(200);
+      expect(retry.statusCode, retry.body).toBe(200);
+      expect(retry.json().id).toBe(first.json().id);
+      const feed = await app.inject({ url, headers: reader.headers });
+      expect(feed.statusCode).toBe(200);
+      expect(feed.json().items.filter((m: { senderId: string }) => m.senderId === author.id))
+        .toEqual([expect.objectContaining({ text: payload.text, sender: { nickname: 'Байкер' } })]);
+      const older = await app.inject({ url, query: { before: String(first.json().id) }, headers: reader.headers });
+      expect(older.json().items).not.toContainEqual(expect.objectContaining({ id: first.json().id }));
+      expect((await inbox(reader)).json().items).toEqual([]);
+    });
     it('publishes exchange terms, delivers one private message and lets either participant close the offer', async () => {
       const { buyer, seller, listingId, chat } = await setup();
       const offeredId = await listing(buyer);

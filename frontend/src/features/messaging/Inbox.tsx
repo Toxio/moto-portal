@@ -11,8 +11,11 @@ import { RequestError } from '@/components/ui/RequestError';
 import { conversationUrl, inboxPage } from './api';
 import { isUnavailable, usePolling } from './usePolling';
 
+import { CommunityChat } from './CommunityChat';
+
 export function Inbox({ userId }: { userId: string }) {
   const [params, setParams] = useSearchParams();
+  if (params.get('room') === 'general') return <CommunityChat key={userId} userId={userId} />;
   const composing = params.has('new');
   const cursor = params.get('cursor') ?? '';
   return (
@@ -36,6 +39,13 @@ export function Inbox({ userId }: { userId: string }) {
           {composing ? t('Закрыть') : t('Новый чат')}
         </Button>
       </div>
+      <Link
+        to="?room=general"
+        className="hover:border-accent/60 flex items-center justify-between gap-3 rounded-lg border border-white/15 bg-white/5 px-4 py-3"
+      >
+        <span className="font-semibold">{t('Общий чат мотоциклистов')}</span>
+        <span aria-hidden="true">→</span>
+      </Link>
       <ConversationList
         key={cursor}
         cursor={cursor}

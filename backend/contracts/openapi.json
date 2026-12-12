@@ -3554,6 +3554,141 @@
         }
       }
     },
+    "/api/v1/community/general/messages": {
+      "get": {
+        "operationId": "readCommunityChat",
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "query",
+            "name": "before",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "hasOlder"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "clientMessageId",
+                          "text",
+                          "createdAt",
+                          "senderId",
+                          "sender"
+                        ],
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "clientMessageId": { "type": "string" },
+                          "text": { "type": "string" },
+                          "createdAt": { "type": "string", "format": "date-time" },
+                          "senderId": { "type": "string" },
+                          "sender": {
+                            "type": "object",
+                            "required": ["nickname"],
+                            "properties": { "nickname": { "type": "string" } }
+                          }
+                        }
+                      }
+                    },
+                    "hasOlder": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendCommunityMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["clientMessageId", "text"],
+                "properties": {
+                  "clientMessageId": { "type": "string", "format": "uuid" },
+                  "text": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                },
+                "propertyNames": { "enum": ["clientMessageId", "text"] }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id", "clientMessageId", "text", "createdAt", "senderId", "sender"],
+                  "properties": {
+                    "id": { "type": "integer" },
+                    "clientMessageId": { "type": "string" },
+                    "text": { "type": "string" },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "senderId": { "type": "string" },
+                    "sender": {
+                      "type": "object",
+                      "required": ["nickname"],
+                      "properties": { "nickname": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/conversations/presence": {
       "post": {
         "operationId": "updateChatPresence",

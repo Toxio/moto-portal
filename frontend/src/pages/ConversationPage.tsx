@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth } from '@/features/auth/AuthContext';
-import { conversationUrl, openConversation } from '@/features/messaging/api';
+import { conversationUrl, openConversation, sendMessage } from '@/features/messaging/api';
 import { RiderAvatar, RiderStatus } from '@/features/messaging/RiderAvatar';
 import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
 import { MessageContent } from '@/features/messaging/MessageContent';
@@ -291,7 +291,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
               ) : null}
               <MessageComposer
                 blocked={conversation.canSendMessages === false}
-                conversationId={id}
+                send={(input) => sendMessage(id, input)}
                 userId={userId}
                 messages={messages}
                 onSent={(message) => {

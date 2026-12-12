@@ -42,6 +42,7 @@ model User {
   modelFavorites ModelFavorite[]
   mapPlaces MapPlace[]
   mapPresence MapPresence?
+  communityMessages CommunityMessage[]
   chatMessages ChatMessage[]
 
   @@map("users")
@@ -608,4 +609,19 @@ model ListingReport {
   @@index([reviewed, createdAt, id])
   @@index([listingId])
   @@map("listing_reports")
+}
+
+model CommunityMessage {
+  id Int @id @default(autoincrement())
+  room String
+  senderId String
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  clientMessageId String @db.Uuid
+  text String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([room, senderId, clientMessageId])
+  @@index([room, id])
+  @@index([senderId, createdAt])
+  @@map("community_messages")
 }

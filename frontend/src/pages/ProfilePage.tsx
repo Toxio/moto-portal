@@ -265,8 +265,10 @@ export function ProfilePage() {
 
   useLanguage();
   const { user } = useAuth();
-  const { pathname } = useLocation();
-  const inConversation = pathname.startsWith('/profile/messages/') && !!pathname.split('/')[3];
+  const { pathname, search } = useLocation();
+  const inConversation =
+    (pathname.startsWith('/profile/messages/') && !!pathname.split('/')[3]) ||
+    (pathname === '/profile/messages' && new URLSearchParams(search).get('room') === 'general');
   const section = sections.find(({ path }) => pathname.split('/')[2] === path);
   useEffect(() => {
     window.scrollTo(0, 0);
