@@ -109,13 +109,22 @@ export function BikersMap({
               onHide={refresh}
             />
           ) : (
-            <Button
-              className="min-h-11 w-full sm:w-auto"
-              disabled={loading}
-              onClick={openAuthModal}
-            >
-              {t('Показать меня на карте')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                className="min-h-11 w-full sm:w-auto"
+                disabled={loading}
+                onClick={openAuthModal}
+              >
+                {t('Показать меня на карте')}
+              </Button>
+              <Button
+                className="min-h-11 border border-red-500 bg-red-950 text-red-100 hover:bg-red-900"
+                disabled={loading}
+                onClick={openAuthModal}
+              >
+                SOS
+              </Button>
+            </div>
           )}
           <Disclosure title={t('Фильтры')} preferenceKey="la-moto-map-filters">
             <div className="flex flex-wrap items-end gap-3">

@@ -1,7 +1,7 @@
 import { Prisma, type ListingStatus, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { avatarUrl } from './auth/profile.js';
-import { visibleSince } from './map.js';
+import { hasVisiblePresence, visibleSince } from './map.js';
 import { requireSession } from './auth/session.js';
 import { cursorFor, readCursor } from './catalog.js';
 import { DraftError } from './drafts/access.js';
@@ -41,7 +41,7 @@ const publicRider = {
 const peer = {
   ...publicRider,
   allowMapMessages: true,
-  mapPresence: { select: { seenAt: true } },
+  mapPresence: { select: { seenAt: true, sosOnly: true, sosUntil: true } },
 } as const;
 const reachable: Prisma.UserWhereInput = {
   OR: [
@@ -90,7 +90,7 @@ function summary(chat: Chat, userId: string) {
     id: chat.id,
     listing: chat.listing,
     otherUser: rider(other),
-    onMap: !!other.mapPresence && other.mapPresence.seenAt > visibleSince(false),
+    onMap: hasVisiblePresence(other.mapPresence),
     canSendMessages: !!chat.listing || chat.messages.length > 0 || other.allowMapMessages,
     updatedAt: chat.updatedAt,
     revision: chat.revision,
@@ -458,7 +458,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
             : (
                 await tx.$queryRaw<{ allowMapMessages: boolean }[]>`
           SELECT u."allowMapMessages" FROM map_presence p JOIN users u ON u.id = p."userId"
-          WHERE p."userId" = ${bikerId} AND p."seenAt" > ${visibleSince(false)} FOR SHARE OF p`
+          WHERE p."userId" = ${bikerId} AND ((NOT p."sosOnly" AND p."seenAt" > ${visibleSince(false)}) OR p."sosUntil" > now()) FOR SHARE OF p`
               )[0];
         if (!visible)
           throw new DraftError(

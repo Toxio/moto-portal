@@ -373,6 +373,44 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await history(sender, id)).json().conversation.otherUser.online).toBe(false);
     });
 
+    it('publishes rider SOS with consent, expires it and restores previous visibility on cancellation', async () => {
+      const rider = await actor('SOS');
+      const other = await actor('Сосед');
+      const own = '/api/v1/me/map-presence';
+      const url = own + '/sos';
+      const fields = { region: 'Киев и область', bikeType: 'Honda', consent: true, lat: 50.45078, lng: 30.52208 };
+      const signal = (reason: string) => app.inject({ method: 'PUT', url, headers: rider.headers, payload: { ...fields, reason } });
+      const cancel = (who = rider) => app.inject({ method: 'DELETE', url, headers: who.headers });
+      const markers = async (mode = 'online') => (await app.inject('/api/v1/map/bikers?riderId=' + rider.id + '&mode=' + mode)).json().items;
+      const payload = { ...fields, reason: 'engine' };
+      expect((await app.inject({ method: 'PUT', url, payload })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'PUT', url, payload, headers: { cookie: rider.headers.cookie } })).statusCode).toBe(403);
+      expect((await app.inject({ method: 'PUT', url, payload: { ...payload, consent: false }, headers: rider.headers })).statusCode).toBe(400);
+      expect((await signal('unknown')).statusCode).toBe(400);
+      for (const reason of ['flat_tire', 'crash', 'engine', 'unwell']) {
+        const sent = await signal(reason);
+        expect(sent.statusCode, sent.body).toBe(200);
+        expect(sent.json().presence).toMatchObject({ sosOnly: true, sos: { reason } });
+        expect(await markers()).toMatchObject([{ lat: 50.45, lng: 30.52, sos: { reason } }]);
+      }
+      await cancel(other);
+      await db.prisma.mapPresence.update({where:{userId:rider.id},data:{seenAt:new Date(Date.now()-180_000)}});
+      expect(await markers()).toMatchObject([{ isOnline: false, sos: { reason: 'unwell' } }]);
+      await db.prisma.mapPresence.update({where:{userId:rider.id},data:{sosUntil:new Date(Date.now()-1000)}});
+      expect(await markers('all')).toEqual([]);
+      expect((await app.inject({url:own,headers:rider.headers})).json().presence).toBeNull();
+      await signal('engine');
+      expect((await cancel()).json().presence).toBeNull();
+      expect(await markers('all')).toEqual([]);
+      await app.inject({method:'POST',url:own,headers:rider.headers,payload:{...fields,kmToday:0}});
+      expect((await signal('crash')).json().presence.sosOnly).toBe(false);
+      expect((await cancel()).json().presence.sos).toBeNull();
+      expect(await markers()).toMatchObject([{sos:null}]);
+      await signal('engine');
+      await app.inject({method:'DELETE',url:own,headers:rider.headers});
+      expect(await markers()).toEqual([]);
+    });
+
     it('publishes approximate positions, filters activity and bounds, revokes updates and keeps the direct chat private', async () => {
       const rider = await actor('Байкер'),
         other = await actor('Собеседник'),

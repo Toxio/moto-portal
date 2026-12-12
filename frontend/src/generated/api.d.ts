@@ -1313,6 +1313,22 @@ export interface paths {
     patch: operations['refreshMapPresence'];
     trace?: never;
   };
+  '/api/v1/me/map-presence/sos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['publishMapSos'];
+    post?: never;
+    delete: operations['cancelMapSos'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/map/place-types': {
     parameters: {
       query?: never;
@@ -5828,6 +5844,12 @@ export interface operations {
         content: {
           'application/json': {
             items: {
+              sos: {
+                /** @enum {string} */
+                reason: 'flat_tire' | 'crash' | 'engine' | 'unwell';
+                /** Format: date-time */
+                until: string;
+              } | null;
               id: string;
               nickname: string;
               bikeIcon: string;
@@ -5878,6 +5900,13 @@ export interface operations {
               region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
               bikeType: string;
               kmToday: number;
+              sos: {
+                /** @enum {string} */
+                reason: 'flat_tire' | 'crash' | 'engine' | 'unwell';
+                /** Format: date-time */
+                until: string;
+              } | null;
+              sosOnly: boolean;
             } | null;
           };
         };
@@ -6073,6 +6102,142 @@ export interface operations {
       };
       /** @description Default Response */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  publishMapSos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          lat: number;
+          lng: number;
+          /** @enum {string} */
+          region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+          bikeType: string;
+          /** @enum {string} */
+          reason: 'flat_tire' | 'crash' | 'engine' | 'unwell';
+          /** @enum {boolean} */
+          consent: true;
+        };
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            presence: {
+              /** @enum {string} */
+              region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+              bikeType: string;
+              kmToday: number;
+              sos: {
+                /** @enum {string} */
+                reason: 'flat_tire' | 'crash' | 'engine' | 'unwell';
+                /** Format: date-time */
+                until: string;
+              } | null;
+              sosOnly: boolean;
+            } | null;
+          };
+        };
+      };
+      /** @description Default Response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  cancelMapSos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            presence: {
+              /** @enum {string} */
+              region: 'Киев и область' | 'Львов и область' | 'Одесса и область' | 'Другой регион';
+              bikeType: string;
+              kmToday: number;
+              sos: {
+                /** @enum {string} */
+                reason: 'flat_tire' | 'crash' | 'engine' | 'unwell';
+                /** Format: date-time */
+                until: string;
+              } | null;
+              sosOnly: boolean;
+            } | null;
+          };
+        };
+      };
+      /** @description Default Response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      403: {
         headers: {
           [name: string]: unknown;
         };

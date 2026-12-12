@@ -2,12 +2,14 @@ import { t } from '@/lib/language';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import type { Marker as LeafletMarker } from 'leaflet';
+import { divIcon, type Marker as LeafletMarker } from 'leaflet';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { ResponseBody } from '@/lib/api';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { bikerMapIcon } from './mapUtils';
 import 'leaflet/dist/leaflet.css';
+import { sosReasons } from './sos';
+import './mapSos.css';
 
 export type Rider = ResponseBody<'/api/v1/map/bikers'>['items'][number];
 
@@ -73,16 +75,20 @@ export function RiderMarker({
   const first = riders[0];
   const symbol = riders.length === 1 ? first.bikeIcon : String(riders.length);
   const photo = riders.length === 1 ? first.avatarUrl : null;
-  const icon = useMemo(() => bikerMapIcon(symbol, photo), [symbol, photo]);
+  const hasSos = riders.some((rider) => rider.sos);
+  const icon = useMemo(() => {
+    const base = bikerMapIcon(symbol, photo);
+    return hasSos ? divIcon({ ...base.options, className: 'map-rider-sos' }) : base;
+  }, [symbol, photo, hasSos]);
   const title = riders.length === 1 ? first.nickname : t('Байкеров рядом: ') + riders.length;
   return (
     <Marker
       ref={markerRef}
       position={[first.lat, first.lng]}
       icon={icon}
-      zIndexOffset={focused ? 1000 : 0}
-      title={title}
-      alt={title}
+      zIndexOffset={hasSos ? 2000 : focused ? 1000 : 0}
+      title={hasSos ? 'SOS · ' + title : title}
+      alt={hasSos ? 'SOS · ' + title : title}
     >
       <Popup maxHeight={230}>
         {riders.map((b) => (
@@ -99,6 +105,7 @@ export function RiderMarker({
               </span>
               <strong className="text-base wrap-anywhere">{b.nickname}</strong>
             </div>
+            {b.sos && <strong className="text-red-700">SOS · {t(sosReasons[b.sos.reason])}</strong>}
             <span>{b.isOnline ? 'Онлайн' : t('Был на карте за сутки')}</span>
             {b.bikeType && <span>{b.bikeType}</span>}
             {b.city && <span>{b.city}</span>}

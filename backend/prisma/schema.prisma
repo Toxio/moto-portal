@@ -555,6 +555,10 @@ model MapPresence {
   kmDay String
   seenAt DateTime @db.Timestamptz(3)
 
+  sosReason String?
+  sosUntil DateTime? @db.Timestamptz(3)
+  sosOnly Boolean @default(false)
+
   @@index([seenAt])
   @@index([region, seenAt])
   @@map("map_presence")

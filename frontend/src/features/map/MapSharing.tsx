@@ -5,6 +5,8 @@ import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api'
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 
+import { sosReasons, type MapSos } from './sos';
+
 const path = '/api/v1/me/map-presence';
 type Initial = ResponseBody<typeof path>['presence'];
 export type Location = { lat: number; lng: number };
@@ -57,7 +59,21 @@ function SharingForm({
   onShare,
   onHide,
 }: Props & { initial: Initial }) {
-  const [published, setPublished] = useState(!!initial);
+  const [published, setPublished] = useState(!!initial && !initial.sosOnly);
+  const [sos, setSos] = useState(initial?.sos ?? null);
+  const [choosing, setChoosing] = useState(false);
+  const [reason, setReason] = useState<MapSos['reason']>();
+  useEffect(() => {
+    if (!sos) return;
+    const timer = window.setTimeout(
+      () => {
+        setSos(null);
+        onHide();
+      },
+      Math.max(0, Date.parse(sos.until) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [sos, onHide]);
   const [version, setVersion] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -75,6 +91,8 @@ function SharingForm({
       await requestApi(path, { method: 'DELETE' });
       if (mounted.current) {
         setPublished(false);
+        setSos(null);
+        setChoosing(false);
         setNotice(t('Отметка скрыта.'));
         onHide();
       }
@@ -149,17 +167,118 @@ function SharingForm({
       if (mounted.current) setBusy(false);
     }
   }
+  async function sendSos() {
+    if (!reason || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const point = await locate();
+      if (!mounted.current) return;
+      const result = await requestJson<{ presence: Initial }>(path + '/sos', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...point,
+          region: defaultRegion,
+          bikeType: defaultBike,
+          reason,
+          consent: true,
+        }),
+      });
+      if (!mounted.current) return;
+      setSos(result.presence?.sos ?? null);
+      setPublished(!!result.presence && !result.presence.sosOnly);
+      setChoosing(false);
+      onShare(defaultRegion, point);
+    } catch (e) {
+      if (mounted.current) setNotice(failure(e));
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  async function cancelSos() {
+    setBusy(true);
+    setNotice('');
+    try {
+      const result = await requestJson<{ presence: Initial }>(path + '/sos', { method: 'DELETE' });
+      if (!mounted.current) return;
+      setSos(result.presence?.sos ?? null);
+      setPublished(!!result.presence && !result.presence.sosOnly);
+      setNotice(t('Сигнал SOS снят.'));
+      onHide();
+    } catch {
+      if (mounted.current) setNotice(t('Не удалось снять SOS. Повторите попытку.'));
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
   return (
     <div className="space-y-2">
-      <Button
-        type="button"
-        className="min-h-11 w-full sm:w-auto"
-        variant={published ? 'secondary' : 'primary'}
-        disabled={busy}
-        onClick={() => void (published ? hide() : share())}
-      >
-        {published ? t('Скрыть меня с карты') : t('Показать меня на карте')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {(!sos || published) && (
+          <Button
+            type="button"
+            className="min-h-11 w-full sm:w-auto"
+            variant={published ? 'secondary' : 'primary'}
+            disabled={busy}
+            onClick={() => void (published ? hide() : share())}
+          >
+            {published ? t('Скрыть меня с карты') : t('Показать меня на карте')}
+          </Button>
+        )}
+        <Button
+          type="button"
+          className="min-h-11 border border-red-500 bg-red-950 text-red-100 hover:bg-red-900"
+          disabled={busy}
+          aria-expanded={sos ? undefined : choosing}
+          onClick={() => {
+            if (sos) void cancelSos();
+            else {
+              setChoosing(!choosing);
+              setReason(undefined);
+              setNotice('');
+            }
+          }}
+        >
+          {sos ? t('Снять SOS') : 'SOS'}
+        </Button>
+      </div>
+      {sos && (
+        <p role="status" className="font-semibold text-red-300">
+          SOS · {t(sosReasons[sos.reason])} · {t('до')}{' '}
+          {new Date(sos.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </p>
+      )}
+      {choosing && (
+        <fieldset disabled={busy} className="space-y-3 rounded-xl border border-red-500/50 p-4">
+          <legend className="px-1 font-semibold">{t('Какая помощь нужна?')}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {Object.entries(sosReasons).map(([id, label]) => (
+              <label
+                key={id}
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3"
+              >
+                <input
+                  type="radio"
+                  name="sos-reason"
+                  value={id}
+                  checked={reason === id}
+                  onChange={() => setReason(id as MapSos['reason'])}
+                />
+                {t(label)}
+              </label>
+            ))}
+          </div>
+          <p className="text-sm text-zinc-300">
+            {t(
+              'Все посетители карты увидят причину и вашу примерную позицию на один час или пока вы не снимете SOS. Сигнал предназначен для байкеров. Экстренные службы вызовите отдельно.',
+            )}
+          </p>
+          <Button type="button" disabled={!reason || busy} onClick={() => void sendSos()}>
+            {t('Отправить SOS')}
+          </Button>
+        </fieldset>
+      )}
       <p className="text-sm text-zinc-400">
         {t('Все посетители увидят вашу примерную позицию с точностью около километра.')}
       </p>

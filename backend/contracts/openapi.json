@@ -5208,6 +5208,7 @@
                       "items": {
                         "type": "object",
                         "required": [
+                          "sos",
                           "id",
                           "nickname",
                           "bikeIcon",
@@ -5222,6 +5223,18 @@
                           "isOnline"
                         ],
                         "properties": {
+                          "sos": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": ["reason", "until"],
+                            "properties": {
+                              "reason": {
+                                "type": "string",
+                                "enum": ["flat_tire", "crash", "engine", "unwell"]
+                              },
+                              "until": { "type": "string", "format": "date-time" }
+                            }
+                          },
                           "id": { "type": "string" },
                           "nickname": { "type": "string" },
                           "bikeIcon": { "type": "string" },
@@ -5275,7 +5288,7 @@
                     "presence": {
                       "type": "object",
                       "nullable": true,
-                      "required": ["region", "bikeType", "kmToday"],
+                      "required": ["region", "bikeType", "kmToday", "sos", "sosOnly"],
                       "properties": {
                         "region": {
                           "type": "string",
@@ -5287,7 +5300,20 @@
                           ]
                         },
                         "bikeType": { "type": "string", "maxLength": 80 },
-                        "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 }
+                        "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 },
+                        "sos": {
+                          "type": "object",
+                          "nullable": true,
+                          "required": ["reason", "until"],
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": ["flat_tire", "crash", "engine", "unwell"]
+                            },
+                            "until": { "type": "string", "format": "date-time" }
+                          }
+                        },
+                        "sosOnly": { "type": "boolean" }
                       }
                     }
                   }
@@ -5429,6 +5455,173 @@
         "operationId": "hideMapPresence",
         "responses": {
           "204": { "description": "Default Response" },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/map-presence/sos": {
+      "put": {
+        "operationId": "publishMapSos",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["lat", "lng", "region", "bikeType", "reason", "consent"],
+                "properties": {
+                  "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                  "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "region": {
+                    "type": "string",
+                    "enum": [
+                      "Киев и область",
+                      "Львов и область",
+                      "Одесса и область",
+                      "Другой регион"
+                    ]
+                  },
+                  "bikeType": { "type": "string", "maxLength": 80 },
+                  "reason": {
+                    "type": "string",
+                    "enum": ["flat_tire", "crash", "engine", "unwell"]
+                  },
+                  "consent": { "type": "boolean", "enum": [true] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["presence"],
+                  "properties": {
+                    "presence": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": ["region", "bikeType", "kmToday", "sos", "sosOnly"],
+                      "properties": {
+                        "region": {
+                          "type": "string",
+                          "enum": [
+                            "Киев и область",
+                            "Львов и область",
+                            "Одесса и область",
+                            "Другой регион"
+                          ]
+                        },
+                        "bikeType": { "type": "string", "maxLength": 80 },
+                        "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 },
+                        "sos": {
+                          "type": "object",
+                          "nullable": true,
+                          "required": ["reason", "until"],
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": ["flat_tire", "crash", "engine", "unwell"]
+                            },
+                            "until": { "type": "string", "format": "date-time" }
+                          }
+                        },
+                        "sosOnly": { "type": "boolean" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelMapSos",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["presence"],
+                  "properties": {
+                    "presence": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": ["region", "bikeType", "kmToday", "sos", "sosOnly"],
+                      "properties": {
+                        "region": {
+                          "type": "string",
+                          "enum": [
+                            "Киев и область",
+                            "Львов и область",
+                            "Одесса и область",
+                            "Другой регион"
+                          ]
+                        },
+                        "bikeType": { "type": "string", "maxLength": 80 },
+                        "kmToday": { "type": "integer", "minimum": 0, "maximum": 3000 },
+                        "sos": {
+                          "type": "object",
+                          "nullable": true,
+                          "required": ["reason", "until"],
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": ["flat_tire", "crash", "engine", "unwell"]
+                            },
+                            "until": { "type": "string", "format": "date-time" }
+                          }
+                        },
+                        "sosOnly": { "type": "boolean" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "400": {
             "description": "Default Response",
             "content": {

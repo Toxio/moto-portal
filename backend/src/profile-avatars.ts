@@ -5,7 +5,7 @@ import { getSession, requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
 import { preparePhoto, IMAGE_TYPES } from './media-images.js';
 import { storedMediaBytes } from './media-budget.js';
-import { visibleSince } from './map.js';
+import { visiblePresence } from './map.js';
 
 export function registerProfileAvatars(app: FastifyInstance, db: PrismaClient, budget: number) {
   const own = '/api/v1/me/avatar';
@@ -103,7 +103,7 @@ export function registerProfileAvatars(app: FastifyInstance, db: PrismaClient, b
           OR: [
             ...(session ? [{ userId: session.userId }] : []),
             {
-              user: { useAvatarOnMap: true, mapPresence: { seenAt: { gt: visibleSince(false) } } },
+              user: { useAvatarOnMap: true, mapPresence: visiblePresence(false) },
             },
           ],
         },

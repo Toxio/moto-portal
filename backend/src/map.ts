@@ -15,14 +15,59 @@ const details = {
   bikeType: { type: 'string', maxLength: 80 },
   kmToday: { type: 'integer', minimum: 0, maximum: 3000 },
 };
+const reasons = ['flat_tire', 'crash', 'engine', 'unwell'] as const;
+const sosSchema = {
+  type: 'object',
+  nullable: true,
+  required: ['reason', 'until'],
+  properties: {
+    reason: { type: 'string', enum: reasons },
+    until: { type: 'string', format: 'date-time' },
+  },
+};
+function activeSos(row: MapPresence) {
+  return row.sosReason && row.sosUntil && row.sosUntil > new Date()
+    ? { reason: row.sosReason, until: row.sosUntil }
+    : null;
+}
+export function visiblePresence(online: boolean) {
+  return {
+    OR: [
+      { sosUntil: { gt: new Date() } },
+      { sosOnly: false, seenAt: { gt: visibleSince(online) } },
+    ],
+  };
+}
+export function hasVisiblePresence(
+  row: Pick<MapPresence, 'sosUntil' | 'sosOnly' | 'seenAt'> | null,
+) {
+  if (!row) return false;
+  return (
+    !!(row.sosUntil && row.sosUntil > new Date()) ||
+    (!row.sosOnly && row.seenAt > visibleSince(false))
+  );
+}
+function ownerView(row: MapPresence | null) {
+  if (!row || !hasVisiblePresence(row)) return { presence: null };
+  return {
+    presence: {
+      region: row.region,
+      bikeType: row.bikeType,
+      kmToday: kmToday(row),
+      sos: activeSos(row),
+      sosOnly: row.sosOnly,
+    },
+  };
+}
 const ownerState = {
   type: 'object',
   nullable: true,
-  required: Object.keys(details),
-  properties: details,
+  required: [...Object.keys(details), 'sos', 'sosOnly'],
+  properties: { ...details, sos: sosSchema, sosOnly: { type: 'boolean' } },
 };
 const ownerReply = { type: 'object', required: ['presence'], properties: { presence: ownerState } };
 const marker = {
+  sos: sosSchema,
   id: text,
   nickname: text,
   bikeIcon: text,
@@ -104,7 +149,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
         where: {
           region,
           userId: req.query.riderId,
-          seenAt: { gt: visibleSince(mode === 'online') },
+          ...visiblePresence(mode === 'online'),
           lat: { gte: south, lte: north },
           lng: { gte: west, lte: east },
         },
@@ -120,7 +165,11 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
             },
           },
         },
-        orderBy: [{ seenAt: 'desc' }, { userId: 'asc' }],
+        orderBy: [
+          { sosUntil: { sort: 'desc', nulls: 'last' } },
+          { seenAt: 'desc' },
+          { userId: 'asc' },
+        ],
         take: 301,
       });
       const page = rows.slice(0, 300);
@@ -145,6 +194,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       const cutoff = visibleSince(true);
       return {
         items: page.map((r) => ({
+          sos: activeSos(r),
           id: r.userId,
           nickname: r.user.nickname,
           bikeIcon: r.user.bikeIcon,
@@ -169,12 +219,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
     async (req) => {
       const { userId } = await requireSession(db, req);
       const r = await db.mapPresence.findUnique({ where: { userId } });
-      return {
-        presence:
-          r && r.seenAt > visibleSince(false)
-            ? { region: r.region, bikeType: r.bikeType, kmToday: kmToday(r) }
-            : null,
-      };
+      return ownerView(r);
     },
   );
   app.post<{ Body: Position & Details & { consent: true } }>(
@@ -215,8 +260,68 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       return db.mapPresence.upsert({
         where: { userId },
         create: { userId, ...data },
-        update: data,
+        update: { ...data, sosOnly: false },
         select: { version: true },
+      });
+    },
+  );
+  app.put<{
+    Body: Position & {
+      region: string;
+      bikeType: string;
+      reason: (typeof reasons)[number];
+      consent: true;
+    };
+  }>(
+    own + '/sos',
+    {
+      schema: {
+        operationId: 'publishMapSos',
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['lat', 'lng', 'region', 'bikeType', 'reason', 'consent'],
+          properties: {
+            lat: latitude,
+            lng: longitude,
+            region,
+            bikeType: details.bikeType,
+            reason: { type: 'string', enum: reasons },
+            consent: { type: 'boolean', enum: [true] },
+          },
+        },
+        response: { 200: ownerReply, ...errors },
+      },
+    },
+    async (req) => {
+      const { userId } = await requireSession(db, req);
+      const { lat, lng, region, bikeType, reason } = req.body;
+      const now = new Date();
+      const until = new Date(now.getTime() + 60 * 60_000);
+      // One upsert preserves an active ordinary presence, even across simultaneous publications.
+      const [row] = await db.$queryRaw<MapPresence[]>`
+        INSERT INTO map_presence ("userId", version, region, lat, lng, "bikeType", km, "kmDay", "seenAt", "sosReason", "sosUntil", "sosOnly")
+        VALUES (${userId}, ${randomUUID()}::uuid, ${region}, ${rounded(lat)}, ${rounded(lng)}, ${bikeType.trim()}, 0, ${day.format(now)}, ${now}, ${reason}, ${until}, true)
+        ON CONFLICT ("userId") DO UPDATE SET
+          lat = EXCLUDED.lat, lng = EXCLUDED.lng, region = EXCLUDED.region, "seenAt" = EXCLUDED."seenAt",
+          "sosReason" = EXCLUDED."sosReason", "sosUntil" = EXCLUDED."sosUntil",
+          "sosOnly" = map_presence."sosOnly" OR map_presence."seenAt" <= ${visibleSince(false)}
+        RETURNING *`;
+      return ownerView(row);
+    },
+  );
+  app.delete(
+    own + '/sos',
+    { schema: { operationId: 'cancelMapSos', response: { 200: ownerReply, ...errors } } },
+    async (req) => {
+      const { userId } = await requireSession(db, req);
+      return db.$transaction(async (tx) => {
+        await tx.mapPresence.deleteMany({ where: { userId, sosOnly: true } });
+        await tx.mapPresence.updateMany({
+          where: { userId, sosOnly: false },
+          data: { sosReason: null, sosUntil: null },
+        });
+        return ownerView(await tx.mapPresence.findUnique({ where: { userId } }));
       });
     },
   );
@@ -238,7 +343,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       const { userId } = await requireSession(db, req);
       const { lat, lng, version } = req.body;
       const changed = await db.mapPresence.updateMany({
-        where: { userId, version, seenAt: { gt: visibleSince(false) } },
+        where: { userId, version, sosOnly: false, seenAt: { gt: visibleSince(false) } },
         data: { lat: rounded(lat), lng: rounded(lng), seenAt: new Date() },
       });
       if (!changed.count) throw new DraftError(409, 'MAP_SHARING_ENDED', 'Показ позиции завершён.');
