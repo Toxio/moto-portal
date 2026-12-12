@@ -57,7 +57,7 @@ export function BikersMap({
   defaultRegion?: string;
   onlineOnly?: boolean;
 }) {
-  const { user, openAuthModal, loading } = useAuth();
+  const { user } = useAuth();
   const region = defaultRegion ?? profileMapRegion(user);
   const [selectedView, setView] = useState<View | null>(null);
   const view = useMemo(() => selectedView ?? { region }, [selectedView, region]);
@@ -99,33 +99,13 @@ export function BikersMap({
   return (
     <div className="space-y-4">
       {showControls && (
-        <>
-          {user ? (
-            <MapSharing
-              key={user.id}
-              defaultRegion={profileMapRegion(user)}
-              defaultBike={user.bikeType ?? ''}
-              onShare={share}
-              onHide={refresh}
-            />
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                className="min-h-11 w-full sm:w-auto"
-                disabled={loading}
-                onClick={openAuthModal}
-              >
-                {t('Показать меня на карте')}
-              </Button>
-              <Button
-                className="min-h-11 border border-red-500 bg-red-950 text-red-100 hover:bg-red-900"
-                disabled={loading}
-                onClick={openAuthModal}
-              >
-                SOS
-              </Button>
-            </div>
-          )}
+        <MapSharing
+          key={user?.id}
+          defaultRegion={profileMapRegion(user)}
+          defaultBike={user?.bikeType ?? ''}
+          onShare={share}
+          onHide={refresh}
+        >
           <Disclosure title={t('Фильтры')} preferenceKey="la-moto-map-filters">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-52">
@@ -171,7 +151,7 @@ export function BikersMap({
               </div>
             </div>
           </Disclosure>
-        </>
+        </MapSharing>
       )}
       <MapFrame
         center={getRegionCenter(region)}

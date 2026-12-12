@@ -1,7 +1,8 @@
 import { t } from '@/lib/language';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApiGet } from '@/hooks/useApiGet';
 import { ApiError, requestApi, requestJson, type ResponseBody } from '@/lib/api';
+import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 
@@ -10,7 +11,10 @@ import { sosReasons, type MapSos } from './sos';
 const path = '/api/v1/me/map-presence';
 type Initial = ResponseBody<typeof path>['presence'];
 export type Location = { lat: number; lng: number };
+const actionSize = 'min-h-11 w-full sm:w-56';
+const sosStyle = actionSize + ' border border-red-500 bg-red-950 text-red-100 hover:bg-red-900';
 type Props = {
+  children: ReactNode;
   defaultRegion: string;
   defaultBike: string;
   onShare: (region: string, point: Location) => void;
@@ -44,16 +48,39 @@ function failure(e: unknown) {
   );
 }
 export function MapSharing(props: Props) {
-  const { data, error, retry } = useApiGet(path);
-  if (error)
+  const { user, openAuthModal, loading } = useAuth();
+  const { data, error, retry } = useApiGet(path, '', undefined, !!user);
+  if (!user)
     return (
-      <RequestError message={t('Не удалось проверить видимость вашей позиции.')} retry={retry} />
+      <>
+        <Button className={actionSize} disabled={loading} onClick={openAuthModal}>
+          {t('Показать меня на карте')}
+        </Button>
+        {props.children}
+        <Button className={sosStyle} variant="ghost" disabled={loading} onClick={openAuthModal}>
+          SOS
+        </Button>
+      </>
     );
-  if (!data) return <p role="status">{t('Проверяем видимость…')}</p>;
+  if (!data)
+    return (
+      <>
+        {error ? (
+          <RequestError
+            message={t('Не удалось проверить видимость вашей позиции.')}
+            retry={retry}
+          />
+        ) : (
+          <p role="status">{t('Проверяем видимость…')}</p>
+        )}
+        {props.children}
+      </>
+    );
   return <SharingForm {...props} initial={data.presence} />;
 }
 function SharingForm({
   initial,
+  children,
   defaultRegion,
   defaultBike,
   onShare,
@@ -213,22 +240,29 @@ function SharingForm({
     }
   }
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        {(!sos || published) && (
+    <>
+      {(!sos || published) && (
+        <div className="space-y-2">
           <Button
             type="button"
-            className="min-h-11 w-full sm:w-auto"
+            className={actionSize}
             variant={published ? 'secondary' : 'primary'}
             disabled={busy}
             onClick={() => void (published ? hide() : share())}
           >
             {published ? t('Скрыть меня с карты') : t('Показать меня на карте')}
           </Button>
-        )}
+          <p className="text-sm text-zinc-400">
+            {t('Все посетители увидят вашу примерную позицию с точностью около километра.')}
+          </p>
+        </div>
+      )}
+      {children}
+      <div className="space-y-2">
         <Button
           type="button"
-          className="min-h-11 border border-red-500 bg-red-950 text-red-100 hover:bg-red-900"
+          className={sosStyle}
+          variant="ghost"
           disabled={busy}
           aria-expanded={sos ? undefined : choosing}
           onClick={() => {
@@ -242,48 +276,46 @@ function SharingForm({
         >
           {sos ? t('Снять SOS') : 'SOS'}
         </Button>
-      </div>
-      {sos && (
-        <p role="status" className="font-semibold text-red-300">
-          SOS · {t(sosReasons[sos.reason])} · {t('до')}{' '}
-          {new Date(sos.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </p>
-      )}
-      {choosing && (
-        <fieldset disabled={busy} className="space-y-3 rounded-xl border border-red-500/50 p-4">
-          <legend className="px-1 font-semibold">{t('Какая помощь нужна?')}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {Object.entries(sosReasons).map(([id, label]) => (
-              <label
-                key={id}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3"
-              >
-                <input
-                  type="radio"
-                  name="sos-reason"
-                  value={id}
-                  checked={reason === id}
-                  onChange={() => setReason(id as MapSos['reason'])}
-                />
-                {t(label)}
-              </label>
-            ))}
-          </div>
-          <p className="text-sm text-zinc-300">
-            {t(
-              'Все посетители карты увидят причину и вашу примерную позицию на два часа или пока вы не снимете SOS. Сигнал предназначен для байкеров. Экстренные службы вызовите отдельно.',
-            )}
+        {sos && (
+          <p role="status" className="font-semibold text-red-300">
+            SOS · {t(sosReasons[sos.reason])} · {t('до')}{' '}
+            {new Date(sos.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
-          <Button type="button" disabled={!reason || busy} onClick={() => void sendSos()}>
-            {t('Отправить SOS')}
-          </Button>
-        </fieldset>
-      )}
-      <p className="text-sm text-zinc-400">
-        {t('Все посетители увидят вашу примерную позицию с точностью около километра.')}
-      </p>
-      {busy && <p role="status">{t('Обрабатываем запрос…')}</p>}
-      {notice && <p role="status">{notice}</p>}
-    </div>
+        )}
+        {choosing && (
+          <fieldset disabled={busy} className="space-y-3 rounded-xl border border-red-500/50 p-4">
+            <legend className="px-1 font-semibold">{t('Какая помощь нужна?')}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {Object.entries(sosReasons).map(([id, label]) => (
+                <label
+                  key={id}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3"
+                >
+                  <input
+                    type="radio"
+                    className="accent-accent"
+                    name="sos-reason"
+                    value={id}
+                    checked={reason === id}
+                    onChange={() => setReason(id as MapSos['reason'])}
+                  />
+                  {t(label)}
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-zinc-300">
+              {t(
+                'Все посетители карты увидят причину и вашу примерную позицию на два часа или пока вы не снимете SOS. Сигнал предназначен для байкеров. Экстренные службы вызовите отдельно.',
+              )}
+            </p>
+            <Button type="button" disabled={!reason || busy} onClick={() => void sendSos()}>
+              {t('Отправить SOS')}
+            </Button>
+          </fieldset>
+        )}
+        {busy && <p role="status">{t('Обрабатываем запрос…')}</p>}
+        {notice && <p role="status">{notice}</p>}
+      </div>
+    </>
   );
 }
