@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 18">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30" preserveAspectRatio="none">
   <style>
     .light { filter: drop-shadow(0 0 1.4px currentColor); }
     @media (prefers-reduced-motion: no-preference) {
@@ -15,11 +15,12 @@
       <ellipse cx="-.45" cy="3.5" rx=".55" ry="1.15" fill="#fff5df"/>
     </g>
   </defs>
-  <path d="M1 1q17 12 41 4t47-1" fill="none" stroke="#667c6e" stroke-width="1.15"/>
-  <g class="light" color="#ffad58"><use href="#bulb" transform="translate(6 3.8) rotate(23)"/></g>
-  <g class="light b" color="#ff5352"><use href="#bulb" transform="translate(20 7.7) rotate(8)"/></g>
-  <g class="light c" color="#62d9b2"><use href="#bulb" transform="translate(35 6.9) rotate(-17)"/></g>
-  <g class="light" color="#ffd978"><use href="#bulb" transform="translate(50 2.8) rotate(-14)"/></g>
-  <g class="light b" color="#ff665a"><use href="#bulb" transform="translate(66 1.2) rotate(8)"/></g>
-  <g class="light c" color="#73dbc5"><use href="#bulb" transform="translate(82 2.2) rotate(17)"/></g>
+  <path d="M8 4C14 3 11 22 20 24M35 4C41 3 39 22 49 24M65 4C72 4 70 21 80 23"
+        fill="none" stroke="#88a589" stroke-width="1.25" stroke-linecap="round"/>
+  <g class="light" color="#ffad58"><use href="#bulb" transform="translate(9 4.2) rotate(140) scale(.74)"/></g>
+  <g class="light b" color="#ff5352"><use href="#bulb" transform="translate(19 23.6) rotate(-23) scale(.78)"/></g>
+  <g class="light c" color="#62d9b2"><use href="#bulb" transform="translate(38 6) rotate(-72) scale(.76)"/></g>
+  <g class="light" color="#ffd978"><use href="#bulb" transform="translate(48 23.7) rotate(21) scale(.8)"/></g>
+  <g class="light b" color="#ff665a"><use href="#bulb" transform="translate(66 4.2) rotate(-132) scale(.74)"/></g>
+  <g class="light c" color="#73dbc5"><use href="#bulb" transform="translate(79 22.8) rotate(-28) scale(.78)"/></g>
 </svg>

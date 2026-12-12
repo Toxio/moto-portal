@@ -21,13 +21,28 @@ export function Header() {
     <header className="bg-primary/90 sticky top-0 z-40 border-b border-white/10 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center gap-1 px-2 py-3 sm:gap-2 sm:px-4 md:gap-1 md:px-2 lg:gap-3 lg:px-4">
         <Link to="/" className="relative shrink-0 text-xl font-bold text-white">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 90 30"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <path
+              d="M1 17C0 10 4 3 8 4M20 24C25 25 27 3 35 4M49 24C57 25 58 3 65 4M80 23C86 24 90 15 89 12"
+              fill="none"
+              stroke="#54765e"
+              strokeWidth="1.3"
+            />
+          </svg>
+          <span className="relative">
+            La <span className="text-accent">Moto</span>
+          </span>
           <img
             src="/header-garland.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute -top-2.5 left-0 h-auto w-full"
+            className="pointer-events-none absolute inset-0 h-full w-full"
           />
-          La <span className="text-accent">Moto</span>
         </Link>
 
         <PortalSearch {...searchProps} className="hidden max-w-md min-w-0 flex-1 md:block" />
