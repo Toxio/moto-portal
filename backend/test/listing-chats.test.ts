@@ -428,7 +428,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(await markers()).toMatchObject([{ lat: 50.45, lng: 30.52, sos: { reason } }]);
       }
       await cancel(other);
-      await db.prisma.mapPresence.update({where:{userId:rider.id},data:{seenAt:new Date(Date.now()-180_000)}});
+      const row = await db.prisma.mapPresence.findUniqueOrThrow({ where: { userId: rider.id } });
+      expect(row.sosUntil!.getTime() - row.seenAt.getTime()).toBe(120 * 60_000);
+      const elapsed = 90 * 60_000;
+      await db.prisma.mapPresence.update({
+        where: { userId: rider.id },
+        data: {
+          seenAt: new Date(row.seenAt.getTime() - elapsed),
+          sosUntil: new Date(row.sosUntil!.getTime() - elapsed),
+        },
+      });
       expect(await markers()).toMatchObject([{ isOnline: false, sos: { reason: 'unwell' } }]);
       await db.prisma.mapPresence.update({where:{userId:rider.id},data:{sosUntil:new Date(Date.now()-1000)}});
       expect(await markers('all')).toEqual([]);

@@ -297,7 +297,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       const { userId } = await requireSession(db, req);
       const { lat, lng, region, bikeType, reason } = req.body;
       const now = new Date();
-      const until = new Date(now.getTime() + 60 * 60_000);
+      const until = new Date(now.getTime() + 2 * 60 * 60_000);
       // One upsert preserves an active ordinary presence, even across simultaneous publications.
       const [row] = await db.$queryRaw<MapPresence[]>`
         INSERT INTO map_presence ("userId", version, region, lat, lng, "bikeType", km, "kmDay", "seenAt", "sosReason", "sosUntil", "sosOnly")
