@@ -95,6 +95,7 @@ export async function buildApp({
     const route = request.routeOptions.url ?? '';
     const privateRoute =
       route.startsWith('/api/v1/auth/') ||
+      route.startsWith('/api/v1/community/') ||
       route === '/api/v1/me' ||
       route === '/api/v1/listings/:id/reports' ||
       route === '/api/v1/event-submissions' ||

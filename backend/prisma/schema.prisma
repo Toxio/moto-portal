@@ -620,8 +620,22 @@ model CommunityMessage {
   text String
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
+  photo CommunityPhoto?
+
   @@unique([room, senderId, clientMessageId])
   @@index([room, id])
   @@index([senderId, createdAt])
   @@map("community_messages")
+}
+
+model CommunityPhoto {
+  messageId Int @id
+  message CommunityMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  digest String
+  image Bytes
+  thumbnail Bytes
+  width Int
+  height Int
+
+  @@map("community_photos")
 }

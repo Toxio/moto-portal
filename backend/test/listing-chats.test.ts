@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
@@ -111,6 +112,38 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const older = await app.inject({ url, query: { before: String(first.json().id) }, headers: reader.headers });
       expect(older.json().items).not.toContainEqual(expect.objectContaining({ id: first.json().id }));
       expect((await inbox(reader)).json().items).toEqual([]);
+    });
+    it('shares captioned photos and photo-only messages with members of a community room', async () => {
+      const author = await actor('Фотограф');
+      const reader = await actor('Механик');
+      const url = '/api/v1/community/repair/messages';
+      const png = await sharp({ create: { width: 500, height: 300, channels: 3, background: 'red' } })
+        .png().toBuffer();
+      const photo = 'data:image/png;base64,' + png.toString('base64');
+      const upload = (photo: string, text = '', clientMessageId = randomUUID()) =>
+        app.inject({ method: 'POST', url, headers: author.headers, payload: { clientMessageId, photo, text } });
+      const caption = 'Новая деталь 🔧';
+      const key = randomUUID();
+      const saved = await upload(photo, caption, key);
+      expect(saved.statusCode, saved.body).toBe(200);
+      const { id } = saved.json();
+      expect(saved.json()).toMatchObject({ photo: { width: 500, height: 300 }, text: caption });
+      expect((await upload(photo, caption, key)).json().id).toBe(id);
+      expect((await upload(photo, '', key)).statusCode).toBe(409);
+      expect((await upload(photo)).statusCode).toBe(200);
+      expect((await upload('data:image/png;base64,YmFk')).statusCode).toBe(400);
+      for (const [variant, width] of [['thumb', 360], ['full', 500]] as const) {
+        const path = url + '/' + id + '/photo/' + variant;
+        expect((await app.inject({ url: path })).statusCode).toBe(401);
+        const image = await app.inject({ url: path, headers: reader.headers });
+        expect(image.statusCode, image.body).toBe(200);
+        expect(image.headers['cache-control']).toContain('no-store');
+        expect(await sharp(image.rawPayload).metadata()).toMatchObject({ format: 'webp', width });
+        expect((await app.inject({ url: path.replace('/repair/', '/rides/'), headers: reader.headers })).statusCode).toBe(404);
+      }
+      const history = await app.inject({ url, headers: reader.headers });
+      expect(history.json().items).toContainEqual(saved.json());
+      expect(history.body).not.toContain('base64');
     });
     it('keeps general, repair and ride histories separate', async () => {
       const author = await actor('Автор');

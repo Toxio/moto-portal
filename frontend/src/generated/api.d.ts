@@ -993,6 +993,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/community/{room}/messages/{id}/photo/{variant}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['readCommunityPhoto'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/conversations/presence': {
     parameters: {
       query?: never;
@@ -4118,6 +4134,10 @@ export interface operations {
         content: {
           'application/json': {
             items: {
+              photo: {
+                width: number;
+                height: number;
+              } | null;
               id: number;
               clientMessageId: string;
               text: string;
@@ -4167,6 +4187,7 @@ export interface operations {
           /** Format: uuid */
           clientMessageId: string;
           text: string;
+          photo?: string;
         };
       };
     };
@@ -4178,6 +4199,10 @@ export interface operations {
         };
         content: {
           'application/json': {
+            photo: {
+              width: number;
+              height: number;
+            } | null;
             id: number;
             clientMessageId: string;
             text: string;
@@ -4228,6 +4253,57 @@ export interface operations {
       };
       /** @description Default Response */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      507: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  readCommunityPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        room: 'general' | 'repair' | 'rides';
+        id: number;
+        variant: 'full' | 'thumb';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/webp': string;
+        };
+      };
+      /** @description Default Response */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
+      404: {
         headers: {
           [name: string]: unknown;
         };

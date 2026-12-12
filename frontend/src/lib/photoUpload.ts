@@ -2,13 +2,13 @@
 export function isPhonePhoto(file: File) {
   return /^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
 }
-export async function uploadBody(original: File): Promise<Blob> {
+export async function uploadBody(original: File, maxBytes = 4 * 1024 * 1024): Promise<Blob> {
   const file = isPhonePhoto(original)
     ? await (
         await import('heic-to/csp')
       ).heicTo({ blob: original, type: 'image/jpeg', quality: 0.9 })
     : original;
-  if (file.size <= 4 * 1024 * 1024) return file;
+  if (file.size <= maxBytes) return file;
   const image = new Image();
   const url = URL.createObjectURL(file);
   try {
@@ -27,7 +27,7 @@ export async function uploadBody(original: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/webp', 0.88),
     );
-    if (!blob || blob.size > 4 * 1024 * 1024) throw new Error('Image conversion failed');
+    if (!blob || blob.size > maxBytes) throw new Error('Image conversion failed');
     return blob;
   } finally {
     URL.revokeObjectURL(url);

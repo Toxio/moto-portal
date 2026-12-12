@@ -3585,6 +3585,7 @@
                       "items": {
                         "type": "object",
                         "required": [
+                          "photo",
                           "id",
                           "clientMessageId",
                           "text",
@@ -3593,6 +3594,15 @@
                           "sender"
                         ],
                         "properties": {
+                          "photo": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": ["width", "height"],
+                            "properties": {
+                              "width": { "type": "integer" },
+                              "height": { "type": "integer" }
+                            }
+                          },
                           "id": { "type": "integer" },
                           "clientMessageId": { "type": "string" },
                           "text": { "type": "string" },
@@ -3637,9 +3647,10 @@
                 "required": ["clientMessageId", "text"],
                 "properties": {
                   "clientMessageId": { "type": "string", "format": "uuid" },
-                  "text": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                  "text": { "type": "string", "minLength": 0, "maxLength": 2000 },
+                  "photo": { "type": "string", "minLength": 1, "maxLength": 4194336 }
                 },
-                "propertyNames": { "enum": ["clientMessageId", "text"] }
+                "propertyNames": { "enum": ["clientMessageId", "text", "photo"] }
               }
             }
           }
@@ -3659,8 +3670,25 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["id", "clientMessageId", "text", "createdAt", "senderId", "sender"],
+                  "required": [
+                    "photo",
+                    "id",
+                    "clientMessageId",
+                    "text",
+                    "createdAt",
+                    "senderId",
+                    "sender"
+                  ],
                   "properties": {
+                    "photo": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": ["width", "height"],
+                      "properties": {
+                        "width": { "type": "integer" },
+                        "height": { "type": "integer" }
+                      }
+                    },
                     "id": { "type": "integer" },
                     "clientMessageId": { "type": "string" },
                     "text": { "type": "string" },
@@ -3701,6 +3729,55 @@
             }
           },
           "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "507": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/community/{room}/messages/{id}/photo/{variant}": {
+      "get": {
+        "operationId": "readCommunityPhoto",
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["general", "repair", "rides"] },
+            "in": "path",
+            "name": "room",
+            "required": true
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "enum": ["full", "thumb"] },
+            "in": "path",
+            "name": "variant",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }

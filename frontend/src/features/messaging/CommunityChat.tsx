@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PhotoViewer } from '@/components/ui/PhotoViewer';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 import { requestJson, type ResponseBody } from '@/lib/api';
@@ -45,6 +46,7 @@ function RoomHistory({
   userId: string;
 }) {
   const [page, setPage] = useState<Page>();
+  const [expandedPhoto, setExpandedPhoto] = useState<string>();
   const list = useRef<HTMLUListElement>(null);
   const follow = useRef(true);
   const read = useCallback(
@@ -98,19 +100,56 @@ function RoomHistory({
                     })}
                   </time>
                 </div>
-                <p className="wrap-anywhere whitespace-pre-wrap">{m.text}</p>
+                {m.photo && (
+                  <a
+                    href={path + '/' + m.id + '/photo/full'}
+                    onClick={(event) => {
+                      if (
+                        event.ctrlKey ||
+                        event.metaKey ||
+                        event.shiftKey ||
+                        event.altKey ||
+                        !window.HTMLDialogElement?.prototype.showModal
+                      )
+                        return;
+                      event.preventDefault();
+                      setExpandedPhoto(event.currentTarget.href);
+                    }}
+                    aria-haspopup="dialog"
+                    aria-label={t('Открыть фото на весь экран')}
+                    className="mt-1 block w-fit max-w-full cursor-zoom-in"
+                  >
+                    <img
+                      src={path + '/' + m.id + '/photo/thumb'}
+                      alt={t('Фото в чате')}
+                      loading="lazy"
+                      width={m.photo.width}
+                      height={m.photo.height}
+                      className="max-h-48 w-auto max-w-full rounded-lg object-contain"
+                    />
+                  </a>
+                )}
+                {m.text && <p className="wrap-anywhere whitespace-pre-wrap">{m.text}</p>}
               </li>
             ))}
           </ul>
         ) : (
           <p className="text-muted">{t('Сообщений пока нет')}</p>
         ))}
+      {expandedPhoto && (
+        <PhotoViewer
+          src={expandedPhoto}
+          title={t('Фото в чате')}
+          onClose={() => setExpandedPhoto(undefined)}
+        />
+      )}
       {before ? (
         <Button size="sm" onClick={() => changePage()}>
           {t('К последним сообщениям')}
         </Button>
       ) : (
         <MessageComposer
+          community
           blocked={false}
           userId={userId}
           messages={page?.items ?? []}

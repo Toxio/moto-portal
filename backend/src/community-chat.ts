@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { preparePhoto } from './media-images.js';
+import { mediaStorageBudget, storedMediaBytes } from './media-budget.js';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 import { requireSession } from './auth/session.js';
@@ -12,7 +15,9 @@ const params = {
   required: ['room'],
   properties: { room: { type: 'string', enum: roomNames } },
 } as const;
+const photoLimit = 3 * 1024 * 1024;
 const select = {
+  photo: { select: { width: true, height: true } },
   id: true,
   clientMessageId: true,
   text: true,
@@ -24,6 +29,12 @@ const message = {
   type: 'object',
   required: Object.keys(select),
   properties: {
+    photo: {
+      type: 'object',
+      nullable: true,
+      required: ['width', 'height'],
+      properties: { width: { type: 'integer' }, height: { type: 'integer' } },
+    },
     id: { type: 'integer' },
     clientMessageId: { type: 'string' },
     text: { type: 'string' },
@@ -37,6 +48,23 @@ const message = {
   },
 } as const;
 const error = { $ref: 'ApiError#' };
+
+async function prepareAttachment(attachment: string) {
+  const comma = attachment.indexOf(',');
+  const match = /^data:(image\/(?:jpeg|png|webp));base64$/.exec(attachment.slice(0, comma));
+  if (!match) throw new DraftError(400, 'INVALID_PHOTO', 'Выберите фотографию.');
+  const bytes = Buffer.from(attachment.slice(comma + 1), 'base64');
+  if (!bytes.length || bytes.length > photoLimit)
+    throw new DraftError(400, 'INVALID_PHOTO', 'Выберите фотографию.');
+  const prepared = await preparePhoto(bytes, match[1]);
+  return {
+    digest: createHash('sha256').update(bytes).digest('hex'),
+    width: prepared.width,
+    height: prepared.height,
+    image: new Uint8Array(prepared.main),
+    thumbnail: new Uint8Array(prepared.thumbnail),
+  };
+}
 
 export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
   app.get<{ Params: RoomParams; Querystring: { before?: number } }>(
@@ -77,14 +105,81 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
     },
   );
 
-  app.post<{ Params: RoomParams; Body: { clientMessageId: string; text: string } }>(
+  app.get<{ Params: RoomParams & { id: number; variant: 'full' | 'thumb' } }>(
+    path + '/:id/photo/:variant',
+    {
+      schema: {
+        operationId: 'readCommunityPhoto',
+        params: {
+          type: 'object',
+          required: ['room', 'id', 'variant'],
+          properties: {
+            ...params.properties,
+            id: { type: 'integer', minimum: 1, maximum: 2147483647 },
+            variant: { type: 'string', enum: ['full', 'thumb'] },
+          },
+        },
+        response: { 401: error, 404: error },
+      },
+      config: {
+        swaggerTransform: ({ schema, url }) => ({
+          schema: {
+            ...schema,
+            response: {
+              401: error,
+              404: error,
+              200: { content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } } },
+            },
+          },
+          url,
+        }),
+      },
+    },
+    async (request, reply) => {
+      await requireSession(db, request);
+      const { id, room, variant } = request.params;
+      const full = variant === 'full';
+      const row = await db.communityPhoto.findFirst({
+        where: { messageId: id, message: { room } },
+        select: { image: full, thumbnail: !full },
+      });
+      if (!row) throw new DraftError(404, 'NOT_FOUND', 'Фотография не найдена.');
+      return reply
+        .header('Cache-Control', 'private, no-store')
+        .header('Cross-Origin-Resource-Policy', 'same-origin')
+        .type('image/webp')
+        .send(Buffer.from(full ? row.image : row.thumbnail));
+    },
+  );
+
+  app.post<{ Params: RoomParams; Body: { clientMessageId: string; text: string; photo?: string } }>(
     path,
     {
+      bodyLimit: (4 * photoLimit) / 3 + 16384,
+      onRequest: async (request) => {
+        await requireSession(db, request);
+      },
       schema: {
         operationId: 'sendCommunityMessage',
         params,
-        body: messageBody,
-        response: { 200: message, 400: error, 401: error, 403: error, 409: error, 429: error },
+        body: {
+          ...messageBody,
+          properties: {
+            ...messageBody.properties,
+            text: { ...messageBody.properties.text, minLength: 0 },
+            photo: { type: 'string', minLength: 1, maxLength: (4 * photoLimit) / 3 + 32 },
+          },
+          propertyNames: { enum: ['clientMessageId', 'text', 'photo'] },
+        },
+        response: {
+          200: message,
+          400: error,
+          401: error,
+          403: error,
+          409: error,
+          429: error,
+          507: error,
+        },
       },
     },
     async (request) => {
@@ -92,15 +187,18 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
       const { room } = request.params;
       const { clientMessageId } = request.body;
       const text = request.body.text.trim();
-      if (!text) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
+      const attachment = request.body.photo;
+      if (!text && !attachment)
+        throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
+      const attachmentData = attachment ? await prepareAttachment(attachment) : undefined;
       return db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
         const existing = await tx.communityMessage.findUnique({
           where: { room_senderId_clientMessageId: { room, senderId, clientMessageId } },
-          select,
+          select: { ...select, photo: { select: { digest: true, width: true, height: true } } },
         });
         if (existing) {
-          if (existing.text !== text)
+          if (existing.text !== text || existing.photo?.digest !== attachmentData?.digest)
             throw new DraftError(409, 'MESSAGE_ID_REUSED', 'Сообщение уже отправлено.');
           return existing;
         }
@@ -113,8 +211,20 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
             'MESSAGE_RATE_LIMIT',
             'Слишком много сообщений. Повторите через минуту.',
           );
+        if (attachmentData) {
+          await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(7408, 1)`;
+          const bytes = attachmentData.image.byteLength + attachmentData.thumbnail.byteLength;
+          if ((await storedMediaBytes(tx)) + BigInt(bytes) > BigInt(mediaStorageBudget()))
+            throw new DraftError(507, 'MEDIA_STORAGE_FULL', 'Хранилище фотографий заполнено.');
+        }
         return tx.communityMessage.create({
-          data: { room, senderId, clientMessageId, text },
+          data: {
+            room,
+            senderId,
+            clientMessageId,
+            text,
+            photo: attachmentData && { create: attachmentData },
+          },
           select,
         });
       });
