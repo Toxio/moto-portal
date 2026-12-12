@@ -977,7 +977,7 @@ export interface paths {
     patch: operations['updateMyListing'];
     trace?: never;
   };
-  '/api/v1/community/general/messages': {
+  '/api/v1/community/{room}/messages': {
     parameters: {
       query?: never;
       header?: never;
@@ -4103,7 +4103,9 @@ export interface operations {
         before?: number;
       };
       header?: never;
-      path?: never;
+      path: {
+        room: 'general' | 'repair' | 'rides';
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -4131,6 +4133,15 @@ export interface operations {
         };
       };
       /** @description Default Response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['def-0'];
+        };
+      };
+      /** @description Default Response */
       401: {
         headers: {
           [name: string]: unknown;
@@ -4145,7 +4156,9 @@ export interface operations {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        room: 'general' | 'repair' | 'rides';
+      };
       cookie?: never;
     };
     requestBody: {

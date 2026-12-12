@@ -3554,7 +3554,7 @@
         }
       }
     },
-    "/api/v1/community/general/messages": {
+    "/api/v1/community/{room}/messages": {
       "get": {
         "operationId": "readCommunityChat",
         "parameters": [
@@ -3563,6 +3563,12 @@
             "in": "query",
             "name": "before",
             "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["general", "repair", "rides"] },
+            "in": "path",
+            "name": "room",
+            "required": true
           }
         ],
         "responses": {
@@ -3606,6 +3612,12 @@
               }
             }
           },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
           "401": {
             "description": "Default Response",
             "content": {
@@ -3632,6 +3644,14 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["general", "repair", "rides"] },
+            "in": "path",
+            "name": "room",
+            "required": true
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",

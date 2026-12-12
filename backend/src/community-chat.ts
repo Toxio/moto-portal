@@ -4,8 +4,14 @@ import { requireSession } from './auth/session.js';
 import { DraftError } from './drafts/access.js';
 import { messageBody } from './chat-schemas.js';
 
-const path = '/api/v1/community/general/messages';
-const room = 'general';
+const path = '/api/v1/community/:room/messages';
+const roomNames = ['general', 'repair', 'rides'] as const;
+type RoomParams = { room: (typeof roomNames)[number] };
+const params = {
+  type: 'object',
+  required: ['room'],
+  properties: { room: { type: 'string', enum: roomNames } },
+} as const;
 const select = {
   id: true,
   clientMessageId: true,
@@ -33,11 +39,12 @@ const message = {
 const error = { $ref: 'ApiError#' };
 
 export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
-  app.get<{ Querystring: { before?: number } }>(
+  app.get<{ Params: RoomParams; Querystring: { before?: number } }>(
     path,
     {
       schema: {
         operationId: 'readCommunityChat',
+        params,
         querystring: {
           type: 'object',
           properties: { before: { type: 'integer', minimum: 1, maximum: 2147483647 } },
@@ -51,12 +58,14 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
               hasOlder: { type: 'boolean' },
             },
           },
+          400: error,
           401: error,
         },
       },
     },
     async (request, reply) => {
       await requireSession(db, request);
+      const { room } = request.params;
       reply.header('Cache-Control', 'private, no-store');
       const rows = await db.communityMessage.findMany({
         where: { room, id: { lt: request.query.before } },
@@ -68,17 +77,19 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
     },
   );
 
-  app.post<{ Body: { clientMessageId: string; text: string } }>(
+  app.post<{ Params: RoomParams; Body: { clientMessageId: string; text: string } }>(
     path,
     {
       schema: {
         operationId: 'sendCommunityMessage',
+        params,
         body: messageBody,
         response: { 200: message, 400: error, 401: error, 403: error, 409: error, 429: error },
       },
     },
     async (request) => {
       const { userId: senderId } = await requireSession(db, request);
+      const { room } = request.params;
       const { clientMessageId } = request.body;
       const text = request.body.text.trim();
       if (!text) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');

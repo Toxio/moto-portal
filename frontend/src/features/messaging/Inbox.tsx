@@ -13,9 +13,13 @@ import { isUnavailable, usePolling } from './usePolling';
 
 import { CommunityChat } from './CommunityChat';
 
+import { isCommunityRoom, roomNames } from './communityRooms';
+
 export function Inbox({ userId }: { userId: string }) {
   const [params, setParams] = useSearchParams();
-  if (params.get('room') === 'general') return <CommunityChat key={userId} userId={userId} />;
+  const room = params.get('room');
+  if (isCommunityRoom(room))
+    return <CommunityChat key={room + userId} userId={userId} room={room} />;
   const composing = params.has('new');
   const cursor = params.get('cursor') ?? '';
   return (
@@ -39,13 +43,18 @@ export function Inbox({ userId }: { userId: string }) {
           {composing ? t('Закрыть') : t('Новый чат')}
         </Button>
       </div>
-      <Link
-        to="?room=general"
-        className="hover:border-accent/60 flex items-center justify-between gap-3 rounded-lg border border-white/15 bg-white/5 px-4 py-3"
-      >
-        <span className="font-semibold">{t('Общий чат мотоциклистов')}</span>
-        <span aria-hidden="true">→</span>
-      </Link>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {Object.entries(roomNames).map(([id, name]) => (
+          <Link
+            key={id}
+            to={'?room=' + id}
+            className="hover:border-accent/60 flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-3"
+          >
+            <span className="font-semibold">{t(name)}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        ))}
+      </div>
       <ConversationList
         key={cursor}
         cursor={cursor}

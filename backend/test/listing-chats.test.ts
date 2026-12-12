@@ -112,6 +112,31 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(older.json().items).not.toContainEqual(expect.objectContaining({ id: first.json().id }));
       expect((await inbox(reader)).json().items).toEqual([]);
     });
+    it('keeps general, repair and ride histories separate', async () => {
+      const author = await actor('Автор');
+      const reader = await actor('Читатель');
+      const texts = { general: 'Привет!', repair: 'Как заменить цепь?', rides: 'Кто едет в субботу?' };
+      const clientMessageId = randomUUID();
+      const url = (room: string) => '/api/v1/community/' + room + '/messages';
+      for (const [room, text] of Object.entries(texts)) {
+        const response = await app.inject({
+          method: 'POST', url: url(room), headers: author.headers, payload: { text, clientMessageId },
+        });
+        expect(response.statusCode, response.body).toBe(200);
+      }
+      for (const [room, text] of Object.entries(texts)) {
+        const feed = await app.inject({ url: url(room), headers: reader.headers });
+        expect(feed.statusCode).toBe(200);
+        const own = feed.json().items.filter((item: { senderId: string }) => item.senderId === author.id);
+        expect(own).toEqual([expect.objectContaining({ text })]);
+        expect((await app.inject({ url: url(room) })).statusCode).toBe(401);
+      }
+      const invalid = await app.inject({
+        method: 'POST', url: url('unknown'), headers: author.headers,
+        payload: { text: 'Тест', clientMessageId },
+      });
+      expect(invalid.statusCode).toBe(400);
+    });
     it('publishes exchange terms, delivers one private message and lets either participant close the offer', async () => {
       const { buyer, seller, listingId, chat } = await setup();
       const offeredId = await listing(buyer);

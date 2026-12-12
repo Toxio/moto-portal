@@ -2,16 +2,16 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
-import { getJson, requestJson, type ResponseBody } from '@/lib/api';
+import { requestJson, type ResponseBody } from '@/lib/api';
 import { locale, t } from '@/lib/language';
 import { MessageComposer } from './MessageComposer';
 import { usePolling } from './usePolling';
 
-const path = '/api/v1/community/general/messages';
-type Page = ResponseBody<typeof path>;
+import { roomMessagesPath, roomNames, type CommunityRoom } from './communityRooms';
+type Page = ResponseBody<typeof roomMessagesPath>;
 type Message = Page['items'][number];
 
-export function CommunityChat({ userId }: { userId: string }) {
+export function CommunityChat({ userId, room }: { userId: string; room: CommunityRoom }) {
   const [before, setBefore] = useState<number>();
   return (
     <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6">
@@ -19,11 +19,12 @@ export function CommunityChat({ userId }: { userId: string }) {
         ← {t('Сообщения')}
       </Link>
       <div>
-        <h2 className="text-xl font-semibold">{t('Общий чат мотоциклистов')}</h2>
+        <h2 className="text-xl font-semibold">{t(roomNames[room])}</h2>
         <p className="text-muted text-sm">{t('Сообщения видны всем участникам портала.')}</p>
       </div>
       <RoomHistory
         key={before ?? 'latest'}
+        path={roomMessagesPath.replace('{room}', room)}
         before={before}
         changePage={setBefore}
         userId={userId}
@@ -33,10 +34,12 @@ export function CommunityChat({ userId }: { userId: string }) {
 }
 
 function RoomHistory({
+  path,
   before,
   changePage,
   userId,
 }: {
+  path: string;
   before?: number;
   changePage: (before?: number) => void;
   userId: string;
@@ -46,10 +49,10 @@ function RoomHistory({
   const follow = useRef(true);
   const read = useCallback(
     async (signal: AbortSignal) => {
-      const next = await getJson(path, signal, before ? 'before=' + before : '');
+      const next = await requestJson<Page>(before ? path + '?before=' + before : path, { signal });
       if (!signal.aborted) setPage(next);
     },
-    [before],
+    [before, path],
   );
   const { error, refresh } = usePolling(read);
   const lastId = page?.items.at(-1)?.id;

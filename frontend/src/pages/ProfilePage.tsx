@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/Input';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
+import { isCommunityRoom } from '@/features/messaging/communityRooms';
 import { Inbox } from '@/features/messaging/Inbox';
 
 import { adminBikeIcon } from '@/features/auth/bikeIcons';
@@ -268,7 +269,7 @@ export function ProfilePage() {
   const { pathname, search } = useLocation();
   const inConversation =
     (pathname.startsWith('/profile/messages/') && !!pathname.split('/')[3]) ||
-    (pathname === '/profile/messages' && new URLSearchParams(search).get('room') === 'general');
+    (pathname === '/profile/messages' && isCommunityRoom(new URLSearchParams(search).get('room')));
   const section = sections.find(({ path }) => pathname.split('/')[2] === path);
   useEffect(() => {
     window.scrollTo(0, 0);
