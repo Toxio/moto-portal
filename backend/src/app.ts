@@ -91,12 +91,6 @@ export async function buildApp({
   app.addSchema({ ...errorResponse, $id: 'ApiError' });
   const db = prisma ?? new PrismaClient();
   if (!prisma) app.addHook('onClose', () => db.$disconnect());
-  const frontendOrigins = new Set([oauth.origin]);
-  // Existing installations still load the frontend from its original production domain.
-  if (oauth.origin === 'https://www.lamoto.com.ua') {
-    frontendOrigins.add('https://moto-portal.vercel.app');
-    frontendOrigins.add('https://lamoto.com.ua');
-  }
   app.addHook('onRequest', async (request, reply) => {
     const route = request.routeOptions.url ?? '';
     const privateRoute =
@@ -114,10 +108,12 @@ export async function buildApp({
     const origin = request.headers.origin;
     const server = request.protocol + '://' + request.host;
     const localOrigin = URL.canParse(server) ? new URL(server).origin : undefined;
-    if (
-      request.headers['sec-fetch-site'] === 'cross-site' ||
-      (origin !== undefined && origin !== localOrigin && !frontendOrigins.has(origin))
-    ) {
+    const canonicalOnly =
+      route === '/api/v1/me/map-presence/sos' && oauth.origin.startsWith('https://');
+    const allowedOrigin =
+      origin === oauth.origin ||
+      (!canonicalOnly && (origin === undefined || origin === localOrigin));
+    if (request.headers['sec-fetch-site'] === 'cross-site' || !allowedOrigin) {
       throw new DraftError(403, 'FORBIDDEN', 'Недопустимый источник запроса.');
     }
   });

@@ -373,7 +373,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await history(sender, id)).json().conversation.otherUser.online).toBe(false);
     });
 
-    it('accepts SOS from both production frontends behind the API proxy', async () => {
+    it('accepts SOS only from the canonical production frontend behind the API proxy', async () => {
       const rider = await actor('Райдер');
       const canonical = 'https://www.lamoto.com.ua';
       const proxied = await buildApp({
@@ -383,22 +383,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const url = '/api/v1/me/map-presence/sos';
       const payload = { region: 'Киев и область', bikeType: '', lat: 50.45, lng: 30.52, consent: true, reason: 'engine' };
       try {
-        for (const origin of [canonical, 'https://moto-portal.vercel.app', 'https://lamoto.com.ua']) {
-          const headers = { ...rider.headers, origin, host: 'moto-portal-ysud.vercel.app', 'sec-fetch-site': 'same-origin' };
-          const sent = await proxied.inject({ method: 'PUT', url, headers, payload });
-          expect(sent.statusCode, sent.body).toBe(200);
-          expect(sent.json().presence.sos.reason).toBe('engine');
-          const removed = await proxied.inject({ method: 'DELETE', url, headers });
-          expect(removed.json().presence).toBeNull();
-        }
-        const headers = { ...rider.headers, origin: 'https://moto-portal.vercel.app' };
+        const headers = { ...rider.headers, origin: canonical, host: 'moto-portal-ysud.vercel.app', 'sec-fetch-site': 'same-origin' };
+        const sent = await proxied.inject({ method: 'PUT', url, headers, payload });
+        expect(sent.statusCode, sent.body).toBe(200);
+        expect(sent.json().presence.sos.reason).toBe('engine');
         for (const invalid of [
+          { ...headers, origin: 'https://moto-portal.vercel.app' },
+          { ...headers, origin: 'https://lamoto.com.ua' },
           { ...headers, origin: 'https://another-project.vercel.app' },
+          { ...headers, origin: 'http://' + headers.host },
+          { ...rider.headers, host: headers.host },
           { ...headers, 'sec-fetch-site': 'cross-site' },
           { ...headers, 'x-csrf-token': '' },
         ]) {
           expect((await proxied.inject({ method: 'PUT', url, headers: invalid, payload })).statusCode).toBe(403);
+          expect((await proxied.inject({ method: 'DELETE', url, headers: invalid })).statusCode).toBe(403);
         }
+        const removed = await proxied.inject({ method: 'DELETE', url, headers });
+        expect(removed.statusCode).toBe(200);
+        expect(removed.json().presence).toBeNull();
       } finally {
         await proxied.close();
       }
