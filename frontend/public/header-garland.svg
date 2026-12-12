@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 18">
+  <style>
+    .light { filter: drop-shadow(0 0 1.4px currentColor); }
+    @media (prefers-reduced-motion: no-preference) {
+      .light { animation: glimmer 3.8s ease-in-out infinite alternate; }
+      .b { animation-delay: -2.6s; }
+      .c { animation-delay: -1.3s; }
+      @keyframes glimmer { from { opacity: .46; } to { opacity: 1; } }
+    }
+  </style>
+  <defs>
+    <g id="bulb">
+      <path d="M0 0v2" stroke="#718378" stroke-width="1.5"/>
+      <ellipse cx="0" cy="4.3" rx="1.8" ry="2.7" fill="currentColor"/>
+      <ellipse cx="-.45" cy="3.5" rx=".55" ry="1.15" fill="#fff5df"/>
+    </g>
+  </defs>
+  <path d="M1 1q17 12 41 4t47-1" fill="none" stroke="#667c6e" stroke-width="1.15"/>
+  <g class="light" color="#ffad58"><use href="#bulb" transform="translate(6 3.8) rotate(23)"/></g>
+  <g class="light b" color="#ff5352"><use href="#bulb" transform="translate(20 7.7) rotate(8)"/></g>
+  <g class="light c" color="#62d9b2"><use href="#bulb" transform="translate(35 6.9) rotate(-17)"/></g>
+  <g class="light" color="#ffd978"><use href="#bulb" transform="translate(50 2.8) rotate(-14)"/></g>
+  <g class="light b" color="#ff665a"><use href="#bulb" transform="translate(66 1.2) rotate(8)"/></g>
+  <g class="light c" color="#73dbc5"><use href="#bulb" transform="translate(82 2.2) rotate(17)"/></g>
+</svg>

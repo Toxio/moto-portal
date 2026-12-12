@@ -20,7 +20,13 @@ export function Header() {
   return (
     <header className="bg-primary/90 sticky top-0 z-40 border-b border-white/10 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center gap-1 px-2 py-3 sm:gap-2 sm:px-4 md:gap-1 md:px-2 lg:gap-3 lg:px-4">
-        <Link to="/" className="shrink-0 text-xl font-bold text-white">
+        <Link to="/" className="relative shrink-0 text-xl font-bold text-white">
+          <img
+            src="/header-garland.svg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-2.5 left-0 h-auto w-full"
+          />
           La <span className="text-accent">Moto</span>
         </Link>
 
