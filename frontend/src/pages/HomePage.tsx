@@ -16,8 +16,13 @@ import { useHomeCategories } from '@/features/home/useHomeCategories';
 import { mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
+// Reserve the eight motorcycle tiles in the catalog before its first response.
+const initialMotorcycleTileCount = 8;
+const categoryTileSize = 'aspect-video sm:aspect-[1.65]';
+
 export function HomePage() {
   const types = useHomeCategories();
+  const categoriesLoading = !types.data && !types.error;
   const categories = [
     ...(types.data?.items ?? []),
     ...BIKE_CATEGORIES.filter((c) => c.id === 'gear' || c.id === 'parts').map((c) => ({
@@ -84,7 +89,20 @@ export function HomePage() {
           {types.error && (
             <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
           )}
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-3">
+          <div
+            aria-busy={categoriesLoading}
+            className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-3"
+          >
+            {categoriesLoading &&
+              Array.from({ length: initialMotorcycleTileCount }, (_, index) => (
+                <div
+                  key={index}
+                  aria-hidden="true"
+                  className="overflow-hidden rounded-xl border border-white/15"
+                >
+                  <Skeleton className={categoryTileSize + ' motion-reduce:animate-none'} />
+                </div>
+              ))}
             {categories.map((cat) => (
               <Link
                 key={cat.id}
@@ -95,7 +113,7 @@ export function HomePage() {
                 }
                 className="group bg-secondary hover:border-accent/65 focus-visible:outline-accent relative isolate overflow-hidden rounded-xl border border-white/15 transition-colors"
               >
-                <CategoryThumb imageUrl={cat.imageUrl} className="sm:aspect-[1.65]" />
+                <CategoryThumb imageUrl={cat.imageUrl} className={categoryTileSize} />
                 <span className="absolute inset-x-0 bottom-0 px-1.5 py-1 text-xs leading-tight font-semibold text-white sm:px-2.5 sm:py-2 sm:text-sm">
                   {cat.label}
                 </span>
