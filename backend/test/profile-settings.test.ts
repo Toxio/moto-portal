@@ -123,15 +123,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('profile settings with PostgreSQ
     })
       .png()
       .toBuffer();
-    const upload = (payload: Buffer) =>
+    const upload = (payload: Buffer, nickname?: string) =>
       app.inject({
         method: 'PUT',
-        url: avatar,
+        url: avatar + (nickname ? "?" + new URLSearchParams({nickname}) : ""),
         headers: { ...headers, 'content-type': 'image/png' },
         payload,
       });
-    expect((await upload(Buffer.from('not an image'))).statusCode).toBe(400);
-    expect((await upload(png)).statusCode).toBe(204);
+    expect((await upload(Buffer.from('not an image'), 'Rejected')).statusCode).toBe(400);
+    expect((await app.inject({url:me,headers})).json().user.nickname).toBe('Тест');
+    expect((await upload(png,'Road Rider')).statusCode).toBe(204);
+    expect((await app.inject({url:me,headers})).json().user.nickname).toBe('Road Rider');
     const url = (await app.inject({ url: me, headers })).json().user.avatarUrl;
     expect((await app.inject({ url, headers })).headers['content-type']).toContain('image/webp');
     expect((await app.inject(url)).statusCode).toBe(404);
@@ -179,8 +181,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('profile settings with PostgreSQ
       (await app.inject({ method: 'DELETE', url: me + '/map-presence', headers })).statusCode,
     ).toBe(204);
     expect((await app.inject(replacement)).statusCode).toBe(404);
-    expect((await app.inject({ method: 'DELETE', url: avatar, headers })).statusCode).toBe(204);
+    expect((await app.inject({ method: 'DELETE', url: avatar + '?nickname=Road', headers })).statusCode).toBe(204);
     expect((await app.inject({ url: me, headers })).json().user).toMatchObject({
+      nickname: 'Road',
       avatarUrl: null,
       useAvatarOnMap: false,
     });

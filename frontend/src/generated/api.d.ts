@@ -7154,7 +7154,9 @@ export interface operations {
   };
   uploadProfileAvatar: {
     parameters: {
-      query?: never;
+      query?: {
+        nickname?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -7178,7 +7180,9 @@ export interface operations {
   };
   removeProfileAvatar: {
     parameters: {
-      query?: never;
+      query?: {
+        nickname?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;

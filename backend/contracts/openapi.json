@@ -6460,10 +6460,26 @@
             "image/webp": { "schema": { "type": "string", "format": "binary" } }
           }
         },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "in": "query",
+            "name": "nickname",
+            "required": false
+          }
+        ],
         "responses": { "204": { "description": "Default Response" } }
       },
       "delete": {
         "operationId": "removeProfileAvatar",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "in": "query",
+            "name": "nickname",
+            "required": false
+          }
+        ],
         "responses": { "204": { "description": "Default Response" } }
       }
     },

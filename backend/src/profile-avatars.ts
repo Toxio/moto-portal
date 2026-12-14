@@ -11,14 +11,27 @@ export function registerProfileAvatars(app: FastifyInstance, db: PrismaClient, b
   const own = '/api/v1/me/avatar';
   const maxBytes = 4 * 1024 * 1024;
   const empty = { 204: { type: 'null' } };
-  app.put<{ Body: Buffer }>(
+  type NicknameChange = { nickname?: string };
+  const querystring = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      nickname: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
+    },
+  };
+  app.put<{ Body: Buffer; Querystring: NicknameChange }>(
     own,
     {
       onRequest: async (req) => {
         await requireSession(db, req);
       },
       bodyLimit: maxBytes,
-      schema: { operationId: 'uploadProfileAvatar', consumes: IMAGE_TYPES, response: empty },
+      schema: {
+        operationId: 'uploadProfileAvatar',
+        querystring,
+        consumes: IMAGE_TYPES,
+        response: empty,
+      },
       config: {
         swaggerTransform: ({ schema, url }) => ({
           schema: { ...schema, body: { type: 'string', format: 'binary' } },
@@ -39,6 +52,11 @@ export function registerProfileAvatars(app: FastifyInstance, db: PrismaClient, b
       const data = { revision: randomUUID(), image: new Uint8Array(thumbnail) };
       await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(7408, 1)`;
+        if (req.query.nickname !== undefined)
+          await tx.user.update({
+            where: { id: userId },
+            data: { nickname: req.query.nickname.trim() },
+          });
         const old = await tx.profileAvatar.findUnique({
           where: { userId },
           select: { image: true },
@@ -57,13 +75,16 @@ export function registerProfileAvatars(app: FastifyInstance, db: PrismaClient, b
       return reply.code(204).send();
     },
   );
-  app.delete(
+  app.delete<{ Querystring: NicknameChange }>(
     own,
-    { schema: { operationId: 'removeProfileAvatar', response: empty } },
+    { schema: { operationId: 'removeProfileAvatar', querystring, response: empty } },
     async (req, reply) => {
       const { userId } = await requireSession(db, req);
       await db.$transaction([
-        db.user.update({ where: { id: userId }, data: { useAvatarOnMap: false } }),
+        db.user.update({
+          where: { id: userId },
+          data: { useAvatarOnMap: false, nickname: req.query.nickname?.trim() },
+        }),
         db.profileAvatar.deleteMany({ where: { userId } }),
       ]);
       return reply.code(204).send();
