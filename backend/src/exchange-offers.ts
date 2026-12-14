@@ -4,6 +4,7 @@ import { requireSession } from './auth/session.js';
 import { cursorFor, readCursor } from './catalog.js';
 import { exchangePayers, exchangeSchema, type ExchangeSnapshot, uuid } from './chat-schemas.js';
 import { DraftError } from './drafts/access.js';
+import { notifyChatRecipient } from './chat-push.js';
 import { appendChatMessage } from './listing-chats.js';
 
 const text = { type: 'string' } as const;
@@ -177,7 +178,7 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
       const { targetId, offeredId, requestKey, payer, amount, currency } = req.body;
       if ((payer === 'none') !== (amount === 0) || Number(amount.toFixed(2)) !== amount)
         throw new DraftError(400, 'INVALID_SUPPLEMENT', 'Проверьте сумму доплаты.');
-      return db.$transaction(async (tx) => {
+      const { chatId, notification } = await db.$transaction(async (tx) => {
         const bikes = await tx.$queryRaw<
           LockedBike[]
         >`SELECT id,"ownerId",title,"imageUrl",currency FROM listings
@@ -222,17 +223,19 @@ export function registerExchangeOffers(app: FastifyInstance, db: PrismaClient) {
             data: { exchange: snapshot, editedAt: new Date(), revision: updated.revision },
           });
           if (!changed.count) throw unavailable();
-          return { chatId: chat.id };
+          return { chatId: chat.id, notification: null };
         }
-        await appendChatMessage(
+        const { notification } = await appendChatMessage(
           tx,
           chat.id,
           userId,
           { clientMessageId: requestKey, text: 'Обмен · ' + offered.title },
           snapshot,
         );
-        return { chatId: chat.id };
+        return { chatId: chat.id, notification };
       });
+      if (notification) await notifyChatRecipient(db, notification, req.log);
+      return { chatId };
     },
   );
   async function participant(id: string, userId: string) {

@@ -1,4 +1,4 @@
-import { enableBadgeOnMessageNavigation } from '@/lib/pwa';
+import { PushSettings } from '@/features/pwa/PushSettings';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
@@ -220,6 +220,7 @@ export function ProfileSettings() {
           )}
         </form>
       </section>
+      <PushSettings key={user.id} userId={user.id} />
       <CredentialSettings user={user} />
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
         {t('ID профиля ')}
@@ -331,7 +332,6 @@ export function ProfilePage() {
                     <NavLink
                       key={path}
                       to={'/profile/' + path}
-                      onClick={path === 'messages' ? enableBadgeOnMessageNavigation : undefined}
                       className={({ isActive }) =>
                         'flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 py-3 text-xs font-medium md:flex-row md:gap-3 md:px-3 md:text-sm ' +
                         (isActive

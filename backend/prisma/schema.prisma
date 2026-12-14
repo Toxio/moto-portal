@@ -114,12 +114,23 @@ model Session {
   provider  String
   expiresAt DateTime @db.Timestamptz(3)
 
-  onlineUntil DateTime? @db.Timestamptz(3)
+  onlineUntil      DateTime?         @db.Timestamptz(3)
+  pushSubscription PushSubscription?
 
   @@index([userId, onlineUntil(sort: Desc)])
   @@index([expiresAt])
   @@index([userId])
   @@map("sessions")
+}
+
+model PushSubscription {
+  sessionId String  @id
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String  @unique
+  auth      String
+  p256dh    String
+
+  @@map("push_subscriptions")
 }
 
 model OAuthAttempt {

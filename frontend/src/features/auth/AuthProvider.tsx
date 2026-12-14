@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { syncUnreadAppBadge } from '@/lib/pwa';
+import { reconcilePushDevice } from '@/lib/webPush';
+import { useLanguage } from '@/hooks/useLanguage';
 import { getJson, requestApi, requestJson, setCsrfToken, type ResponseBody } from '@/lib/api';
 import {
   AuthContext,
@@ -17,6 +19,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [unavailable, setUnavailable] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const revision = useRef(0);
+  const language = useLanguage();
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (loading || unavailable) return;
+    const controller = new AbortController();
+    void reconcilePushDevice(userId, controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [loading, unavailable, userId, language]);
   const accept = useCallback((session: SessionView) => {
     revision.current += 1;
     setCsrfToken(session.csrfToken);

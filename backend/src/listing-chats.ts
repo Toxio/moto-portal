@@ -2,6 +2,8 @@ import { Prisma, type ListingStatus, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { avatarUrl } from './auth/profile.js';
 import { hasVisiblePresence, visibleSince } from './map.js';
+import { notifyChatRecipient } from './chat-push.js';
+import { unreadMessages } from './chat-unread.js';
 import { requireSession } from './auth/session.js';
 import { cursorFor, readCursor } from './catalog.js';
 import { DraftError } from './drafts/access.js';
@@ -97,12 +99,6 @@ function summary(chat: Chat, userId: string) {
     lastMessage: chat.messages[0] ?? null,
   };
 }
-function unreadMessages(userId: string) {
-  return Prisma.sql`FROM listing_chats c JOIN chat_messages m ON m."chatId"=c.id
-      WHERE m."deletedAt" IS NULL AND m."senderId" <> ${userId} AND (
-        (c."buyerId"=${userId} AND m.sequence > c."buyerReadThrough") OR
-        (c."sellerId"=${userId} AND m.sequence > c."sellerReadThrough"))`;
-}
 function membership(userId: string): Prisma.ListingChatWhereInput {
   // The seller sees an inquiry after its first message, even if the listing has since closed.
   return { OR: [{ buyerId: userId }, { sellerId: userId, messageCount: { gt: 0 } }] };
@@ -160,8 +156,10 @@ export async function appendChatMessage(
   if (!text) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
   // Serialize this sender across conversations and API processes for one rate window.
   await tx.$queryRaw`SELECT id FROM users WHERE id = ${senderId} FOR NO KEY UPDATE`;
-  const [chat] = await tx.$queryRaw<{ messageCount: number; canSend: boolean; revision: number }[]>`
-      SELECT c."messageCount", c.revision, (c."listingId" IS NOT NULL OR c."messageCount" > 0 OR recipient."allowMapMessages") AS "canSend"
+  const [chat] = await tx.$queryRaw<
+    { messageCount: number; canSend: boolean; revision: number; recipientId: string }[]
+  >`
+      SELECT recipient.id AS "recipientId", c."messageCount", c.revision, (c."listingId" IS NOT NULL OR c."messageCount" > 0 OR recipient."allowMapMessages") AS "canSend"
       FROM listing_chats c JOIN users recipient
         ON recipient.id = CASE WHEN c."buyerId" = ${senderId} THEN c."sellerId" ELSE c."buyerId" END
       WHERE c.id = ${id}
@@ -194,7 +192,7 @@ export async function appendChatMessage(
         'MESSAGE_ID_REUSED',
         'Этот идентификатор уже использован для другого сообщения.',
       );
-    return existing;
+    return { message: existing, notification: null };
   }
   if (
     exchange &&
@@ -238,7 +236,10 @@ export async function appendChatMessage(
     where: { id },
     data: { updatedAt: now, messageCount: sequence, revision: chat.revision + 1 },
   });
-  return message;
+  return {
+    message,
+    notification: { recipientId: chat.recipientId, chatId: id, messageId: message.id },
+  };
 }
 
 type MessageTarget = { id: string; messageId: string };
@@ -676,9 +677,11 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
     async (request, reply) => {
       const { userId } = await requireSession(db, request);
       try {
-        return await db.$transaction((tx) =>
+        const { message, notification } = await db.$transaction((tx) =>
           appendChatMessage(tx, request.params.id, userId, request.body),
         );
+        if (notification) await notifyChatRecipient(db, notification, request.log);
+        return message;
       } catch (err) {
         if (err instanceof DraftError && err.statusCode === 429) reply.header('retry-after', '60');
         throw err;

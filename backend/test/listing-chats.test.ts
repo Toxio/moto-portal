@@ -1,10 +1,15 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as webPush from 'web-push';
+import * as pushSubscriptions from '../src/push-subscriptions.js';
+import { notifyChatRecipient } from '../src/chat-push.js';
 import { buildApp } from '../src/app.js';
 import { databaseUrl } from '../src/config.js';
 import { connectDatabase } from '../src/database.js';
+
+vi.mock('web-push', { spy: true });
 
 const path = '/api/v1/me/conversations';
 type Actor = { id: string; headers: { cookie: string; 'x-csrf-token': string } };
@@ -193,6 +198,130 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(reply.statusCode, reply.body).toBe(200);
       return { buyer, seller, listingId, chat: reply.json() };
     }
+    it('sends one encrypted push after commit only to active recipient sessions', async () => {
+      const { buyer, seller, chat, listingId } = await setup();
+      const sessionId = async (userId: string) =>
+        (await db.prisma.session.findFirstOrThrow({ where: { userId } })).id;
+      const endpoint = () => 'https://fcm.googleapis.com/fcm/send/' + randomUUID();
+      const keys = webPush.generateVAPIDKeys();
+      const device = (sessionId: string) => ({
+        sessionId,
+        endpoint: endpoint(),
+        p256dh: webPush.generateVAPIDKeys().publicKey,
+        auth: randomBytes(16).toString('base64url'),
+      });
+      const receiver = device(await sessionId(seller.id));
+      const sender = device(await sessionId(buyer.id));
+      const expired = await db.prisma.session.create({
+        data: {
+          id: randomUUID(),
+          userId: seller.id,
+          provider: 'google',
+          expiresAt: new Date(0),
+        },
+      });
+      await db.prisma.pushSubscription.createMany({ data: [receiver, sender, device(expired.id)] });
+      const config = vi
+        .spyOn(pushSubscriptions, 'readPushConfig')
+        .mockReturnValue({ ...keys, subject: 'mailto:ops@example.org' });
+      const transport = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => new Response(null, { status: 201 }));
+      const encrypted = vi.mocked(webPush.generateRequestDetails);
+      encrypted.mockClear();
+      try {
+        const key = randomUUID();
+        const [sent, retried] = await Promise.all([
+          send(buyer, chat.id, 'Private content', key),
+          send(buyer, chat.id, 'Private content', key),
+        ]);
+        expect(sent.statusCode, sent.body).toBe(200);
+        expect(retried.json()).toEqual(sent.json());
+        expect(transport).toHaveBeenCalledTimes(1);
+        expect(transport.mock.calls[0][0]).toBe(receiver.endpoint);
+        const notice = JSON.parse(String(encrypted.mock.calls[0][1]));
+        expect(Number.isSafeInteger(notice.snapshotAt)).toBe(true);
+        expect(notice).toEqual({
+          type: 'chat-message',
+          chatId: chat.id,
+          recipientId: seller.id,
+          messageId: sent.json().id,
+          unreadCount: 1,
+          snapshotAt: expect.any(Number),
+        });
+
+        const offeredId = await listing(buyer);
+        await db.prisma.listing.update({
+          where: { id: listingId },
+          data: {
+            motorcycle: { terms: ['Возможен обмен'] },
+          },
+        });
+        const payload = {
+          targetId: listingId,
+          offeredId,
+          requestKey: randomUUID(),
+          payer: 'none',
+          amount: 0,
+          currency: 'USD',
+        };
+        const propose = (extra: object) =>
+          app.inject({
+            method: 'POST',
+            url: '/api/v1/me/exchange-offers',
+            headers: buyer.headers,
+            payload: { ...payload, ...extra },
+          });
+        expect((await propose({})).statusCode).toBe(200);
+        expect((await propose({})).statusCode).toBe(200);
+        const offer = JSON.parse(String(encrypted.mock.calls[1][1]));
+        expect(offer).toMatchObject({ chatId: chat.id, recipientId: seller.id, unreadCount: 2 });
+        expect(
+          (await propose({ editId: offer.messageId, requestKey: randomUUID() })).statusCode,
+        ).toBe(200);
+        expect(transport).toHaveBeenCalledTimes(2);
+
+        // A provider rejecting an old subscription cannot remove the replacement.
+        const replacement = device(receiver.sessionId);
+        transport.mockImplementationOnce(async () => {
+          await db.prisma.pushSubscription.update({
+            where: { sessionId: receiver.sessionId },
+            data: replacement,
+          });
+          return new Response(null, { status: 410 });
+        });
+        expect((await send(buyer, chat.id, 'Rotated')).statusCode).toBe(200);
+        expect(
+          await db.prisma.pushSubscription.findUnique({ where: { sessionId: receiver.sessionId } }),
+        ).toEqual(replacement);
+
+        transport.mockRejectedValueOnce(new Error('offline'));
+        expect((await send(buyer, chat.id, 'Still saved')).statusCode).toBe(200);
+        transport.mockResolvedValueOnce(new Response(null, { status: 410 }));
+        expect((await send(buyer, chat.id, 'Expired endpoint')).statusCode).toBe(200);
+        expect(
+          await db.prisma.pushSubscription.findUnique({ where: { sessionId: receiver.sessionId } }),
+        ).toBeNull();
+
+        await db.prisma.session.delete({ where: { id: sender.sessionId } });
+        transport.mockClear();
+        expect((await send(seller, chat.id, 'Logged out recipient')).statusCode).toBe(200);
+        expect(transport).not.toHaveBeenCalled();
+
+        config.mockReturnValue(null);
+        const query = vi.fn();
+        const unusedDb = { $queryRaw: query } as unknown as typeof db.prisma;
+        await notifyChatRecipient(
+          unusedDb,
+          { recipientId: buyer.id, chatId: chat.id, messageId: sent.json().id },
+          app.log,
+        );
+        expect(query).not.toHaveBeenCalled();
+      } finally {
+        transport.mockRestore();
+        config.mockRestore();
+      }
+    });
     it('shares community posts between members without creating private conversations', async () => {
       const author = await actor('Байкер');
       const reader = await actor('Читатель');

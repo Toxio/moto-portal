@@ -58,6 +58,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/chat-push.js'],
         runtimeCaching: [
           {
             urlPattern: ({ sameOrigin, url }) =>

@@ -21,6 +21,7 @@ import { InvalidListingQuery, registerCatalog } from './catalog.js';
 import { registerPortal } from './portal.js';
 import { registerSearch } from './search.js';
 import { registerSearchDialog } from './search-dialog.js';
+import { registerPushSubscriptions } from './push-subscriptions.js';
 import swagger from '@fastify/swagger';
 import Fastify, { type FastifyError } from 'fastify';
 
@@ -136,6 +137,7 @@ export async function buildApp({
   registerCommunityChat(app, db);
   registerForum(app, db);
   registerListingChats(app, db);
+  registerPushSubscriptions(app, db);
   registerExchangeOffers(app, db);
   registerListingFavorites(app, db);
   registerMap(app, db);

@@ -2,7 +2,6 @@ import { cn } from '@/lib/utils';
 import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { enableBadgeOnMessageNavigation } from '@/lib/pwa';
 import { RecipientPicker } from './RecipientPicker';
 import { RiderAvatar, RiderStatus } from './RiderAvatar';
 import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
@@ -135,7 +134,6 @@ function ConversationList({
                 <li key={id}>
                   <Link
                     to={conversationUrl(id)}
-                    onClick={enableBadgeOnMessageNavigation}
                     className={cn(
                       'focus-visible:outline-accent flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/5',
                       unreadCount > 0 && 'bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)]',
