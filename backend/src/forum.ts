@@ -8,7 +8,7 @@ import { checkSubmissionText } from './drafts/text-moderation.js';
 import { countAttempt } from './rate-limit.js';
 
 const root = '/api/v1/forum';
-const categories = ['repair', 'tuning', 'gear', 'travel', 'clubs'];
+const categories = ['general', 'repair', 'tuning', 'gear', 'travel', 'clubs'];
 const id = { type: 'integer', minimum: 1, maximum: 2147483647 };
 const category = { type: 'string', enum: categories };
 const text = (maxLength: number) => ({ type: 'string', pattern: '\\S', maxLength });

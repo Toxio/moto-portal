@@ -3799,7 +3799,10 @@
             "required": false
           },
           {
-            "schema": { "type": "string", "enum": ["repair", "tuning", "gear", "travel", "clubs"] },
+            "schema": {
+              "type": "string",
+              "enum": ["general", "repair", "tuning", "gear", "travel", "clubs"]
+            },
             "in": "path",
             "name": "category",
             "required": true
@@ -3840,7 +3843,7 @@
                   "body": { "type": "string", "pattern": "\\S", "maxLength": 8000 },
                   "category": {
                     "type": "string",
-                    "enum": ["repair", "tuning", "gear", "travel", "clubs"]
+                    "enum": ["general", "repair", "tuning", "gear", "travel", "clubs"]
                   },
                   "photo": { "type": "string", "maxLength": 4200000 }
                 },

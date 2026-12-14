@@ -1056,7 +1056,7 @@ export interface paths {
         };
         header?: never;
         path: {
-          category: 'repair' | 'tuning' | 'gear' | 'travel' | 'clubs';
+          category: 'general' | 'repair' | 'tuning' | 'gear' | 'travel' | 'clubs';
         };
         cookie?: never;
       };
@@ -1138,7 +1138,7 @@ export interface paths {
             title: string;
             body: string;
             /** @enum {string} */
-            category: 'repair' | 'tuning' | 'gear' | 'travel' | 'clubs';
+            category: 'general' | 'repair' | 'tuning' | 'gear' | 'travel' | 'clubs';
             photo?: string;
           };
         };

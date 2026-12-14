@@ -11,6 +11,7 @@ import { locale, t } from '@/lib/language';
 import { useLanguage } from '@/hooks/useLanguage';
 
 const sections: Record<string, [string, string]> = {
+  general: ['Общение', 'Знакомства, истории и вопросы на любые мототемы'],
   repair: ['Ремонт и обслуживание', 'Диагностика, расходники и инструменты'],
   tuning: ['Тюнинг', 'Подвеска, электроника и доработки'],
   gear: ['Экипировка', 'Шлемы, одежда и защита'],
