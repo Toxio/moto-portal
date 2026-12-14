@@ -289,6 +289,7 @@ function Editor({
     </form>
   );
 }
+const forumStatus = 'font-semibold text-red-400';
 const decisionLabels: Record<string, string> = {
   pin: 'Тема закреплена',
   unpin: 'Тема откреплена',
@@ -355,9 +356,7 @@ function ModerationHistory({ page }: { page: number }) {
             return (
               <article key={d.id} className={panel}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className={'font-semibold' + (action === 'lock' ? ' text-red-400' : '')}>
-                    {t(decisionLabels[action] ?? action)}
-                  </h2>
+                  <h2 className={forumStatus}>{t(decisionLabels[action] ?? action)}</h2>
                   <time className="text-sm text-zinc-400" dateTime={d.createdAt}>
                     {new Date(d.createdAt).toLocaleString(locale, {
                       dateStyle: 'medium',
@@ -549,9 +548,9 @@ function Discussion({
   function flags(e: Entry) {
     if (!e.pinned && !e.locked) return null;
     return (
-      <span className="inline-flex flex-wrap gap-x-2 text-sm">
-        {e.pinned && <span className="text-zinc-300">{t('Закреплено')}</span>}
-        {e.locked && <span className="font-semibold text-red-400">{t('Обсуждение закрыто')}</span>}
+      <span className={forumStatus + ' inline-flex flex-wrap gap-x-2 text-sm'}>
+        {e.pinned && <span>{t('Закреплено')}</span>}
+        {e.locked && <span>{t('Обсуждение закрыто')}</span>}
       </span>
     );
   }
@@ -691,7 +690,11 @@ function Discussion({
           }
         />
       )}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className={forumStatus}>
+          {message}
+        </p>
+      )}
       {data.items.map((e) =>
         queue || topic ? (
           article(e)
