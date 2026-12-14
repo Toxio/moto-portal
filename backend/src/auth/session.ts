@@ -191,6 +191,7 @@ export async function updateProfile(
   fields: Partial<
     Pick<
       User,
+      | 'nickname'
       | 'allowTelegram'
       | 'allowViber'
       | 'contactName'
@@ -237,6 +238,7 @@ export async function updateProfile(
             : contactPhone(fields.phone, (path, message) => {
                 throw new DraftError(400, 'INVALID_PHONE', message, [{ path, message }]);
               }),
+        nickname: fields.nickname?.trim(),
         city: fields.city?.trim(),
         bikeIcon: fields.bikeIcon,
         mapRegion: fields.mapRegion,

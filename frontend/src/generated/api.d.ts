@@ -2870,6 +2870,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
+          nickname?: string;
           allowMapMessages?: boolean;
           useAvatarOnMap?: boolean;
           phone?: string | null;

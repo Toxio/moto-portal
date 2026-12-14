@@ -1156,6 +1156,7 @@
                 "minProperties": 1,
                 "propertyNames": {
                   "enum": [
+                    "nickname",
                     "city",
                     "phone",
                     "allowTelegram",
@@ -1169,6 +1170,12 @@
                   ]
                 },
                 "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "\\S"
+                  },
                   "allowMapMessages": { "type": "boolean" },
                   "useAvatarOnMap": { "type": "boolean" },
                   "phone": { "type": "string", "maxLength": 32, "nullable": true },

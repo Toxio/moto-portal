@@ -22,6 +22,83 @@ import { BikeIconPicker } from '@/features/auth/BikeIconPicker';
 import { AvatarSettings } from '@/features/auth/AvatarSettings';
 import { CredentialSettings } from '@/features/auth/CredentialSettings';
 
+function ProfileNickname({ nickname }: { nickname: string }) {
+  const { updateProfile } = useAuth();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const value = draft?.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await updateProfile({ nickname: value });
+      setDraft(null);
+    } catch {
+      setError(t('Не удалось сохранить профиль. Повторите попытку.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (draft === null)
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <strong>{nickname}</strong>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setError('');
+            setDraft(nickname);
+          }}
+        >
+          {t('Изменить ник')}
+        </Button>
+      </div>
+    );
+  return (
+    <form className="my-3 max-w-md space-y-2" onSubmit={save}>
+      <label className="grid gap-1 text-sm">
+        {t('Ник')}
+        <Input
+          autoFocus
+          autoComplete="nickname"
+          maxLength={80}
+          disabled={busy}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setError('');
+          }}
+        />
+      </label>
+      {!draft.trim() && <p className="text-sm text-red-400">{t('Введите ник')}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button size="sm" disabled={busy || !draft.trim() || draft.trim() === nickname}>
+          {t('Сохранить')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => setDraft(null)}
+        >
+          {t('Отмена')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function ProfileSettings() {
   useLanguage();
   const user = useOutletContext<Account>();
@@ -73,7 +150,7 @@ export function ProfileSettings() {
       <section className="glass-panel rounded-xl p-5 sm:p-6">
         <div className="mb-5 wrap-anywhere">
           <h2 className="text-xl font-semibold">{t('Настройки профиля')}</h2>
-          <p className="mt-3 font-medium">{user.nickname}</p>
+          <ProfileNickname nickname={user.nickname} />
           {user.email && <p className="text-muted text-sm">{user.email}</p>}
           <p className="text-muted text-sm">
             {t('ID профиля ')}

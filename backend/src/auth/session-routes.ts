@@ -105,6 +105,7 @@ export function registerSessionRoutes(
   );
   app.patch<{
     Body: {
+      nickname?: string;
       allowTelegram?: boolean;
       allowViber?: boolean;
       contactName?: string | null;
@@ -127,6 +128,7 @@ export function registerSessionRoutes(
           minProperties: 1,
           propertyNames: {
             enum: [
+              'nickname',
               'city',
               'phone',
               'allowTelegram',
@@ -140,6 +142,7 @@ export function registerSessionRoutes(
             ],
           },
           properties: {
+            nickname: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
             allowMapMessages: { type: 'boolean' },
             useAvatarOnMap: { type: 'boolean' },
             phone: phoneSchema,

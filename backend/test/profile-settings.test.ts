@@ -37,6 +37,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('profile settings with PostgreSQ
       headers: { cookie: 'la_moto_account=' + r.cookies[0].value, 'x-csrf-token': csrfToken },
     };
   }
+  it('saves the trimmed profile nickname across requests and rejects blank names', async () => {
+    const owner = await account();
+    const patch = (nickname: string) => app.inject({ method: 'PATCH', url: '/api/v1/me', headers: owner.headers, payload: {nickname} });
+    expect((await patch('  Rider  ')).json().user.nickname).toBe('Rider');
+    expect((await patch('   ')).statusCode).toBe(400);
+    expect((await patch('a'.repeat(81))).statusCode).toBe(400);
+    expect((await app.inject({url:'/api/v1/me', headers:owner.headers})).json().user.nickname).toBe('Rider');
+  });
   it('changes login email and password atomically, rejects conflicts, revokes other sessions', async () => {
     const owner = await account(),
       other = await account();
