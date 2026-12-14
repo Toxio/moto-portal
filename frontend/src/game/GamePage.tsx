@@ -1,3 +1,4 @@
+import { usePageAnalytics } from '@/hooks/usePageAnalytics';
 import { t } from '@/lib/language';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
@@ -5,6 +6,7 @@ import { MotoRideGame } from './MotoRideGame';
 import './game.css';
 
 export function GamePage() {
+  usePageAnalytics();
   return (
     <div className="moto-game flex min-h-svh flex-col bg-[#090c13] text-white">
       <Helmet>

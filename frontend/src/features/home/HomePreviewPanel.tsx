@@ -1,3 +1,4 @@
+import { HomeBlock } from '@/features/home/HomeBlock';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -20,7 +21,7 @@ export function HomePreviewPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="glass-panel min-w-0 rounded-2xl p-4 sm:p-5">
+    <HomeBlock block="map" className="glass-panel min-w-0 rounded-2xl p-4 sm:p-5">
       <Link
         to={to}
         className="group focus-visible:outline-accent mb-4 flex items-center justify-between gap-3 rounded-lg"
@@ -37,6 +38,6 @@ export function HomePreviewPanel({
         </span>
       </Link>
       {children}
-    </section>
+    </HomeBlock>
   );
 }

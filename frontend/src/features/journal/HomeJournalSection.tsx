@@ -1,3 +1,4 @@
+import { HomeBlock } from '@/features/home/HomeBlock';
 import { t } from '@/lib/language';
 import { Link } from 'react-router-dom';
 import { RequestError } from '@/components/ui/RequestError';
@@ -34,7 +35,7 @@ export function HomeJournalSection() {
   if (!cards.length && !loading && !videos.error && !models.error) return null;
 
   return (
-    <section aria-labelledby="home-journal-title" className="min-w-0">
+    <HomeBlock block="journal" aria-labelledby="home-journal-title" className="min-w-0">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <h2 id="home-journal-title" className="text-2xl font-bold">
           Журнал
@@ -91,6 +92,6 @@ export function HomeJournalSection() {
       {models.error && (
         <RequestError message={t('Не удалось загрузить обзоры моделей.')} retry={models.retry} />
       )}
-    </section>
+    </HomeBlock>
   );
 }

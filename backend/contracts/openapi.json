@@ -1395,7 +1395,9 @@
                       "listing_published",
                       "forum_topic_viewed",
                       "forum_topic_created",
-                      "forum_reply_sent"
+                      "forum_reply_sent",
+                      "home_block_viewed",
+                      "home_block_clicked"
                     ]
                   },
                   "acquisition_source": {
@@ -1426,8 +1428,33 @@
                       "models",
                       "events",
                       "journal",
-                      "search"
+                      "search",
+                      "parts",
+                      "gear",
+                      "dialog_search",
+                      "game",
+                      "forum_category",
+                      "forum_topic",
+                      "event_detail",
+                      "past_events",
+                      "encyclopedia",
+                      "model_detail",
+                      "my_listings",
+                      "favorites",
+                      "settings",
+                      "messages",
+                      "conversation",
+                      "community_chat",
+                      "status"
                     ]
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": ["desktop", "ios", "android", "other_mobile", "unknown"]
+                  },
+                  "home_block": {
+                    "type": "string",
+                    "enum": ["hero", "categories", "premium", "events", "game", "map", "journal"]
                   },
                   "channel": {
                     "type": "string",

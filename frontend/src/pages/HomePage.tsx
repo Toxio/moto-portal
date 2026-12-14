@@ -1,3 +1,4 @@
+import { HomeBlock } from '@/features/home/HomeBlock';
 import { t } from '@/lib/language';
 import '@/features/home/home-promos.css';
 import { HomeJournalSection } from '@/features/journal/HomeJournalSection';
@@ -43,7 +44,10 @@ export function HomePage() {
         <meta name="description" content={t('Мотобарахолка для байкеров Украины и Европы')} />
       </Helmet>
 
-      <section className="relative isolate flex min-h-64 items-center overflow-hidden bg-zinc-950 sm:min-h-[clamp(17rem,45svh,32rem)]">
+      <HomeBlock
+        block="hero"
+        className="relative isolate flex min-h-64 items-center overflow-hidden bg-zinc-950 sm:min-h-[clamp(17rem,45svh,32rem)]"
+      >
         <img
           src={mockImage('heroMotorcycle', 1920)}
           alt=""
@@ -81,10 +85,10 @@ export function HomePage() {
             </Link>
           </div>
         </div>
-      </section>
+      </HomeBlock>
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-12 md:gap-14 md:pb-16">
-        <section>
+        <HomeBlock block="categories">
           <h2 className="mb-4 text-2xl font-bold">{t('Категории')}</h2>
           {types.error && (
             <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
@@ -120,9 +124,9 @@ export function HomePage() {
               </Link>
             ))}
           </div>
-        </section>
+        </HomeBlock>
 
-        <section>
+        <HomeBlock block="premium">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-2xl font-bold">{t('Premium объявления')}</h2>
             <Link to="/listings" className="text-accent text-sm hover:underline">
@@ -143,7 +147,7 @@ export function HomePage() {
           {data?.items.length === 0 && (
             <p className="text-muted">{t('Премиум-объявлений пока нет.')}</p>
           )}
-        </section>
+        </HomeBlock>
         <HomeEventsSection />
         <GameTeaser />
         <HomeMapSection />

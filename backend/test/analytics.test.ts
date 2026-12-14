@@ -70,3 +70,27 @@ test('counts one signed-in account on two devices and ignores a guest account ev
   expect(ids[0]).toMatch(/^account-[a-f0-9]{64}$/);
   expect(ids[0]).toBe(ids[1]);
 });
+
+test('sends only coarse platform and block labels and accepts existing clients', async () => {
+  const capture = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'));
+  vi.stubGlobal('fetch', capture);
+  for (const [platform, expected] of [
+    ['ios', 'mobile'],
+    ['android', 'mobile'],
+    ['desktop', 'desktop'],
+  ]) {
+    expect((await submit('home_block_viewed', { home_block: 'map', platform })).statusCode).toBe(
+      204,
+    );
+    const props = JSON.parse(String(capture.mock.lastCall?.[1]?.body)).properties;
+    expect(props).toMatchObject({ platform, device_type: expected, home_block: 'map' });
+    expect(JSON.stringify(props)).not.toContain('private device');
+  }
+  expect((await submit('home_block_clicked', { home_block: 'arbitrary text' })).statusCode).toBe(
+    400,
+  );
+  expect((await submit('$pageview', { section: 'community_chat' })).statusCode).toBe(204);
+  expect(JSON.parse(String(capture.mock.lastCall?.[1]?.body)).properties.$pathname).toBe(
+    '/profile/messages',
+  );
+});

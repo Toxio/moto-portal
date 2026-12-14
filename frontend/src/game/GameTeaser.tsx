@@ -1,3 +1,4 @@
+import { HomeBlock } from '@/features/home/HomeBlock';
 import { t } from '@/lib/language';
 import { Link } from 'react-router-dom';
 import widePoster from './assets/kyiv-ride-banner.webp';
@@ -7,7 +8,7 @@ import { GAME_PATH } from './constants';
 
 export function GameTeaser() {
   return (
-    <section className="home-promo-section min-w-0">
+    <HomeBlock block="game" className="home-promo-section min-w-0">
       <h2 className="mb-4 text-2xl font-bold">{t('Мини-игра')}</h2>
       <div className="home-promo-cover relative isolate overflow-hidden rounded-xl border border-white/10 bg-[#041820] sm:aspect-[2.6/1] lg:aspect-auto">
         <picture className="relative block h-44 sm:absolute sm:inset-0 sm:h-auto">
@@ -29,6 +30,6 @@ export function GameTeaser() {
           </Link>
         </div>
       </div>
-    </section>
+    </HomeBlock>
   );
 }

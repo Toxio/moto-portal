@@ -3234,7 +3234,9 @@ export interface operations {
             | 'listing_published'
             | 'forum_topic_viewed'
             | 'forum_topic_created'
-            | 'forum_reply_sent';
+            | 'forum_reply_sent'
+            | 'home_block_viewed'
+            | 'home_block_clicked';
           /** @enum {string} */
           acquisition_source:
             | 'direct'
@@ -3259,7 +3261,28 @@ export interface operations {
             | 'models'
             | 'events'
             | 'journal'
-            | 'search';
+            | 'search'
+            | 'parts'
+            | 'gear'
+            | 'dialog_search'
+            | 'game'
+            | 'forum_category'
+            | 'forum_topic'
+            | 'event_detail'
+            | 'past_events'
+            | 'encyclopedia'
+            | 'model_detail'
+            | 'my_listings'
+            | 'favorites'
+            | 'settings'
+            | 'messages'
+            | 'conversation'
+            | 'community_chat'
+            | 'status';
+          /** @enum {string} */
+          platform?: 'desktop' | 'ios' | 'android' | 'other_mobile' | 'unknown';
+          /** @enum {string} */
+          home_block?: 'hero' | 'categories' | 'premium' | 'events' | 'game' | 'map' | 'journal';
           /** @enum {string} */
           channel?: 'phone' | 'telegram' | 'viber' | 'email' | 'chat';
           /** @enum {string} */

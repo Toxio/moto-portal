@@ -2,6 +2,7 @@ import type { operations } from '@/generated/api';
 
 type Payload = operations['captureAnalyticsEvent']['requestBody']['content']['application/json'];
 type Properties = Omit<Payload, 'event' | 'browser' | 'acquisition_source'>;
+export type HomeBlockName = NonNullable<Properties['home_block']>;
 type Section = NonNullable<Properties['section']>;
 const key = 'lamoto.analytics.browser.v1';
 let browser: string | undefined;
@@ -35,6 +36,15 @@ function acquisitionSource(): Payload['acquisition_source'] {
   );
 }
 
+// iPadOS can request desktop pages and identify itself as a touch-capable Mac.
+export function visitorPlatform(ua: string, touchPoints: number): Properties['platform'] {
+  if (/iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touchPoints > 1)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  if (/Mobi|Tablet|IEMobile|Opera Mini/i.test(ua)) return 'other_mobile';
+  if (/Windows|Macintosh|Linux|X11|CrOS/i.test(ua)) return 'desktop';
+  return 'unknown';
+}
+
 export function track(event: Payload['event'], props: Properties = {}) {
   if (!import.meta.env.PROD || !['www.lamoto.com.ua', 'lamoto.com.ua'].includes(location.hostname))
     return;
@@ -49,6 +59,7 @@ export function track(event: Payload['event'], props: Properties = {}) {
       body: JSON.stringify({
         event,
         ...props,
+        platform: visitorPlatform(navigator.userAgent, navigator.maxTouchPoints),
         acquisition_source: source,
         browser: browserId(),
       } satisfies Payload),
@@ -58,18 +69,52 @@ export function track(event: Payload['event'], props: Properties = {}) {
   }
 }
 
-export function publicSection(path: string): Section | undefined {
+export function analyticsSection(
+  path: string,
+  search: string,
+  signedIn: boolean,
+): Section | undefined {
   const [, root, sub, extra] = path.split('/');
+  const params = new URLSearchParams(search);
   if (!root) return 'home';
-  if (root === 'listings') {
-    if (extra) return;
-    if (!sub) return 'catalog';
-    if (sub === 'new') return 'publish';
-    return sub === 'compare' ? 'compare' : 'listing';
+  switch (root) {
+    case 'listings': {
+      if (extra) return;
+      if (sub === 'new') return 'publish';
+      if (sub === 'compare') return 'compare';
+      if (sub) return 'listing';
+      const tab = params.get('tab');
+      if (tab === 'gear') return 'gear';
+      if (tab === 'parts' || (tab !== 'motorcycle' && params.has('part'))) return 'parts';
+      return 'catalog';
+    }
+    case 'profile':
+      if (!signedIn) return;
+      if (sub === 'listings') return 'my_listings';
+      if (sub === 'favorites' || sub === 'settings') return sub;
+      if (sub === 'messages') {
+        if (extra) return 'conversation';
+        return params.get('room') === 'general' ? 'community_chat' : 'messages';
+      }
+      return;
+    case 'forum':
+      if (sub === 'moderation') return;
+      if (extra) return 'forum_topic';
+      return sub ? 'forum_category' : 'forum';
+    case 'events':
+      if (sub) return 'event_detail';
+      return params.get('period') === 'past' ? 'past_events' : 'events';
+    case 'journal':
+      if (sub) return 'model_detail';
+      return params.get('tab') === 'models' ? 'encyclopedia' : 'journal';
+    case 'search':
+      return sub === 'dialog' ? 'dialog_search' : 'search';
+    case 'map':
+    case 'models':
+    case 'game':
+    case 'status':
+      return root;
   }
-  if (root === 'forum' && sub === 'moderation') return;
-  if (['forum', 'map', 'models', 'events', 'journal', 'search'].includes(root))
-    return root as Section;
 }
 
 export function listingProperties(listing: {

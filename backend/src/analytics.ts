@@ -19,6 +19,8 @@ const properties = {
     'forum_topic_viewed',
     'forum_topic_created',
     'forum_reply_sent',
+    'home_block_viewed',
+    'home_block_clicked',
   ),
   acquisition_source: enumeration(
     'direct',
@@ -44,7 +46,26 @@ const properties = {
     'events',
     'journal',
     'search',
+    'parts',
+    'gear',
+    'dialog_search',
+    'game',
+    'forum_category',
+    'forum_topic',
+    'event_detail',
+    'past_events',
+    'encyclopedia',
+    'model_detail',
+    'my_listings',
+    'favorites',
+    'settings',
+    'messages',
+    'conversation',
+    'community_chat',
+    'status',
   ),
+  platform: enumeration('desktop', 'ios', 'android', 'other_mobile', 'unknown'),
+  home_block: enumeration('hero', 'categories', 'premium', 'events', 'game', 'map', 'journal'),
   channel: enumeration('phone', 'telegram', 'viber', 'email', 'chat'),
   listing_source: enumeration('manual', 'telegram', 'viber', 'rst', 'olx', 'autoria', 'other'),
   listing_type: enumeration('motorcycle', 'part', 'gear'),
@@ -55,6 +76,8 @@ type EventBody = {
   event: string;
   acquisition_source: string;
   section?: string;
+  platform?: string;
+  home_block?: string;
   channel?: string;
   listing_source?: string;
   listing_type?: string;
@@ -96,6 +119,13 @@ export function registerAnalytics(app: FastifyInstance, db: PrismaClient, siteOr
         $geoip_disable: true,
         acquisition_source,
         section,
+        home_block: request.body.home_block,
+        platform: request.body.platform,
+        device_type:
+          request.body.platform &&
+          (['ios', 'android', 'other_mobile'].includes(request.body.platform)
+            ? 'mobile'
+            : request.body.platform),
         channel,
         listing_type,
         listing_source,
@@ -111,13 +141,28 @@ export function registerAnalytics(app: FastifyInstance, db: PrismaClient, siteOr
             .digest('hex');
       }
       if (event === '$pageview' && section) {
-        // Only public route templates enter PostHog, including on pages with query parameters.
+        // Only fixed route templates enter PostHog, including on pages with query parameters.
         const paths: Record<string, string> = {
           home: '/',
           catalog: '/listings',
           listing: '/listings/:id',
           publish: '/listings/new',
           compare: '/listings/compare',
+          parts: '/listings',
+          gear: '/listings',
+          dialog_search: '/search/dialog',
+          forum_category: '/forum/:category',
+          forum_topic: '/forum/:category/:topic',
+          event_detail: '/events/:id',
+          past_events: '/events',
+          encyclopedia: '/journal',
+          model_detail: '/journal/:id',
+          my_listings: '/profile/listings',
+          favorites: '/profile/favorites',
+          settings: '/profile/settings',
+          messages: '/profile/messages',
+          conversation: '/profile/messages/:id',
+          community_chat: '/profile/messages',
         };
         props.$pathname = paths[section] ?? '/' + section;
         props.$host = new URL(siteOrigin).host;
