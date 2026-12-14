@@ -349,26 +349,41 @@ function Discussion({
         )}
         {prompt?.id === e.id && (
           <form
-            className="mt-2 space-y-2"
+            className="mt-4 grid gap-4 border-t border-white/10 pt-4 sm:mt-5 sm:pt-5"
             onSubmit={(event) => {
               event.preventDefault();
               void action(e, prompt.action, reason.trim());
             }}
           >
-            <label>
-              {t('Причина')}
+            <label className="grid gap-2">
+              <span className="text-sm font-semibold text-zinc-200">
+                {t(prompt.action === 'report' ? 'Причина жалобы' : 'Причина')}
+              </span>
               <textarea
                 autoFocus
-                className={field}
+                className={
+                  field +
+                  ' focus-visible:border-accent focus-visible:outline-accent min-h-24 resize-y leading-6 focus-visible:outline-2 focus-visible:outline-offset-2'
+                }
+                rows={3}
                 value={reason}
                 maxLength={500}
                 onChange={(ev) => setReason(ev.target.value)}
               />
             </label>
-            <Button disabled={busy || !reason.trim()}>{t('Подтвердить')}</Button>
-            <button type="button" className={small} onClick={() => setPrompt(null)}>
-              {t('Отмена')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <Button className="min-h-11" disabled={busy || !reason.trim()}>
+                {t(prompt.action === 'report' ? 'Отправить жалобу' : 'Подтвердить')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11"
+                onClick={() => setPrompt(null)}
+              >
+                {t('Отмена')}
+              </Button>
+            </div>
           </form>
         )}
       </>
