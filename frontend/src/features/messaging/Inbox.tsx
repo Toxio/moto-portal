@@ -111,10 +111,11 @@ function ConversationList({
           detail: { userId, count: result.unread.listing + result.unread.map },
         }),
       );
+      return JSON.stringify(result);
     },
     [cursor, userId],
   );
-  const { error, refresh } = usePolling(read);
+  const { error, refresh } = usePolling(read, 5000, 30000);
   if (isUnavailable(error))
     return <p role="alert">{t('Переписки недоступны для этого аккаунта.')}</p>;
   return (
