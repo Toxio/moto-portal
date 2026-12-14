@@ -35,7 +35,7 @@ export function Header() {
               className={({ isActive }) =>
                 cn(
                   'rounded-lg px-1 py-2 text-sm transition md:max-lg:text-[13px] lg:px-2 xl:px-3',
-                  isActive ? 'bg-accent/20 text-accent' : 'text-muted hover:text-white',
+                  isActive ? 'bg-accent/20 text-accent font-bold' : 'text-muted hover:text-white',
                 )
               }
             >
@@ -83,7 +83,7 @@ export function Header() {
                 className={({ isActive }) =>
                   cn(
                     'rounded-lg px-3 py-2 text-sm',
-                    isActive ? 'bg-accent/20 text-accent' : 'text-muted',
+                    isActive ? 'bg-accent/20 text-accent font-bold' : 'text-muted',
                   )
                 }
               >
