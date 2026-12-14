@@ -64,7 +64,7 @@ export function AvatarSettings({ user, onRemove }: { user: Account; onRemove: ()
   }
   const avatar = (
     <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-white/5 text-2xl">
-      <ProfileAvatar icon={user.bikeIcon} photo={remove ? null : preview || user.avatarUrl} />
+      <ProfileAvatar icon={user.bikeIcon} photo={remove ? null : (file && preview) || user.avatarUrl} />
     </span>
   );
   if (nickname === null)
