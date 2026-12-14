@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { t, locale } from '@/lib/language';
 import { useCallback, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { enableBadgeOnMessageNavigation } from '@/lib/pwa';
 import { RecipientPicker } from './RecipientPicker';
 import { RiderAvatar, RiderStatus } from './RiderAvatar';
@@ -18,11 +18,6 @@ import { isCommunityRoom, roomNames } from './communityRooms';
 export function Inbox({ userId }: { userId: string }) {
   const [params, setParams] = useSearchParams();
   const room = params.get('room');
-  if (room === 'repair' || room === 'rides') {
-    const next = new URLSearchParams(params);
-    next.set('room', 'general');
-    return <Navigate replace to={'?' + next} />;
-  }
   if (isCommunityRoom(room))
     return <CommunityChat key={room + userId} userId={userId} room={room} />;
   const composing = params.has('new');
