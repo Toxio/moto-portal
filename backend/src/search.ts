@@ -66,7 +66,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
       const term = request.query.q.trim();
       const tokens = term.match(/[\p{L}\p{N}]+/gu) ?? [];
       const filters = tokens.map((token) => ({ contains: token, mode: 'insensitive' as const }));
-      const [events, models] =
+      const [events, models, topics] =
         tokens.length && !request.query.cursor
           ? await Promise.all([
               db.portalEvent.findMany({
@@ -86,12 +86,27 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
                 orderBy: { brand: 'asc' },
                 select: { id: true, brand: true, model: true },
               }),
+              db.forumEntry.findMany({
+                where: {
+                  parentId: null,
+                  hidden: false,
+                  AND: filters.map((filter) => ({ OR: [{ title: filter }, { body: filter }] })),
+                },
+                select: { id: true, title: true, category: true },
+                orderBy: [{ pinned: 'desc' }, { activity: 'desc' }],
+                take: 10,
+              }),
             ])
-          : [[], []];
+          : [[], [], []];
       return {
-        ...(events.length || models.length
+        ...(events.length || models.length || topics.length
           ? {
               related: [
+                ...topics.map((topic) => ({
+                  type: 'Форум',
+                  title: topic.title!,
+                  url: '/forum/' + topic.category + '/' + topic.id,
+                })),
                 ...events.map((e) => ({
                   type: 'Событие',
                   title: e.title,

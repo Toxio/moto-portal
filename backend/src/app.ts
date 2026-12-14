@@ -1,3 +1,4 @@
+import { registerForum } from './forum.js';
 import { registerListingReports } from './listing-reports.js';
 import { PrismaClient } from '@prisma/client';
 import { registerAdmin } from './admin/panel.js';
@@ -96,6 +97,7 @@ export async function buildApp({
     const privateRoute =
       route.startsWith('/api/v1/auth/') ||
       route.startsWith('/api/v1/community/') ||
+      route.startsWith('/api/v1/forum/') ||
       route === '/api/v1/me' ||
       route === '/api/v1/listings/:id/reports' ||
       route === '/api/v1/event-submissions' ||
@@ -130,6 +132,7 @@ export async function buildApp({
   registerDrafts(app, db);
   registerOwnerListings(app, db);
   registerCommunityChat(app, db);
+  registerForum(app, db);
   registerListingChats(app, db);
   registerExchangeOffers(app, db);
   registerListingFavorites(app, db);

@@ -28,7 +28,7 @@ export default function PremiumSidebar() {
   }, [pathname]);
   const href = '/admin/pages/Premium';
   return h(Navigation, {
-    label: 'Продвижение',
+    label: 'Модерация',
     elements: [
       {
         id: 'Premium',
@@ -37,6 +37,7 @@ export default function PremiumSidebar() {
         href,
         isSelected: pathname === href,
       },
+      { id: 'Forum', label: 'Модерация форума', icon: 'MessageSquare', href: '/forum/moderation' },
       {
         id: 'Reports',
         label: 'Жалобы',

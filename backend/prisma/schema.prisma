@@ -13,6 +13,10 @@ enum UserRole {
 }
 
 model User {
+  forumMutedUntil DateTime? @db.Timestamptz(3)
+  forumEntries ForumEntry[]
+  forumReports ForumReport[]
+  forumLikes ForumLike[]
   id           String             @id @default(cuid())
   contactName  String?
   allowTelegram Boolean @default(false)
@@ -642,4 +646,58 @@ model CommunityPhoto {
   height Int
 
   @@map("community_photos")
+}
+
+model ForumEntry {
+  id Int @id @default(autoincrement())
+  category String
+  parentId Int?
+  parent ForumEntry? @relation("Discussion", fields: [parentId], references: [id], onDelete: Cascade)
+  replies ForumEntry[] @relation("Discussion")
+  authorId String
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title String?
+  body String
+  pinned Boolean @default(false)
+  locked Boolean @default(false)
+  hidden Boolean @default(false)
+  moderationNote String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  activity DateTime @default(now()) @db.Timestamptz(3)
+  reports ForumReport[]
+  likes ForumLike[]
+  photo ForumPhoto?
+  @@index([category, parentId, hidden, pinned, activity])
+  @@index([parentId,id])
+  @@map("forum_entries")
+}
+
+model ForumReport {
+  entryId Int
+  entry ForumEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@id([entryId, reporterId])
+  @@map("forum_reports")
+}
+
+model ForumPhoto {
+  entryId Int @id
+  entry ForumEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  image Bytes
+  thumbnail Bytes
+  width Int
+  height Int
+  @@map("forum_photos")
+}
+
+model ForumLike {
+  entryId Int
+  entry ForumEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([entryId,userId])
+  @@map("forum_likes")
 }

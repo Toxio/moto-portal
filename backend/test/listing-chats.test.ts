@@ -50,6 +50,53 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const { csrfToken } = (await app.inject({ url: '/api/v1/me', headers: { cookie } })).json();
       return { id, headers: { cookie, 'x-csrf-token': csrfToken } };
     }
+    it('supports public forum reading, member posts and audited administrator moderation', async () => {
+      const author = await actor('Райдер');
+      const reader = await actor('Читатель форума');
+      const admin = await actor('Модератор');
+      await db.prisma.user.update({ where: { id: admin.id }, data: { role: 'admin' } });
+      const root = '/api/v1/forum';
+      const send = (url: string, payload: Record<string,unknown>, who?: Actor) =>
+        app.inject({method:'POST',url:root+url,headers:who?.headers,payload});
+      const get = (url: string, who?: Actor) => app.inject({url:root+url,headers:who?.headers});
+      const topic = {category:'repair',title:'Выбор масла',body:'Поделитесь опытом'};
+      expect((await send('/topics',topic)).statusCode).toBe(401);
+      const created=await send('/topics',topic,author);
+      expect(created.statusCode,created.body).toBe(200);
+      const id=created.json().id;
+      const path='/topics/'+id;
+      const entry='/entries/'+id;
+      const moderate=(action:string,who=admin)=>send(entry+'/moderate',{action,reason:'Проверка публикации'},who);
+      const photo=await sharp({create:{width:80,height:80,channels:3,background:'black'}}).png().toBuffer();
+      const reply=await send(path+'/replies',{body:'Фото детали',photo:'data:image/png;base64,'+photo.toString('base64')},reader);
+      expect(reply.statusCode,reply.body).toBe(200);
+      const replyId=(await get(path)).json().items[0].id;
+      const photoPath='/entries/'+replyId+'/photo/thumb';
+      expect((await get(photoPath)).statusCode).toBe(200);
+      expect((await moderate('pin',author)).statusCode).toBe(403);
+      expect((await moderate('pin')).statusCode).toBe(200);
+      expect((await moderate('lock')).statusCode).toBe(200);
+      expect((await send(path+'/replies',{body:'Ответ'},reader)).statusCode).toBe(409);
+      expect((await moderate('unlock')).statusCode).toBe(200);
+      for(let n=0;n<2;n++)await send(entry+'/like',{liked:true},reader);
+      expect((await get(path)).json().topic).toMatchObject({pinned:true,_count:{likes:1,replies:1}});
+      await send(entry+'/report',{reason:'Спам'},reader);
+      const queue='/moderation?view=reports';
+      expect((await get(queue,author)).statusCode).toBe(403);
+      expect((await get(queue,admin)).json().items).toContainEqual(expect.objectContaining({id,reports:[{reason:'Спам'}]}));
+      expect((await moderate('hide')).statusCode).toBe(200);
+      expect((await get(path)).statusCode).toBe(404);
+      expect((await get(photoPath)).statusCode).toBe(404);
+      expect((await get('/categories/repair')).json().items.some((e:{id:number})=>e.id===id)).toBe(false);
+      expect((await get('/moderation?view=hidden',admin)).json().items).toContainEqual(expect.objectContaining({id}));
+      expect((await moderate('restore')).statusCode).toBe(200);
+      expect((await moderate('mute')).statusCode).toBe(200);
+      expect((await send('/topics',topic,author)).statusCode).toBe(403);
+      expect((await moderate('unmute')).statusCode).toBe(200);
+      expect((await send(path+'/replies',{body:'Снова здесь'},author)).statusCode).toBe(200);
+      expect((await get(path)).statusCode).toBe(200);
+      expect(await db.prisma.staffAuditLog.count({where:{actorId:admin.id,resource:'ForumEntry',action:'restore'}})).toBe(1);
+    });
     async function listing(seller: Actor) {
       return (
         await db.prisma.listing.create({

@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { useParams, createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { DISABLED_NAV_ITEMS } from '@/lib/types';
 import { GAME_PATH } from '@/game/constants';
 import { HomePage } from '@/pages/HomePage';
 import { ListingsPage } from '@/pages/ListingsPage';
@@ -13,6 +12,7 @@ import { ContactSellerPage, ConversationPage } from '@/pages/ConversationPage';
 import { ServiceStatusPage } from '@/pages/ServiceStatusPage';
 import { SearchPage } from '@/pages/SearchPage';
 
+const ForumPage = lazy(() => import('@/pages/ForumPage'));
 const CompareListingsPage = lazy(() =>
   import('@/pages/CompareListingsPage').then((m) => ({ default: m.CompareListingsPage })),
 );
@@ -136,10 +136,14 @@ const router = createBrowserRouter([
         ),
       },
       { path: 'encyclopedia/:id?', element: <EncyclopediaRedirect /> },
-      ...DISABLED_NAV_ITEMS.map(({ to: path }) => ({
-        path: path + '/*',
-        element: <Navigate to="/" replace />,
-      })),
+      {
+        path: 'forum/:categoryId?/:threadId?',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ForumPage />
+          </Suspense>
+        ),
+      },
       {
         path: 'profile',
         element: <ProfilePage />,

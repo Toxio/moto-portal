@@ -1,37 +1,563 @@
-import { Link } from 'react-router-dom';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { uploadBody } from '@/lib/photoUpload';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useForum } from '@/hooks/useForum';
+import { useAuth } from '@/features/auth/AuthContext';
+import { usePolling } from '@/features/messaging/usePolling';
+import { requestJson } from '@/lib/api';
+import { locale, t } from '@/lib/language';
+import { useLanguage } from '@/hooks/useLanguage';
 
-export function ForumPage() {
-  const { categories, loading } = useForum();
-
+const sections: Record<string, [string, string]> = {
+  repair: ['Ремонт и обслуживание', 'Диагностика, расходники и инструменты'],
+  tuning: ['Тюнинг', 'Подвеска, электроника и доработки'],
+  gear: ['Экипировка', 'Шлемы, одежда и защита'],
+  travel: ['Путешествия', 'Маршруты и советы в дороге'],
+  clubs: ['Клубы и сообщества', 'Встречи, знакомства и совместные поездки'],
+};
+const base = '/api/v1/forum';
+type Entry = {
+  id: number;
+  parentId: number | null;
+  category: string;
+  title: string | null;
+  body: string;
+  author: { nickname: string; role?: string; forumMutedUntil?: string };
+  createdAt: string;
+  pinned: boolean;
+  locked: boolean;
+  hidden?: boolean;
+  reports?: { reason: string }[];
+  moderationNote?: string;
+  likes?: { entryId: number }[];
+  photo?: { width: number; height: number };
+  _count: { replies: number; likes: number };
+};
+type Feed = { items: Entry[]; topic?: Entry; more: boolean };
+const post = <T,>(path: string, body: unknown) =>
+  requestJson<T>(base + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+const panel = 'glass-panel rounded-xl p-4 sm:p-5';
+const field = 'block w-full rounded-lg border border-white/15 bg-zinc-900 px-3 py-2 text-white';
+const small =
+  'rounded-md px-2 py-1 text-sm text-zinc-300 hover:bg-white/10 focus-visible:outline-accent';
+const topicUrl = (category: string, id: number) => '/forum/' + category + '/' + id;
+function date(value: string) {
+  return new Date(value).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+function useRead<T>(url: string) {
+  const [data, setData] = useState<T>();
+  const read = useCallback(
+    async (signal: AbortSignal) => {
+      const value = await requestJson<T>(url, { signal });
+      if (!signal.aborted) setData(value);
+    },
+    [url],
+  );
+  return { data, ...usePolling(read, 60000) };
+}
+function Load({ error, retry }: { error: unknown; retry: () => void }) {
+  return error ? (
+    <p role="alert">
+      {t('Не удалось открыть страницу.')}{' '}
+      <button className={small} onClick={retry}>
+        {t('Повторить')}
+      </button>
+    </p>
+  ) : (
+    <Skeleton className="h-24 w-full" />
+  );
+}
+function Categories() {
+  const { data, error, refresh } = useRead<{ key: string; count: number }[]>(base + '/categories');
+  if (error || !data) return <Load error={error} retry={refresh} />;
   return (
-    <>
-      <Helmet>
-        <title>Форум — La Moto</title>
-      </Helmet>
-
-      <div className="mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-6 text-3xl font-bold">Форум</h1>
-        <div className="space-y-4">
-          {loading
-            ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)
-            : categories.map((cat) => (
-                <Link key={cat.id} to={`/forum/${cat.id}`}>
-                  <Card className="flex items-center gap-4">
-                    <span className="text-3xl">{cat.icon}</span>
-                    <div className="flex-1">
-                      <h2 className="font-semibold">{cat.name}</h2>
-                      <p className="text-muted text-sm">{cat.description}</p>
-                    </div>
-                    <span className="text-muted text-sm">{cat.threadCount} тем</span>
-                  </Card>
-                </Link>
-              ))}
+    <div className="grid gap-3 sm:grid-cols-2">
+      {data.map(({ key, count }) => (
+        <Link to={'/forum/' + key} key={key} className={panel + ' group hover:border-accent/60'}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-xl font-semibold">{t(sections[key][0])}</h2>
+            <span aria-hidden="true" className="text-accent">
+              →
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-zinc-300">{t(sections[key][1])}</p>
+          <p className="mt-4 text-sm text-zinc-400">
+            {t('Темы')} · {count}
+          </p>
+        </Link>
+      ))}
+    </div>
+  );
+}
+function Editor({
+  topic,
+  busy,
+  submit,
+}: {
+  topic: boolean;
+  busy: boolean;
+  submit: (title: string, body: string, photo?: string) => Promise<boolean>;
+}) {
+  const [title, setTitle] = useState(''),
+    [body, setBody] = useState('');
+  const [photo, setPhoto] = useState<string>(),
+    [preparing, setPreparing] = useState(false),
+    [photoError, setPhotoError] = useState('');
+  async function choose(file?: File) {
+    setPhoto(undefined);
+    setPhotoError('');
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      setPhotoError(t('Выберите фото до 8 МБ.'));
+      return;
+    }
+    setPreparing(true);
+    try {
+      const blob = await uploadBody(file, 3 * 1024 * 1024);
+      const reader = new FileReader();
+      setPhoto(
+        await new Promise<string>((resolve, reject) => {
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        }),
+      );
+    } catch {
+      setPhotoError(t('Не удалось открыть файл.'));
+    } finally {
+      setPreparing(false);
+    }
+  }
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (await submit(title.trim(), body.trim(), photo)) {
+      setTitle('');
+      setBody('');
+      setPhoto(undefined);
+    }
+  }
+  return (
+    <form onSubmit={save} className={panel + ' space-y-3'}>
+      {topic && (
+        <label className="block">
+          {t('Название темы')}
+          <input
+            className={field}
+            value={title}
+            maxLength={150}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+      )}
+      <label className="block">
+        {t(topic ? 'Первое сообщение' : 'Ваш ответ')}
+        <textarea
+          className={field}
+          rows={4}
+          value={body}
+          maxLength={8000}
+          onChange={(e) => setBody(e.target.value)}
+        />
+      </label>
+      <label className="block text-sm text-zinc-300">
+        {t('Фото')}
+        <input
+          key={photo ? 'ready' : 'pick'}
+          className="block max-w-full py-2"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          disabled={preparing || busy}
+          onChange={(e) => void choose(e.target.files?.[0])}
+        />
+      </label>
+      {photo && (
+        <div className="flex items-center gap-3">
+          <img src={photo} alt={t('Фото')} className="size-16 rounded-lg object-cover" />
+          <button className={small} type="button" onClick={() => setPhoto(undefined)}>
+            {t('Убрать фото')}
+          </button>
         </div>
-      </div>
-    </>
+      )}
+      {photoError && <p role="alert">{photoError}</p>}
+      <Button disabled={busy || preparing || !body.trim() || (topic && !title.trim())}>
+        {t(topic ? 'Опубликовать тему' : 'Отправить ответ')}
+      </Button>
+    </form>
+  );
+}
+function Discussion({
+  category,
+  id,
+  queue,
+  page,
+  hidden,
+}: {
+  category: string;
+  id?: string;
+  queue: boolean;
+  page: number;
+  hidden: boolean;
+}) {
+  const { user, openAuthModal } = useAuth();
+  const admin = user?.role === 'admin';
+  const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const url = queue
+    ? '/moderation?view=' + (hidden ? 'hidden' : 'reports') + '&page=' + page
+    : (id ? '/topics/' + id : '/categories/' + category) + '?page=' + page;
+  const { data, error, refresh } = useRead<Feed>(base + url);
+  const [writing, setWriting] = useState(false),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState('');
+  const [prompt, setPrompt] = useState<{ id: number; action: string } | null>(null),
+    [reason, setReason] = useState('');
+  function toPage(n: number) {
+    const next = new URLSearchParams(params);
+    next.set('page', String(n));
+    setParams(next);
+  }
+  async function run(fn: () => Promise<void>, notice = '') {
+    if (busy) return false;
+    setBusy(true);
+    setMessage('');
+    try {
+      await fn();
+      refresh();
+      setMessage(notice);
+      return true;
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : t('Попробуйте ещё раз.'));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  function action(entry: Entry, value: string, note = '') {
+    return run(
+      async () => {
+        await post(
+          '/entries/' + entry.id + (value === 'report' ? '/report' : '/moderate'),
+          value === 'report' ? { reason: note } : { action: value, ...(note && { reason: note }) },
+        );
+        setPrompt(null);
+      },
+      t(value === 'report' ? 'Жалоба отправлена' : 'Готово'),
+    );
+  }
+  function tools(e: Entry) {
+    const button = (label: string, value: string, ask = false) => (
+      <button
+        className={small}
+        disabled={busy}
+        onClick={() => {
+          if (ask) {
+            setPrompt({ id: e.id, action: value });
+            setReason('');
+          } else void action(e, value);
+        }}
+      >
+        {t(label)}
+      </button>
+    );
+    return (
+      <>
+        {admin ? (
+          <details className="mt-2 text-sm">
+            <summary className="cursor-pointer text-zinc-400">{t('Модерация')}</summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {e.parentId === null && (
+                <>
+                  {button(e.pinned ? 'Открепить' : 'Закрепить', e.pinned ? 'unpin' : 'pin')}
+                  {button(
+                    e.locked ? 'Открыть обсуждение' : 'Закрыть обсуждение',
+                    e.locked ? 'unlock' : 'lock',
+                  )}
+                </>
+              )}
+              {button(
+                e.hidden ? 'Восстановить' : 'Скрыть публикацию',
+                e.hidden ? 'restore' : 'hide',
+                !e.hidden,
+              )}
+              {e.author.role &&
+                e.author.role !== 'admin' &&
+                (e.author.forumMutedUntil && Date.parse(e.author.forumMutedUntil) > Date.now()
+                  ? button('Разрешить автору писать', 'unmute')
+                  : button('Ограничить автора на 7 дней', 'mute', true))}
+              {!!e.reports?.length && button('Отклонить жалобу', 'dismiss')}
+            </div>
+          </details>
+        ) : (
+          user && button('Пожаловаться', 'report', true)
+        )}
+        {prompt?.id === e.id && (
+          <form
+            className="mt-2 space-y-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void action(e, prompt.action, reason.trim());
+            }}
+          >
+            <label>
+              {t('Причина')}
+              <textarea
+                autoFocus
+                className={field}
+                value={reason}
+                maxLength={500}
+                onChange={(ev) => setReason(ev.target.value)}
+              />
+            </label>
+            <Button disabled={busy || !reason.trim()}>{t('Подтвердить')}</Button>
+            <button type="button" className={small} onClick={() => setPrompt(null)}>
+              {t('Отмена')}
+            </button>
+          </form>
+        )}
+      </>
+    );
+  }
+  if (error || !data) return <Load error={error} retry={refresh} />;
+  if (id && data.topic?.category !== category) return <p>{t('Публикация недоступна.')}</p>;
+  const topic = data.topic;
+  function flags(e: Entry) {
+    return (
+      <span className="text-sm text-zinc-300">
+        {[e.pinned && t('Закреплено'), e.locked && t('Обсуждение закрыто')]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+    );
+  }
+  function article(e: Entry) {
+    return (
+      <article key={e.id} className={panel}>
+        <header className="flex flex-wrap items-baseline gap-x-3">
+          <strong>{e.author.nickname}</strong>
+          <time className="text-sm text-zinc-400" dateTime={e.createdAt}>
+            {date(e.createdAt)}
+          </time>
+          {flags(e)}
+        </header>
+        {queue && (
+          <Link className="text-accent underline" to={topicUrl(e.category, e.parentId ?? e.id)}>
+            {e.title ?? t('К теме')}
+          </Link>
+        )}
+        <p className="my-3 break-words whitespace-pre-wrap">
+          {e.body.split(/(https:\/\/[^\s<>]+)/g).map((part, i) =>
+            part.startsWith('https://') ? (
+              <a
+                key={i}
+                href={part}
+                className="text-accent underline"
+                target="_blank"
+                rel="ugc noopener noreferrer"
+              >
+                {part}
+              </a>
+            ) : (
+              part
+            ),
+          )}
+        </p>
+        {e.photo && (
+          <a
+            href={base + '/entries/' + e.id + '/photo/full'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src={base + '/entries/' + e.id + '/photo/thumb'}
+              alt={t('Фото в обсуждении')}
+              loading="lazy"
+              className="mb-2 max-h-56 max-w-full rounded-lg"
+            />
+          </a>
+        )}
+        {!queue && (
+          <button
+            className={small}
+            aria-pressed={!!e.likes?.length}
+            disabled={busy}
+            aria-label={t('Нравится')}
+            onClick={() =>
+              user
+                ? void run(async () => {
+                    await post('/entries/' + e.id + '/like', { liked: !e.likes?.length });
+                  })
+                : openAuthModal()
+            }
+          >
+            {e.likes?.length ? '♥' : '♡'} {e._count.likes}
+          </button>
+        )}
+        {queue &&
+          e.reports?.map((r, i) => (
+            <p className="text-sm text-amber-300" key={i}>
+              {t('Жалоба')} · {r.reason}
+            </p>
+          ))}
+        {e.hidden && (
+          <p>
+            {t('Причина')} · {e.moderationNote}
+          </p>
+        )}
+        {tools(e)}
+      </article>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      {queue ? (
+        <nav className="flex gap-4">
+          <Link className={!hidden ? 'text-accent' : ''} to="/forum/moderation">
+            {t('Жалобы')}
+          </Link>
+          <Link className={hidden ? 'text-accent' : ''} to="?view=hidden">
+            {t('Скрытые публикации')}
+          </Link>
+        </nav>
+      ) : topic ? (
+        <>
+          <h1 className="text-3xl font-bold break-words">{topic.title}</h1>
+          {article(topic)}
+        </>
+      ) : (
+        <Button onClick={() => (user ? setWriting(!writing) : openAuthModal())}>
+          {t(writing ? 'Отмена' : 'Новая тема')}
+        </Button>
+      )}
+      {writing && (
+        <Editor
+          topic
+          busy={busy}
+          submit={(title, body, photo) =>
+            run(async () => {
+              const result = await post<{ id: number }>('/topics', {
+                category,
+                title,
+                body,
+                photo,
+              });
+              nav(topicUrl(category, result.id));
+            })
+          }
+        />
+      )}
+      {message && <p role="status">{message}</p>}
+      {data.items.map((e) =>
+        queue || topic ? (
+          article(e)
+        ) : (
+          <Link
+            key={e.id}
+            className={panel + ' hover:border-accent/60 block'}
+            to={topicUrl(category, e.id)}
+          >
+            {flags(e)}
+            <h2 className="text-xl font-semibold break-words">{e.title}</h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              {e.author.nickname} · {date(e.createdAt)} · {t('Ответы')} {e._count.replies}
+            </p>
+          </Link>
+        ),
+      )}
+      {!data.items.length && (
+        <p className="text-zinc-400">
+          {t(queue ? 'Список пуст' : topic ? 'Ответов пока нет' : 'В этом разделе пока нет тем')}
+        </p>
+      )}
+      {(page > 1 || data.more) && (
+        <nav className="flex items-center gap-4">
+          <Button variant="secondary" disabled={page === 1} onClick={() => toPage(page - 1)}>
+            {t('Назад')}
+          </Button>
+          {page}
+          <Button variant="secondary" disabled={!data.more} onClick={() => toPage(page + 1)}>
+            {t('Далее')}
+          </Button>
+        </nav>
+      )}
+      {topic &&
+        !topic.locked &&
+        (user ? (
+          <Editor
+            topic={false}
+            busy={busy}
+            submit={(_, body, photo) =>
+              run(async () => {
+                const result = await post<{ page: number }>('/topics/' + topic.id + '/replies', {
+                  body,
+                  photo,
+                });
+                if (page !== result.page) toPage(result.page);
+              })
+            }
+          />
+        ) : (
+          <Button onClick={openAuthModal}>{t('Войти, чтобы ответить')}</Button>
+        ))}
+    </div>
+  );
+}
+export default function ForumPage() {
+  useLanguage();
+  const { categoryId, threadId } = useParams();
+  const [params] = useSearchParams();
+  const { user, loading } = useAuth();
+  const queue = categoryId === 'moderation';
+  const name = categoryId && Object.hasOwn(sections, categoryId) ? sections[categoryId][0] : null;
+  const page = Math.max(1, Math.min(100000, Number.parseInt(params.get('page') ?? '1', 10) || 1));
+  const hidden = params.get('view') === 'hidden';
+  let body: ReactNode;
+  if (!categoryId) body = <Categories />;
+  else if (queue && loading) body = <Skeleton className="h-24" />;
+  else if ((!name && !(queue && user?.role === 'admin')) || (threadId && !/^\d+$/.test(threadId)))
+    body = <p>{t('Публикация недоступна.')}</p>;
+  else
+    body = (
+      <Discussion
+        key={[categoryId, threadId, page, hidden, user?.id].join('-')}
+        category={categoryId}
+        id={threadId}
+        queue={queue}
+        page={page}
+        hidden={hidden}
+      />
+    );
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-8">
+      <Helmet>
+        <title>{t(name ?? 'Форум')} — La Moto</title>
+      </Helmet>
+      {categoryId && (
+        <nav className="flex gap-3 text-sm text-zinc-300">
+          <Link to="/forum">← {t('Форум')}</Link>
+          {threadId && name && <Link to={'/forum/' + categoryId}>{t(name)}</Link>}
+        </nav>
+      )}
+      {!threadId && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">{t(queue ? 'Модерация' : (name ?? 'Форум'))}</h1>
+          {!queue && user?.role === 'admin' && (
+            <Link to="/forum/moderation" className={small}>
+              {t('Модерация форума')} →
+            </Link>
+          )}
+        </div>
+      )}
+      {body}
+    </div>
   );
 }

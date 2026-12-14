@@ -115,11 +115,10 @@ export const NAV_ITEMS = [
   { to: '/', label: 'Главная' },
   { to: '/listings', label: 'Объявления' },
   { to: '/map', label: 'Карта' },
+  { to: '/forum', label: 'Форум' },
   { to: '/events', label: 'События' },
   { to: '/journal', label: 'Журнал' },
 ] as const;
-
-export const DISABLED_NAV_ITEMS = [{ to: '/forum', label: 'Форум' }] as const;
 
 export const REGIONS = [
   'Киев и область',

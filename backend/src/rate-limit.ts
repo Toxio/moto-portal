@@ -18,8 +18,9 @@ export async function countAttempt(db: PrismaClient, scope: string, value: strin
   const entries = await db.$queryRaw<{ attempts: number }[]>`
     INSERT INTO password_rate_limits (key, attempts, "expiresAt")
     VALUES (${key}, 1, now() + interval '15 minutes')
-    ON CONFLICT (key) DO UPDATE SET attempts = password_rate_limits.attempts + 1
-    WHERE password_rate_limits.attempts < ${limit}
+    ON CONFLICT (key) DO UPDATE SET attempts = CASE WHEN password_rate_limits."expiresAt" <= now() THEN 1 ELSE password_rate_limits.attempts + 1 END,
+      "expiresAt" = CASE WHEN password_rate_limits."expiresAt" <= now() THEN EXCLUDED."expiresAt" ELSE password_rate_limits."expiresAt" END
+    WHERE password_rate_limits."expiresAt" <= now() OR password_rate_limits.attempts < ${limit}
     RETURNING attempts
   `;
   if (!entries.length)

@@ -3786,6 +3786,236 @@
         }
       }
     },
+    "/api/v1/forum/categories": {
+      "get": { "responses": { "200": { "description": "Default Response" } } }
+    },
+    "/api/v1/forum/categories/{category}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["repair", "tuning", "gear", "travel", "clubs"] },
+            "in": "path",
+            "name": "category",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/topics/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/topics": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string", "pattern": "\\S", "maxLength": 150 },
+                  "body": { "type": "string", "pattern": "\\S", "maxLength": 8000 },
+                  "category": {
+                    "type": "string",
+                    "enum": ["repair", "tuning", "gear", "travel", "clubs"]
+                  },
+                  "photo": { "type": "string", "maxLength": 4200000 }
+                },
+                "required": ["title", "body", "category"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/topics/{id}/replies": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": { "type": "string", "pattern": "\\S", "maxLength": 8000 },
+                  "photo": { "type": "string", "maxLength": 4200000 }
+                },
+                "required": ["body"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/entries/{id}/report": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": { "type": "string", "pattern": "\\S", "maxLength": 500 }
+                },
+                "required": ["reason"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/moderation": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": { "enum": ["reports", "hidden"], "type": "string" },
+            "in": "query",
+            "name": "view",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/entries/{id}/photo/{variant}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "enum": ["thumb", "full"] },
+            "in": "path",
+            "name": "variant",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/entries/{id}/like": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "liked": { "type": "boolean" } },
+                "required": ["liked"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/forum/entries/{id}/moderate": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "pin",
+                      "unpin",
+                      "lock",
+                      "unlock",
+                      "hide",
+                      "restore",
+                      "dismiss",
+                      "mute",
+                      "unmute"
+                    ]
+                  },
+                  "reason": { "type": "string", "pattern": "\\S", "maxLength": 500 }
+                },
+                "required": ["action"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
     "/api/v1/me/conversations/presence": {
       "post": {
         "operationId": "updateChatPresence",

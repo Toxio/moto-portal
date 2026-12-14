@@ -1,0 +1,333 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import { prepareAttachment } from './community-chat.js';
+import { mediaStorageBudget, storedMediaBytes } from './media-budget.js';
+import { getSession, requireSession } from './auth/session.js';
+import { DraftError } from './drafts/access.js';
+import { checkSubmissionText } from './drafts/text-moderation.js';
+import { countAttempt } from './rate-limit.js';
+
+const root = '/api/v1/forum';
+const categories = ['repair', 'tuning', 'gear', 'travel', 'clubs'];
+const id = { type: 'integer', minimum: 1, maximum: 2147483647 };
+const category = { type: 'string', enum: categories };
+const text = (maxLength: number) => ({ type: 'string', pattern: '\\S', maxLength });
+const object = (properties: Record<string, unknown>, required = Object.keys(properties)) => ({
+  type: 'object',
+  properties,
+  required,
+  additionalProperties: false,
+});
+const params = object({ id });
+const pageSchema = object({ page: { type: 'integer', minimum: 1, maximum: 100000 } }, []);
+const pageSize = 25;
+const select = {
+  id: true,
+  category: true,
+  parentId: true,
+  title: true,
+  body: true,
+  pinned: true,
+  locked: true,
+  createdAt: true,
+  author: { select: { nickname: true } },
+  photo: { select: { width: true, height: true } },
+  _count: { select: { likes: true, replies: { where: { hidden: false } } } },
+} as const;
+const missing = () => new DraftError(404, 'NOT_FOUND', 'Публикация недоступна.');
+type Page = { page?: number };
+function windowFor(page = 1) {
+  return { skip: (page - 1) * pageSize, take: pageSize + 1 };
+}
+function pageOf<T>(rows: T[]) {
+  return { items: rows.slice(0, pageSize), more: rows.length > pageSize };
+}
+
+type Attachment = Awaited<ReturnType<typeof prepareAttachment>>;
+async function attachPhoto(tx: Prisma.TransactionClient, entryId: number, photo?: Attachment) {
+  if (!photo) return;
+  await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(7408, 1)`;
+  const { image, thumbnail, width, height } = photo;
+  if (
+    (await storedMediaBytes(tx)) + BigInt(image.length + thumbnail.length) >
+    BigInt(mediaStorageBudget())
+  )
+    throw new DraftError(507, 'MEDIA_STORAGE_FULL', 'Хранилище фотографий заполнено.');
+  await tx.forumPhoto.create({ data: { entryId, image, thumbnail, width, height } });
+}
+const visible = { hidden: false, OR: [{ parentId: null }, { parent: { hidden: false } }] };
+const photoSchema = { type: 'string', maxLength: 4200000 };
+export function registerForum(app: FastifyInstance, db: PrismaClient) {
+  async function member(req: FastifyRequest) {
+    const session = await requireSession(db, req);
+    if (session.user.forumMutedUntil && session.user.forumMutedUntil > new Date())
+      throw new DraftError(403, 'FORUM_MUTED', 'Публикации на форуме временно ограничены.');
+    return session;
+  }
+  const staffAuthor = { select: { nickname: true, role: true, forumMutedUntil: true } } as const;
+  async function staff(req: FastifyRequest) {
+    const session = await requireSession(db, req);
+    if (session.user.role !== 'admin')
+      throw new DraftError(403, 'FORBIDDEN', 'Доступ только для администратора.');
+    return session.userId;
+  }
+  app.get(root + '/categories', async () => {
+    const counts = await db.forumEntry.groupBy({
+      by: ['category'],
+      where: { parentId: null, hidden: false },
+      _count: true,
+    });
+    return categories.map((key) => ({
+      key,
+      count: counts.find((c) => c.category === key)?._count ?? 0,
+    }));
+  });
+  app.get<{ Params: { category: string }; Querystring: Page }>(
+    root + '/categories/:category',
+    { schema: { params: object({ category }), querystring: pageSchema } },
+    async (req) =>
+      pageOf(
+        await db.forumEntry.findMany({
+          where: { category: req.params.category, parentId: null, hidden: false },
+          select,
+          orderBy: [{ pinned: 'desc' }, { activity: 'desc' }, { id: 'desc' }],
+          ...windowFor(req.query.page),
+        }),
+      ),
+  );
+  app.get<{ Params: { id: number }; Querystring: Page }>(
+    root + '/topics/:id',
+    { schema: { params, querystring: pageSchema } },
+    async (req) => {
+      const viewer = await getSession(db, req);
+      const detail = {
+        ...select,
+        ...(viewer?.user.role === 'admin' && { author: staffAuthor }),
+        likes: { where: { userId: viewer?.userId ?? '' }, select: { entryId: true } },
+      };
+      const topic = await db.forumEntry.findFirst({
+        where: { id: req.params.id, parentId: null, hidden: false },
+        select: detail,
+      });
+      if (!topic) throw missing();
+      const rows = await db.forumEntry.findMany({
+        where: { parentId: topic.id, hidden: false, parent: { hidden: false } },
+        select: detail,
+        orderBy: { id: 'asc' },
+        ...windowFor(req.query.page),
+      });
+      return { topic, ...pageOf(rows) };
+    },
+  );
+  app.post<{ Body: { title: string; body: string; category: string; photo?: string } }>(
+    root + '/topics',
+    {
+      bodyLimit: 4300000,
+      schema: {
+        body: object({ title: text(150), body: text(8000), category, photo: photoSchema }, [
+          'title',
+          'body',
+          'category',
+        ]),
+      },
+    },
+    async (req) => {
+      const { userId } = await member(req);
+      await countAttempt(db, 'forum-topic', userId, 8);
+      const { title, body, category } = req.body;
+      checkSubmissionText({ title, description: body });
+      const photo = req.body.photo ? await prepareAttachment(req.body.photo) : undefined;
+      return db.$transaction(async (tx) => {
+        const entry = await tx.forumEntry.create({
+          data: { authorId: userId, title: title.trim(), body: body.trim(), category },
+          select: { id: true },
+        });
+        await attachPhoto(tx, entry.id, photo);
+        return entry;
+      });
+    },
+  );
+  app.post<{ Params: { id: number }; Body: { body: string; photo?: string } }>(
+    root + '/topics/:id/replies',
+    {
+      bodyLimit: 4300000,
+      schema: { params, body: object({ body: text(8000), photo: photoSchema }, ['body']) },
+    },
+    async (req) => {
+      const { userId } = await member(req);
+      await countAttempt(db, 'forum-reply', userId, 40);
+      const body = req.body.body.trim();
+      checkSubmissionText({ title: '', description: body });
+      const photo = req.body.photo ? await prepareAttachment(req.body.photo) : undefined;
+      return db.$transaction(async (tx) => {
+        const updated = await tx.forumEntry.updateMany({
+          where: { id: req.params.id, parentId: null, hidden: false, locked: false },
+          data: { activity: new Date() },
+        });
+        if (!updated.count) throw new DraftError(409, 'TOPIC_CLOSED', 'Тема закрыта для ответов.');
+        const topic = await tx.forumEntry.findUniqueOrThrow({ where: { id: req.params.id } });
+        const entry = await tx.forumEntry.create({
+          data: { category: topic.category, parentId: topic.id, authorId: userId, body },
+        });
+        await attachPhoto(tx, entry.id, photo);
+        const total = await tx.forumEntry.count({ where: { parentId: topic.id, hidden: false } });
+        return { page: Math.ceil(total / pageSize) };
+      });
+    },
+  );
+  app.post<{ Params: { id: number }; Body: { reason: string } }>(
+    root + '/entries/:id/report',
+    { schema: { params, body: object({ reason: text(500) }) } },
+    async (req) => {
+      const { userId } = await member(req);
+      await countAttempt(db, 'forum-report', userId, 20);
+      const entry = await db.forumEntry.findFirst({
+        where: {
+          id: req.params.id,
+          hidden: false,
+          OR: [{ parentId: null }, { parent: { hidden: false } }],
+        },
+      });
+      if (!entry) throw missing();
+      const key = { entryId: entry.id, reporterId: userId };
+      await db.forumReport.upsert({
+        where: { entryId_reporterId: key },
+        create: { ...key, reason: req.body.reason.trim() },
+        update: { reason: req.body.reason.trim() },
+      });
+      return { ok: true };
+    },
+  );
+  app.get<{ Querystring: Page & { view: 'reports' | 'hidden' } }>(
+    root + '/moderation',
+    {
+      schema: {
+        querystring: object(
+          { ...pageSchema.properties, view: { enum: ['reports', 'hidden'], type: 'string' } },
+          ['view'],
+        ),
+      },
+    },
+    async (req, reply) => {
+      await staff(req);
+      reply.header('Cache-Control', 'private, no-store');
+      return pageOf(
+        await db.forumEntry.findMany({
+          where: req.query.view === 'hidden' ? { hidden: true } : { reports: { some: {} } },
+          select: {
+            ...select,
+            hidden: true,
+            moderationNote: true,
+            author: staffAuthor,
+            reports: { select: { reason: true }, orderBy: { createdAt: 'desc' }, take: 10 },
+          },
+          orderBy: { id: 'desc' },
+          ...windowFor(req.query.page),
+        }),
+      );
+    },
+  );
+  app.get<{ Params: { id: number; variant: 'thumb' | 'full' } }>(
+    root + '/entries/:id/photo/:variant',
+    { schema: { params: object({ id, variant: { type: 'string', enum: ['thumb', 'full'] } }) } },
+    async (req, reply) => {
+      const viewer = await getSession(db, req);
+      const where = {
+        entryId: req.params.id,
+        ...(viewer?.user.role === 'admin' ? {} : { entry: visible }),
+      };
+      const photo =
+        req.params.variant === 'thumb'
+          ? (await db.forumPhoto.findFirst({ where, select: { thumbnail: true } }))?.thumbnail
+          : (await db.forumPhoto.findFirst({ where, select: { image: true } }))?.image;
+      if (!photo) throw missing();
+      return reply
+        .header('Cache-Control', 'private, no-store')
+        .type('image/webp')
+        .send(Buffer.from(photo));
+    },
+  );
+  app.post<{ Params: { id: number }; Body: { liked: boolean } }>(
+    root + '/entries/:id/like',
+    { schema: { params, body: object({ liked: { type: 'boolean' } }) } },
+    async (req) => {
+      const { userId } = await member(req);
+      const entry = await db.forumEntry.findFirst({
+        where: { id: req.params.id, ...visible },
+        select: { id: true },
+      });
+      if (!entry) throw missing();
+      const key = { entryId: entry.id, userId };
+      if (req.body.liked)
+        await db.forumLike.upsert({ where: { entryId_userId: key }, create: key, update: {} });
+      else await db.forumLike.deleteMany({ where: key });
+      return { ok: true };
+    },
+  );
+  const actions = [
+    'pin',
+    'unpin',
+    'lock',
+    'unlock',
+    'hide',
+    'restore',
+    'dismiss',
+    'mute',
+    'unmute',
+  ] as const;
+  app.post<{ Params: { id: number }; Body: { action: (typeof actions)[number]; reason?: string } }>(
+    root + '/entries/:id/moderate',
+    {
+      schema: {
+        params,
+        body: object({ action: { type: 'string', enum: actions }, reason: text(500) }, ['action']),
+      },
+    },
+    async (req) => {
+      const actorId = await staff(req);
+      const { action, reason } = req.body;
+      if ((action === 'hide' || action === 'mute') && !reason?.trim())
+        throw new DraftError(400, 'REASON_REQUIRED', 'Укажите причину.');
+      return db.$transaction(async (tx) => {
+        const entry = await tx.forumEntry.findUnique({ where: { id: req.params.id } });
+        if (!entry) throw missing();
+        if (entry.parentId && ['lock', 'unlock', 'pin', 'unpin'].includes(action)) throw missing();
+        if (action === 'mute' || action === 'unmute') {
+          const updated = await tx.user.updateMany({
+            where: { id: entry.authorId, role: { not: 'admin' } },
+            data: {
+              forumMutedUntil: action === 'mute' ? new Date(Date.now() + 7 * 86400000) : null,
+            },
+          });
+          if (!updated.count) throw new DraftError(400, 'INVALID_TARGET', 'Действие недоступно.');
+          await tx.staffAuditLog.create({
+            data: {
+              actorId,
+              resource: 'ForumMember',
+              recordId: entry.authorId,
+              action: action + (reason ? ' · ' + reason.trim() : ''),
+            },
+          });
+          return { ok: true };
+        }
+        const changes = {
+          pin: { pinned: true },
+          unpin: { pinned: false },
+          lock: { locked: true },
+          unlock: { locked: false },
+          hide: { hidden: true, moderationNote: reason?.trim() },
+          restore: { hidden: false },
+          dismiss: {},
+        };
+        if (action !== 'dismiss')
+          await tx.forumEntry.update({ where: { id: entry.id }, data: changes[action] });
+        if (action === 'hide' || action === 'dismiss')
+          await tx.forumReport.deleteMany({ where: { entryId: entry.id } });
+        await tx.staffAuditLog.create({
+          data: { actorId, action, resource: 'ForumEntry', recordId: String(entry.id) },
+        });
+        return { ok: true };
+      });
+    },
+  );
+}

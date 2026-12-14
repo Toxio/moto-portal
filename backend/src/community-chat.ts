@@ -49,7 +49,7 @@ const message = {
 } as const;
 const error = { $ref: 'ApiError#' };
 
-async function prepareAttachment(attachment: string) {
+export async function prepareAttachment(attachment: string) {
   const comma = attachment.indexOf(',');
   const match = /^data:(image\/(?:jpeg|png|webp));base64$/.exec(attachment.slice(0, comma));
   if (!match) throw new DraftError(400, 'INVALID_PHOTO', 'Выберите фотографию.');
