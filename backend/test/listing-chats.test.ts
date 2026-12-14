@@ -83,7 +83,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       await send(entry+'/report',{reason:'Спам'},reader);
       const queue='/moderation?view=reports';
       expect((await get(queue,author)).statusCode).toBe(403);
-      expect((await get(queue,admin)).json().items).toContainEqual(expect.objectContaining({id,reports:[{reason:'Спам'}]}));
+      expect((await get(queue,admin)).json().items).toContainEqual(expect.objectContaining({id,reports:[{reason:'Спам',reportedRevision:0}]}));
       const history = '/moderation/history';
       expect((await get(history, reader)).statusCode).toBe(403);
       await send(entry+'/report',{reason:'Реклама'},author);
@@ -110,6 +110,49 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await send(path+'/replies',{body:'Снова здесь'},author)).statusCode).toBe(200);
       expect((await get(path)).statusCode).toBe(200);
       expect(await db.prisma.staffAuditLog.count({where:{actorId:admin.id,resource:'ForumEntry',action:'restore'}})).toBe(1);
+    });
+    it('edits owned forum entries for 24 hours and retains the reported text and photo', async () => {
+      const owner = await actor('Автор теми');
+      const other = await actor('Інший учасник');
+      const admin = await actor('Адмін');
+      await db.prisma.user.update({where:{id:admin.id},data:{role:'admin'}});
+      const root = '/api/v1/forum';
+      const send = (method:'POST'|'PATCH', url:string, payload:Record<string,unknown>, who:Actor) =>
+        app.inject({method,url:root+url,headers:who.headers,payload});
+      const get = (url:string, who:Actor) => app.inject({url:root+url,headers:who.headers});
+      const image = await sharp({create:{width:8,height:8,channels:3,background:'red'}}).png().toBuffer();
+      const photo = 'data:image/png;base64,'+image.toString('base64');
+      const topic = (await send('POST','/topics',{category:'general',title:'Знайомство',body:'Початковий текст',photo},owner)).json();
+      const url = '/entries/'+topic.id, thread='/topics/'+topic.id;
+      const imageBefore = (await get(url+'/photo/full',owner)).rawPayload;
+      const edit = {revision:0,title:'Новий заголовок',body:'Новий текст',photo:null};
+      expect((await get(thread,owner)).json().topic.editUntil).toEqual(expect.any(Number));
+      expect((await get(thread,other)).json().topic.editUntil).toBeNull();
+      expect((await send('PATCH',url,edit,other)).statusCode).toBe(404);
+      expect((await send('POST',url+'/report',{reason:'Перевірте фото',revision:0},other)).statusCode).toBe(200);
+      const saved=await send('PATCH',url,edit,owner);
+      expect(saved.statusCode,saved.body).toBe(200);
+      expect((await get(thread,owner)).json().topic).toMatchObject({title:edit.title,body:edit.body,photo:null,revision:1,editedAt:expect.any(String)});
+      expect((await send('PATCH',url,edit,owner)).statusCode).toBe(409);
+      expect((await send('POST',url+'/report',{reason:'Застаріла версія',revision:0},other)).statusCode).toBe(409);
+      await send('POST',url+'/moderate',{action:'dismiss'},admin);
+      const evidence=url+'/reported/0';
+      expect((await get(evidence+'/content',other)).statusCode).toBe(403);
+      expect((await get(evidence+'/photo',other)).statusCode).toBe(403);
+      expect((await get(evidence+'/content',admin)).json()).toEqual({title:'Знайомство',body:'Початковий текст',hasPhoto:true});
+      expect((await get(evidence+'/photo',admin)).rawPayload).toEqual(imageBefore);
+      await send('POST',thread+'/replies',{body:'Відповідь'},other);
+      const reply='/entries/'+(await get(thread,other)).json().items[0].id;
+      expect((await send('PATCH',reply,{body:'Нове фото',photo,revision:0},other)).statusCode).toBe(200);
+      expect((await send('PATCH',reply,{body:'Мій коментар',revision:1},other)).statusCode).toBe(200);
+      expect((await get(reply+'/photo/full',owner)).statusCode).toBe(200);
+      await send('POST',url+'/moderate',{action:'lock'},admin);
+      expect((await send('PATCH',reply,{body:'Закрито',revision:2},other)).statusCode).toBe(409);
+      expect((await send('PATCH',url,{...edit,revision:1},owner)).statusCode).toBe(409);
+      await send('POST',url+'/moderate',{action:'unlock'},admin);
+      await db.prisma.forumEntry.update({where:{id:topic.id},data:{createdAt:new Date(Date.now()-86400000)}});
+      expect((await send('PATCH',url,{...edit,revision:1},owner)).statusCode).toBe(403);
+      expect((await get(thread,owner)).json().topic.editUntil).toBeNull();
     });
     async function listing(seller: Actor) {
       return (

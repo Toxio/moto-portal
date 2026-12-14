@@ -20,7 +20,8 @@ const sections: Record<string, [string, string]> = {
   clubs: ['Клубы и сообщества', 'Встречи, знакомства и совместные поездки'],
 };
 const base = '/api/v1/forum';
-type ArchivedReport = { reason: string; createdAt: string };
+type Report = { reason: string; reportedRevision?: number };
+type ArchivedReport = Report & { createdAt: string };
 type DecisionContext = {
   entryId: number;
   excerpt: string;
@@ -46,7 +47,10 @@ type Entry = {
   pinned: boolean;
   locked: boolean;
   hidden?: boolean;
-  reports?: { reason: string }[];
+  reports?: Report[];
+  revision: number;
+  editedAt?: string;
+  editUntil?: number;
   moderationNote?: string;
   decision?: DecisionContext | null;
   likes?: { entryId: number }[];
@@ -64,7 +68,8 @@ const panel = 'glass-panel rounded-xl p-4 sm:p-5';
 const field = 'block w-full rounded-lg border border-white/15 bg-zinc-900 px-3 py-2 text-white';
 const small =
   'rounded-md px-2 py-1 text-sm text-zinc-300 hover:bg-white/10 focus-visible:outline-accent';
-const photoUrl = (id: number, size: 'thumb' | 'full') => base + '/entries/' + id + '/photo/' + size;
+const photoUrl = (id: number, size: 'thumb' | 'full', revision?: number) =>
+  base + '/entries/' + id + '/photo/' + size + (revision ? '?v=' + revision : '');
 const previewClass =
   'block h-auto w-auto max-h-80 max-w-full rounded-lg object-contain sm:max-h-96 sm:max-w-[min(100%,36rem)]';
 const topicUrl = (category: string, id: number) => '/forum/' + category + '/' + id;
@@ -75,14 +80,19 @@ function date(value: string) {
     year: 'numeric',
   });
 }
-function useRead<T>(url: string) {
+function useRead<T>(url: string, once = false) {
+  const loaded = useRef<string | null>(null);
   const [data, setData] = useState<T>();
   const read = useCallback(
     async (signal: AbortSignal) => {
+      if (once && loaded.current === url) return;
       const value = await requestJson<T>(url, { signal });
-      if (!signal.aborted) setData(value);
+      if (!signal.aborted) {
+        loaded.current = url;
+        setData(value);
+      }
     },
-    [url],
+    [url, once],
   );
   return { data, ...usePolling(read, 60000) };
 }
@@ -154,11 +164,13 @@ function DiscardDialog({ stay, discard }: { stay: () => void; discard: () => voi
 function Editor({
   topic,
   editor,
+  editing = false,
   busy,
   submit,
 }: {
   topic: boolean;
   editor: ReturnType<typeof useForumDraft>;
+  editing?: boolean;
   busy: boolean;
   submit: (title: string, body: string, photo?: string) => Promise<boolean>;
 }) {
@@ -283,10 +295,153 @@ function Editor({
         </div>
       </div>
       {photoError && <p role="alert">{photoError}</p>}
-      <Button disabled={busy || preparing || !body.trim() || (topic && !title.trim())}>
-        {t(topic ? 'Опубликовать тему' : 'Отправить ответ')}
+      <Button
+        disabled={
+          busy ||
+          preparing ||
+          (editing && !editor.dirty) ||
+          !body.trim() ||
+          (topic && !title.trim())
+        }
+      >
+        {t(editing ? 'Сохранить изменения' : topic ? 'Опубликовать тему' : 'Отправить ответ')}
       </Button>
     </form>
+  );
+}
+function EditEntry({
+  entry,
+  returnTo,
+  userId,
+}: {
+  entry: Entry;
+  returnTo: string;
+  userId: string;
+}) {
+  const [original] = useState(entry);
+  const initial = {
+    title: original.title ?? '',
+    body: original.body,
+    photo: original.photo ? photoUrl(original.id, 'full', original.revision) : undefined,
+  };
+  const editor = useForumDraft(
+    JSON.stringify(['forum-edit', userId, original.id, original.revision]),
+    initial,
+  );
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const nav = useNavigate();
+  async function save(title: string, body: string, photo?: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await requestJson(base + '/entries/' + original.id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          revision: original.revision,
+          title: original.parentId === null ? title : undefined,
+          body,
+          photo: photo === initial.photo ? undefined : (photo ?? null),
+        }),
+      });
+      editor.clear();
+      nav(returnTo, { replace: true });
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('Попробуйте ещё раз.'));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="space-y-4">
+      <h1 className="text-2xl font-bold">
+        {t(original.parentId === null ? 'Редактировать тему' : 'Редактировать ответ')}
+      </h1>
+      <Editor
+        topic={original.parentId === null}
+        editing
+        busy={busy}
+        editor={editor}
+        submit={save}
+      />
+      {error && (
+        <p role="alert" className="text-red-400">
+          {error}
+        </p>
+      )}
+      <Link to={returnTo} replace className={small}>
+        {t('Отмена')}
+      </Link>
+      {editor.blocker.state === 'blocked' && (
+        <DiscardDialog
+          stay={editor.blocker.reset}
+          discard={() => {
+            editor.clear();
+            editor.blocker.proceed?.();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+function EditPage({
+  category,
+  id,
+  entryId,
+  page,
+  userId,
+}: {
+  category: string;
+  id: string;
+  entryId: string;
+  page: number;
+  userId: string;
+}) {
+  const { data, error, refresh } = useRead<Feed>(base + '/topics/' + id + '?page=' + page, true);
+  const returnTo = topicUrl(category, Number(id)) + (page > 1 ? '?page=' + page : '');
+  if (!data) return <Load error={error} retry={refresh} />;
+  const entry = [data.topic, ...data.items].find((e) => e && String(e.id) === entryId);
+  if (data.topic?.category !== category || !entry?.editUntil)
+    return (
+      <p>
+        {t('Редактирование недоступно.')}{' '}
+        <Link className="underline" to={returnTo}>
+          {t('К теме')}
+        </Link>
+      </p>
+    );
+  return <EditEntry entry={entry} returnTo={returnTo} userId={userId} />;
+}
+function ReportEvidence({ entryId, revision }: { entryId: number; revision?: number }) {
+  const [open, setOpen] = useState(false);
+  if (revision === undefined) return null;
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)} className="mt-1 text-sm text-zinc-300">
+      <summary className="cursor-pointer">{t('Версия на момент жалобы')}</summary>
+      {open && <ReportedContent url={base + '/entries/' + entryId + '/reported/' + revision} />}
+    </details>
+  );
+}
+function ReportedContent({ url }: { url: string }) {
+  const { data, error, refresh } = useRead<{
+    title: string | null;
+    body: string;
+    hasPhoto: boolean;
+  }>(url + '/content');
+  if (!data) return <Load error={error} retry={refresh} />;
+  return (
+    <div className="my-2 space-y-2 border-l border-white/15 pl-3">
+      {data.title && <strong>{data.title}</strong>}
+      <p className="break-words whitespace-pre-wrap">{data.body}</p>
+      {data.hasPhoto && (
+        <a href={url + '/photo'} target="_blank" rel="noopener noreferrer">
+          <img src={url + '/photo'} alt={t('Прикреплённое фото')} className={previewClass} />
+        </a>
+      )}
+    </div>
   );
 }
 const forumStatus = 'font-semibold text-red-400';
@@ -301,7 +456,7 @@ const decisionLabels: Record<string, string> = {
   mute: 'Автору ограничили публикации',
   unmute: 'Автору разрешили публикации',
 };
-function ArchivedReports({ reports }: { reports?: ArchivedReport[] }) {
+function ArchivedReports({ reports, entryId }: { reports?: ArchivedReport[]; entryId: number }) {
   if (!reports?.length) return null;
   return (
     <section className="mt-4 border-t border-white/10 pt-3">
@@ -313,6 +468,7 @@ function ArchivedReports({ reports }: { reports?: ArchivedReport[] }) {
             className="border-l-2 border-amber-400/60 pl-3 break-words whitespace-pre-wrap"
           >
             {r.reason}
+            <ReportEvidence entryId={entryId} revision={r.reportedRevision} />
           </li>
         ))}
       </ul>
@@ -376,7 +532,12 @@ function ModerationHistory({ page }: { page: number }) {
                     {t('Причина решения')} · {note}
                   </p>
                 )}
-                <ArchivedReports reports={d.forumContext?.reports} />
+                {d.forumContext && (
+                  <ArchivedReports
+                    reports={d.forumContext.reports}
+                    entryId={d.forumContext.entryId}
+                  />
+                )}
               </article>
             );
           })}
@@ -419,7 +580,9 @@ function Discussion({
   const [writing, setWriting] = useState(!id && !queue && !!user && editor.dirty),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
-  const [prompt, setPrompt] = useState<{ id: number; action: string } | null>(null),
+  const [prompt, setPrompt] = useState<{ id: number; action: string; revision: number } | null>(
+      null,
+    ),
     [reason, setReason] = useState('');
   function toPage(n: number) {
     const next = new URLSearchParams(params);
@@ -447,7 +610,9 @@ function Discussion({
       async () => {
         await post(
           '/entries/' + entry.id + (value === 'report' ? '/report' : '/moderate'),
-          value === 'report' ? { reason: note } : { action: value, ...(note && { reason: note }) },
+          value === 'report'
+            ? { reason: note, revision: prompt?.revision }
+            : { action: value, ...(note && { reason: note }) },
         );
         setPrompt(null);
       },
@@ -461,7 +626,7 @@ function Discussion({
         disabled={busy}
         onClick={() => {
           if (ask) {
-            setPrompt({ id: e.id, action: value });
+            setPrompt({ id: e.id, action: value, revision: e.revision });
             setReason('');
           } else void action(e, value);
         }}
@@ -562,6 +727,7 @@ function Discussion({
           <time className="text-sm text-zinc-400" dateTime={e.createdAt}>
             {date(e.createdAt)}
           </time>
+          {e.editedAt && <span className={forumStatus + ' text-sm'}>{t('Отредактировано')}</span>}
           {flags(e)}
         </header>
         {queue && (
@@ -588,13 +754,13 @@ function Discussion({
         </p>
         {e.photo && (
           <a
-            href={photoUrl(e.id, 'full')}
+            href={photoUrl(e.id, 'full', e.revision)}
             className="mb-3 block w-fit max-w-full cursor-zoom-in"
             target="_blank"
             rel="noopener noreferrer"
           >
             <img
-              src={photoUrl(e.id, 'full')}
+              src={photoUrl(e.id, 'full', e.revision)}
               width={e.photo.width}
               height={e.photo.height}
               alt={t('Фото в обсуждении')}
@@ -622,16 +788,22 @@ function Discussion({
         )}
         {queue &&
           e.reports?.map((r, i) => (
-            <p className="text-sm text-amber-300" key={i}>
+            <div className="text-sm text-amber-300" key={i}>
               {t('Жалоба')} · {r.reason}
-            </p>
+              <ReportEvidence entryId={e.id} revision={r.reportedRevision} />
+            </div>
           ))}
         {e.hidden && (
           <p>
             {t('Причина')} · {e.moderationNote}
           </p>
         )}
-        {queue && <ArchivedReports reports={e.decision?.reports} />}
+        {queue && <ArchivedReports reports={e.decision?.reports} entryId={e.id} />}
+        {!queue && e.editUntil && e.editUntil > Date.now() ? (
+          <Link className={small} to={'?page=' + page + '&edit=' + e.id}>
+            {t('Редактировать')}
+          </Link>
+        ) : null}
         {tools(e)}
       </article>
     );
@@ -706,7 +878,7 @@ function Discussion({
           >
             {e.photo && (
               <img
-                src={photoUrl(e.id, 'thumb')}
+                src={photoUrl(e.id, 'thumb', e.revision)}
                 alt=""
                 loading="lazy"
                 className="h-16 w-20 shrink-0 rounded-lg bg-zinc-900 object-contain sm:h-20 sm:w-28"
@@ -776,6 +948,21 @@ export default function ForumPage() {
   else if (queue && loading) body = <Skeleton className="h-24" />;
   else if ((!name && !(queue && user?.role === 'admin')) || (threadId && !/^\d+$/.test(threadId)))
     body = <p>{t('Публикация недоступна.')}</p>;
+  else if (threadId && params.has('edit'))
+    body = loading ? (
+      <Skeleton className="h-24" />
+    ) : user ? (
+      <EditPage
+        key={[categoryId, threadId, params.get('edit'), user.id, page].join('-')}
+        userId={user.id}
+        category={categoryId}
+        id={threadId}
+        entryId={params.get('edit')!}
+        page={page}
+      />
+    ) : (
+      <p>{t('Редактирование недоступно.')}</p>
+    );
   else if (queue && params.get('view') === 'history')
     body = <ModerationHistory key={page} page={page} />;
   else

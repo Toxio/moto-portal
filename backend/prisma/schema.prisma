@@ -650,6 +650,8 @@ model CommunityPhoto {
 }
 
 model ForumEntry {
+  revision Int @default(0)
+  editedAt DateTime? @db.Timestamptz(3)
   id Int @id @default(autoincrement())
   category String
   parentId Int?
@@ -673,14 +675,26 @@ model ForumEntry {
   @@map("forum_entries")
 }
 
+// Retained for staff review even after the active report is resolved.
+model ForumReportedVersion {
+  entryId Int
+  revision Int
+  title String?
+  body String
+  image Bytes?
+  @@id([entryId, revision])
+  @@map("forum_reported_versions")
+}
+
 model ForumReport {
+  reportedRevision Int @default(0)
   entryId Int
   entry ForumEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
   reporterId String
   reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
   reason String
   createdAt DateTime @default(now()) @db.Timestamptz(3)
-  @@id([entryId, reporterId])
+  @@id([entryId, reporterId, reportedRevision])
   @@map("forum_reports")
 }
 

@@ -21,7 +21,11 @@ const object = (properties: Record<string, unknown>, required = Object.keys(prop
 const params = object({ id });
 const pageSchema = object({ page: { type: 'integer', minimum: 1, maximum: 100000 } }, []);
 const pageSize = 25;
+const editWindow = 24 * 60 * 60 * 1000;
+const revisionSchema = { type: 'integer', minimum: 0, maximum: 2147483647 };
 const select = {
+  revision: true,
+  editedAt: true,
   id: true,
   category: true,
   parentId: true,
@@ -103,10 +107,12 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
   app.get<{ Params: { id: number }; Querystring: Page }>(
     root + '/topics/:id',
     { schema: { params, querystring: pageSchema } },
-    async (req) => {
+    async (req, reply) => {
+      reply.header('Cache-Control', 'private, no-store');
       const viewer = await getSession(db, req);
       const detail = {
         ...select,
+        authorId: true,
         ...(viewer?.user.role === 'admin' && { author: staffAuthor }),
         likes: { where: { userId: viewer?.userId ?? '' }, select: { entryId: true } },
       };
@@ -121,7 +127,20 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
         orderBy: { id: 'asc' },
         ...windowFor(req.query.page),
       });
-      return { topic, ...pageOf(rows) };
+      function present({ authorId, ...entry }: (typeof rows)[number]) {
+        const deadline = entry.createdAt.getTime() + editWindow;
+        return {
+          ...entry,
+          editUntil:
+            viewer?.userId === authorId &&
+            !topic!.locked &&
+            !(viewer?.user.forumMutedUntil && viewer.user.forumMutedUntil > new Date()) &&
+            Date.now() < deadline
+              ? deadline
+              : null,
+        };
+      }
+      return { topic: present(topic), ...pageOf(rows.map(present)) };
     },
   );
   app.post<{ Body: { title: string; body: string; category: string; photo?: string } }>(
@@ -180,9 +199,76 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
       });
     },
   );
-  app.post<{ Params: { id: number }; Body: { reason: string } }>(
+  app.patch<{
+    Params: { id: number };
+    Body: { revision: number; title?: string; body: string; photo?: string | null };
+  }>(
+    root + '/entries/:id',
+    {
+      bodyLimit: 4300000,
+      schema: {
+        params,
+        body: object(
+          {
+            revision: revisionSchema,
+            title: text(150),
+            body: text(8000),
+            photo: { type: ['string', 'null'], maxLength: photoSchema.maxLength },
+          },
+          ['body', 'revision'],
+        ),
+      },
+    },
+    async (req) => {
+      const { userId } = await member(req);
+      const target = await db.forumEntry.findFirst({
+        where: { id: req.params.id, authorId: userId, ...visible },
+        select: { id: true, parentId: true },
+      });
+      if (!target) throw missing();
+      const { revision, photo } = req.body;
+      const title = req.body.title?.trim(),
+        body = req.body.body.trim();
+      if (target.parentId === null ? !title : title !== undefined)
+        throw new DraftError(400, 'INVALID_TITLE', 'Проверьте название темы.');
+      checkSubmissionText({ title: title ?? '', description: body });
+      await countAttempt(db, 'forum-edit', userId, 60);
+      const attachment = typeof photo === 'string' ? await prepareAttachment(photo) : undefined;
+      return db.$transaction(async (tx) => {
+        await lockEntry(tx, target.parentId ?? target.id);
+        if (target.parentId) await lockEntry(tx, target.id);
+        const entry = await tx.forumEntry.findFirst({
+          where: { id: target.id, authorId: userId, ...visible },
+          include: { parent: { select: { locked: true } } },
+        });
+        if (!entry) throw missing();
+        if (entry.locked || entry.parent?.locked)
+          throw new DraftError(409, 'TOPIC_CLOSED', 'Тема закрыта для ответов.');
+        if (Date.now() >= entry.createdAt.getTime() + editWindow)
+          throw new DraftError(403, 'EDIT_EXPIRED', 'Срок редактирования истёк.');
+        if (entry.revision !== revision)
+          throw new DraftError(
+            409,
+            'REVISION_CHANGED',
+            'Публикация изменилась. Откройте её заново.',
+          );
+        if (photo !== undefined) {
+          await tx.forumPhoto.deleteMany({ where: { entryId: entry.id } });
+          await attachPhoto(tx, entry.id, attachment);
+        }
+        await tx.forumEntry.update({
+          where: { id: entry.id },
+          data: { body, title, editedAt: new Date(), revision: { increment: 1 } },
+        });
+        return { ok: true };
+      });
+    },
+  );
+  app.post<{ Params: { id: number }; Body: { reason: string; revision?: number } }>(
     root + '/entries/:id/report',
-    { schema: { params, body: object({ reason: text(500) }) } },
+    {
+      schema: { params, body: object({ reason: text(500), revision: revisionSchema }, ['reason']) },
+    },
     async (req) => {
       const { userId } = await member(req);
       await countAttempt(db, 'forum-report', userId, 20);
@@ -190,17 +276,67 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
         await lockEntry(tx, req.params.id);
         const entry = await tx.forumEntry.findFirst({
           where: { id: req.params.id, ...visible },
-          select: { id: true },
+          select: { id: true, revision: true },
         });
         if (!entry) throw missing();
-        const key = { entryId: entry.id, reporterId: userId };
+        if (req.body.revision !== undefined && req.body.revision !== entry.revision)
+          throw new DraftError(
+            409,
+            'REVISION_CHANGED',
+            'Публикация изменилась. Откройте её заново.',
+          );
+        const version = { entryId: entry.id, revision: entry.revision };
+        if (
+          !(await tx.forumReportedVersion.findUnique({
+            where: { entryId_revision: version },
+            select: { entryId: true },
+          }))
+        ) {
+          await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(7408, 1)`;
+          await tx.$executeRaw`INSERT INTO forum_reported_versions ("entryId", revision, title, body, image)
+            SELECT e.id, e.revision, e.title, e.body, p.image FROM forum_entries e
+            LEFT JOIN forum_photos p ON p."entryId" = e.id WHERE e.id = ${entry.id}`;
+          if ((await storedMediaBytes(tx)) > BigInt(mediaStorageBudget()))
+            throw new DraftError(507, 'MEDIA_STORAGE_FULL', 'Хранилище фотографий заполнено.');
+        }
+        const key = { entryId: entry.id, reporterId: userId, reportedRevision: entry.revision };
         await tx.forumReport.upsert({
-          where: { entryId_reporterId: key },
+          where: { entryId_reporterId_reportedRevision: key },
           create: { ...key, reason: req.body.reason.trim() },
           update: { reason: req.body.reason.trim() },
         });
       });
       return { ok: true };
+    },
+  );
+  app.get<{ Params: { id: number; revision: number; part: 'content' | 'photo' } }>(
+    root + '/entries/:id/reported/:revision/:part',
+    {
+      schema: {
+        params: object({
+          id,
+          revision: revisionSchema,
+          part: { type: 'string', enum: ['content', 'photo'] },
+        }),
+      },
+    },
+    async (req, reply) => {
+      await staff(req);
+      reply.header('Cache-Control', 'private, no-store');
+      const { id: entryId, revision, part } = req.params;
+      if (part === 'photo') {
+        const snapshot = await db.forumReportedVersion.findUnique({
+          where: { entryId_revision: { entryId, revision } },
+          select: { image: true },
+        });
+        if (!snapshot?.image) throw missing();
+        return reply.type('image/webp').send(Buffer.from(snapshot.image));
+      }
+      const [snapshot] = await db.$queryRaw<
+        { title: string | null; body: string; hasPhoto: boolean }[]
+      >`SELECT title, body, image IS NOT NULL AS "hasPhoto" FROM forum_reported_versions WHERE "entryId"=${entryId} AND revision=${revision}`;
+      if (!snapshot) throw missing();
+      return snapshot;
     },
   );
   app.get<{ Querystring: Page & { view: 'reports' | 'hidden' } }>(
@@ -224,7 +360,10 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
             hidden: true,
             moderationNote: true,
             author: staffAuthor,
-            reports: { select: { reason: true }, orderBy: { createdAt: 'desc' } },
+            reports: {
+              select: { reason: true, reportedRevision: true },
+              orderBy: { createdAt: 'desc' },
+            },
           },
           orderBy: { id: 'desc' },
           ...windowFor(req.query.page),
@@ -360,7 +499,7 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
         }
         const reports = await tx.forumReport.findMany({
           where: { entryId: entry.id },
-          select: { reporterId: true, reason: true, createdAt: true },
+          select: { reporterId: true, reason: true, createdAt: true, reportedRevision: true },
           orderBy: [{ createdAt: 'asc' }, { reporterId: 'asc' }],
         });
         const memberAction = action === 'mute' || action === 'unmute';
