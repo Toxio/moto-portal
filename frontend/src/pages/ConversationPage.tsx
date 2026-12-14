@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t, locale } from '@/lib/language';
 import { Fragment, useEffect, useState } from 'react';
@@ -295,6 +296,8 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 userId={userId}
                 messages={messages}
                 onSent={(message) => {
+                  if (conversation.listing && message.sequence === 1)
+                    track('seller_contacted', { channel: 'chat', listing_source: 'manual' });
                   merge([message]);
                   refresh();
                 }}

@@ -8,7 +8,8 @@ import { ListingActions } from '@/features/saved/ListingActions';
 import { ListingGallery } from '@/features/listings/ListingGallery';
 import { GearSummary } from '@/features/listings/GearFields';
 import { MotorcycleSummary } from '@/features/listings/MotorcycleDetails';
-import { useLayoutEffect } from 'react';
+import { listingProperties, track } from '@/lib/analytics';
+import { useEffect, useRef, useLayoutEffect } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Badge } from '@/components/ui/Badge';
@@ -66,6 +67,15 @@ export function ListingDetailPage() {
   }, [id, navigation]);
 
   const { data: listing, loading, notFound, error, retry } = useListing(id!);
+
+  const { key } = useLocation();
+  const lastView = useRef<string | null>(null);
+  useEffect(() => {
+    if (!loading && listing?.id === id && listing && lastView.current !== key) {
+      lastView.current = key;
+      track('listing_viewed', listingProperties(listing));
+    }
+  }, [id, key, listing, loading]);
 
   if (loading) {
     return (
@@ -233,6 +243,10 @@ function SellerContacts({
             <a
               className="mt-1 block w-fit text-sm wrap-anywhere text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white"
               href={'mailto:' + publicEmail}
+              onClick={() => {
+                if (!own)
+                  track('seller_contacted', { ...listingProperties(listing), channel: 'email' });
+              }}
             >
               {publicEmail}
             </a>
@@ -251,6 +265,10 @@ function SellerContacts({
             {phone && (
               <a
                 href={'tel:' + phone}
+                onClick={() => {
+                  if (!own)
+                    track('seller_contacted', { ...listingProperties(listing), channel: 'phone' });
+                }}
                 className={contactAction + ' bg-accent hover:bg-accent-hover text-white'}
               >
                 <svg
@@ -271,6 +289,10 @@ function SellerContacts({
             {phone && viberChatUrl && (
               <a
                 href={viberChatUrl}
+                onClick={() => {
+                  if (!own)
+                    track('seller_contacted', { ...listingProperties(listing), channel: 'viber' });
+                }}
                 aria-label={t('Написать продавцу в Viber')}
                 className={
                   contactAction +
@@ -301,6 +323,13 @@ function SellerContacts({
             {telegramChatUrl && (
               <a
                 href={telegramChatUrl}
+                onClick={() => {
+                  if (!own)
+                    track('seller_contacted', {
+                      ...listingProperties(listing),
+                      channel: 'telegram',
+                    });
+                }}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t('Написать продавцу в Telegram')}

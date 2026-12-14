@@ -1370,6 +1370,83 @@
         "responses": { "200": { "description": "Default Response" } }
       }
     },
+    "/api/v1/analytics/events": {
+      "post": {
+        "operationId": "captureAnalyticsEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "browser": { "type": "string", "format": "uuid" },
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "$pageview",
+                      "account_active",
+                      "listing_viewed",
+                      "seller_contacted",
+                      "listing_draft_started",
+                      "listing_description_saved",
+                      "listing_photo_added",
+                      "listing_published",
+                      "forum_topic_viewed",
+                      "forum_topic_created",
+                      "forum_reply_sent"
+                    ]
+                  },
+                  "acquisition_source": {
+                    "type": "string",
+                    "enum": [
+                      "direct",
+                      "internal",
+                      "google",
+                      "telegram",
+                      "viber",
+                      "facebook",
+                      "instagram",
+                      "youtube",
+                      "referral",
+                      "other"
+                    ]
+                  },
+                  "section": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "catalog",
+                      "listing",
+                      "publish",
+                      "compare",
+                      "forum",
+                      "map",
+                      "models",
+                      "events",
+                      "journal",
+                      "search"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": ["phone", "telegram", "viber", "email", "chat"]
+                  },
+                  "listing_source": {
+                    "type": "string",
+                    "enum": ["manual", "telegram", "viber", "rst", "olx", "autoria", "other"]
+                  },
+                  "listing_type": { "type": "string", "enum": ["motorcycle", "part", "gear"] }
+                },
+                "required": ["browser", "event", "acquisition_source"]
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
     "/api/v1/gear-dictionaries": {
       "get": {
         "operationId": "gearDictionaries",

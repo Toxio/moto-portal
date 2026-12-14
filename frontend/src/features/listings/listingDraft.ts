@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { t } from '@/lib/language';
 import type { operations } from '@/generated/api';
 import { ApiError, requestJson, type ResponseBody } from '@/lib/api';
@@ -27,8 +28,8 @@ function send<K extends DraftMutation>(url: string, method: string, body: Body<K
 }
 
 export const listingDraftApi = {
-  open(id: string | null, signal?: AbortSignal, type?: DraftFields['type']) {
-    return requestJson<ListingDraft>(
+  async open(id: string | null, signal?: AbortSignal, type?: DraftFields['type']) {
+    const result = await requestJson<ListingDraft>(
       id ? draftUrl(id) : draftsUrl + (type ? '?type=' + type : ''),
       {
         ...(id
@@ -37,25 +38,33 @@ export const listingDraftApi = {
         signal,
       },
     );
+    if (!id && result.status === 'active' && !signal?.aborted)
+      track('listing_draft_started', { listing_type: result.fields.type });
+    return result;
   },
-  answer(draft: ListingDraft, clientMessageId: string, fields: DraftAnswer) {
-    return send<'answerListingDraft'>(draftUrl(draft.id) + '/messages', 'POST', {
+  async answer(draft: ListingDraft, clientMessageId: string, fields: DraftAnswer) {
+    const result = await send<'answerListingDraft'>(draftUrl(draft.id) + '/messages', 'POST', {
       version: draft.version,
       clientMessageId,
       fields,
     });
+    if (fields.description && !draft.fields.description)
+      track('listing_description_saved', { listing_type: result.fields.type });
+    return result;
   },
   reservePhoto(draft: ListingDraft) {
     return send<'reserveDraftPhoto'>(draftUrl(draft.id) + '/media', 'POST', {
       version: draft.version,
     });
   },
-  uploadPhoto(uploadUrl: string, file: Blob) {
-    return requestJson<ListingDraft>(uploadUrl, {
+  async uploadPhoto(uploadUrl: string, file: Blob) {
+    const result = await requestJson<ListingDraft>(uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': file.type },
       body: file,
     });
+    track('listing_photo_added', { listing_type: result.fields.type });
+    return result;
   },
   orderPhotos(draft: ListingDraft, ids: string[]) {
     return send<'orderDraftPhotos'>(draftUrl(draft.id) + '/media/order', 'PUT', {
@@ -66,10 +75,12 @@ export const listingDraftApi = {
   cancel(draft: ListingDraft) {
     return send<'cancelListingDraft'>(draftUrl(draft.id), 'DELETE', { version: draft.version });
   },
-  publish(draft: ListingDraft) {
-    return send<'publishListingDraft'>(draftUrl(draft.id) + '/publish', 'POST', {
+  async publish(draft: ListingDraft) {
+    const result = await send<'publishListingDraft'>(draftUrl(draft.id) + '/publish', 'POST', {
       version: draft.version,
     });
+    track('listing_published', { listing_type: draft.fields.type });
+    return result;
   },
 };
 

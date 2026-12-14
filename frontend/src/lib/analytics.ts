@@ -1,0 +1,84 @@
+import type { operations } from '@/generated/api';
+
+type Payload = operations['captureAnalyticsEvent']['requestBody']['content']['application/json'];
+type Properties = Omit<Payload, 'event' | 'browser' | 'acquisition_source'>;
+type Section = NonNullable<Properties['section']>;
+const key = 'lamoto.analytics.browser.v1';
+let browser: string | undefined;
+let source: Payload['acquisition_source'] | undefined;
+
+function browserId() {
+  if (browser) return browser;
+  const fresh = crypto.randomUUID();
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(stored))
+      return (browser = stored);
+    localStorage.setItem(key, fresh);
+  } catch {
+    /* Private browsing can restrict storage. */
+  }
+  return (browser = fresh);
+}
+
+function acquisitionSource(): Payload['acquisition_source'] {
+  const utm = new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+  const sources = ['google', 'telegram', 'viber', 'facebook', 'instagram', 'youtube'] as const;
+  if (utm) return sources.find((item) => item === utm) ?? 'other';
+  if (!document.referrer) return 'direct';
+  const ref = new URL(document.referrer).hostname;
+  if (ref === location.hostname) return 'internal';
+  if (ref === 't.me' || ref.endsWith('.telegram.org')) return 'telegram';
+  if (/^(www\.)?google\.(com|[a-z]{2}|com\.[a-z]{2}|co\.[a-z]{2})$/.test(ref)) return 'google';
+  return (
+    sources.find((item) => ref === item + '.com' || ref.endsWith('.' + item + '.com')) ?? 'referral'
+  );
+}
+
+export function track(event: Payload['event'], props: Properties = {}) {
+  if (!import.meta.env.PROD || !['www.lamoto.com.ua', 'lamoto.com.ua'].includes(location.hostname))
+    return;
+  try {
+    source ??= acquisitionSource();
+    void fetch('/api/v1/analytics/events', {
+      method: 'POST',
+      credentials: event === 'account_active' ? 'same-origin' : 'omit',
+      keepalive: true,
+      referrerPolicy: 'origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event,
+        ...props,
+        acquisition_source: source,
+        browser: browserId(),
+      } satisfies Payload),
+    }).catch(() => {});
+  } catch {
+    /* Tracking must never interrupt a user action. */
+  }
+}
+
+export function publicSection(path: string): Section | undefined {
+  const [, root, sub, extra] = path.split('/');
+  if (!root) return 'home';
+  if (root === 'listings') {
+    if (extra) return;
+    if (!sub) return 'catalog';
+    if (sub === 'new') return 'publish';
+    return sub === 'compare' ? 'compare' : 'listing';
+  }
+  if (root === 'forum' && sub === 'moderation') return;
+  if (['forum', 'map', 'models', 'events', 'journal', 'search'].includes(root))
+    return root as Section;
+}
+
+export function listingProperties(listing: {
+  type: 'motorcycle' | 'part' | 'gear';
+  source?: string;
+}): Properties {
+  const known = ['manual', 'telegram', 'viber', 'rst', 'olx', 'autoria'] as const;
+  return {
+    listing_type: listing.type,
+    listing_source: known.find((item) => item === (listing.source ?? 'manual')) ?? 'other',
+  };
+}

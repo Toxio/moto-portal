@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -575,6 +576,19 @@ function Discussion({
     ? '/moderation?view=' + (hidden ? 'hidden' : 'reports') + '&page=' + page
     : (id ? '/topics/' + id : '/categories/' + category) + '?page=' + page;
   const { data, error, refresh } = useRead<Feed>(base + url);
+  const viewedTopic = useRef<number | null>(null);
+  const loadedTopic = data?.topic;
+  useEffect(() => {
+    if (
+      id &&
+      loadedTopic?.category === category &&
+      String(loadedTopic.id) === id &&
+      viewedTopic.current !== loadedTopic.id
+    ) {
+      viewedTopic.current = loadedTopic.id;
+      track('forum_topic_viewed');
+    }
+  }, [id, category, loadedTopic]);
   const editor = useForumDraft(JSON.stringify(['forum-draft', user?.id, category, id]));
   const [cancelRequested, setCancelRequested] = useState(false);
   const [writing, setWriting] = useState(!id && !queue && !!user && editor.dirty),
@@ -857,6 +871,7 @@ function Discussion({
                 photo,
               });
               editor.clear();
+              track('forum_topic_created');
               nav(topicUrl(category, result.id));
             })
           }
@@ -924,6 +939,7 @@ function Discussion({
                   photo,
                 });
                 editor.clear();
+                track('forum_reply_sent');
                 if (page !== result.page) toPage(result.page);
               })
             }

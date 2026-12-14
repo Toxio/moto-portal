@@ -144,6 +144,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/analytics/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['captureAnalyticsEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/gear-dictionaries': {
     parameters: {
       query?: never;
@@ -3184,6 +3200,75 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  captureAnalyticsEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          browser: string;
+          /** @enum {string} */
+          event:
+            | '$pageview'
+            | 'account_active'
+            | 'listing_viewed'
+            | 'seller_contacted'
+            | 'listing_draft_started'
+            | 'listing_description_saved'
+            | 'listing_photo_added'
+            | 'listing_published'
+            | 'forum_topic_viewed'
+            | 'forum_topic_created'
+            | 'forum_reply_sent';
+          /** @enum {string} */
+          acquisition_source:
+            | 'direct'
+            | 'internal'
+            | 'google'
+            | 'telegram'
+            | 'viber'
+            | 'facebook'
+            | 'instagram'
+            | 'youtube'
+            | 'referral'
+            | 'other';
+          /** @enum {string} */
+          section?:
+            | 'home'
+            | 'catalog'
+            | 'listing'
+            | 'publish'
+            | 'compare'
+            | 'forum'
+            | 'map'
+            | 'models'
+            | 'events'
+            | 'journal'
+            | 'search';
+          /** @enum {string} */
+          channel?: 'phone' | 'telegram' | 'viber' | 'email' | 'chat';
+          /** @enum {string} */
+          listing_source?: 'manual' | 'telegram' | 'viber' | 'rst' | 'olx' | 'autoria' | 'other';
+          /** @enum {string} */
+          listing_type?: 'motorcycle' | 'part' | 'gear';
+        };
+      };
+    };
     responses: {
       /** @description Default Response */
       200: {

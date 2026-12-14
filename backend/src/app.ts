@@ -1,3 +1,4 @@
+import { registerAnalytics } from './analytics.js';
 import { registerForum } from './forum.js';
 import { registerListingReports } from './listing-reports.js';
 import { PrismaClient } from '@prisma/client';
@@ -124,6 +125,7 @@ export async function buildApp({
     providers: Object.keys(oauth.providers),
   });
   registerOAuth(app, db, oauth);
+  registerAnalytics(app, db, oauth.origin);
   registerCatalog(app, db);
   registerListingReports(app, db);
   registerPortal(app, db);
