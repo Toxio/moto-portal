@@ -20,6 +20,21 @@ const sections: Record<string, [string, string]> = {
   clubs: ['Клубы и сообщества', 'Встречи, знакомства и совместные поездки'],
 };
 const base = '/api/v1/forum';
+type ArchivedReport = { reason: string; createdAt: string };
+type DecisionContext = {
+  entryId: number;
+  excerpt: string;
+  reason: string | null;
+  reports: ArchivedReport[];
+};
+type Decision = {
+  id: string;
+  action: string;
+  resource: string;
+  recordId: string;
+  createdAt: string;
+  forumContext: DecisionContext | null;
+};
 type Entry = {
   id: number;
   parentId: number | null;
@@ -33,6 +48,7 @@ type Entry = {
   hidden?: boolean;
   reports?: { reason: string }[];
   moderationNote?: string;
+  decision?: DecisionContext | null;
   likes?: { entryId: number }[];
   photo?: { width: number; height: number };
   _count: { replies: number; likes: number };
@@ -240,6 +256,111 @@ function Editor({
     </form>
   );
 }
+const decisionLabels: Record<string, string> = {
+  pin: 'Тема закреплена',
+  unpin: 'Тема откреплена',
+  lock: 'Обсуждение закрыто',
+  unlock: 'Обсуждение открыто',
+  hide: 'Публикация скрыта',
+  restore: 'Публикация восстановлена',
+  dismiss: 'Жалоба отклонена',
+  mute: 'Автору ограничили публикации',
+  unmute: 'Автору разрешили публикации',
+};
+function ArchivedReports({ reports }: { reports?: ArchivedReport[] }) {
+  if (!reports?.length) return null;
+  return (
+    <section className="mt-4 border-t border-white/10 pt-3">
+      <h3 className="text-sm font-semibold text-zinc-300">{t('Жалобы, учтённые при решении')}</h3>
+      <ul className="mt-2 space-y-2">
+        {reports.map((r, i) => (
+          <li
+            key={i}
+            className="border-l-2 border-amber-400/60 pl-3 break-words whitespace-pre-wrap"
+          >
+            {r.reason}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+function ModerationTabs({ view }: { view: string }) {
+  return (
+    <nav className="flex flex-wrap gap-x-4 gap-y-2">
+      {Object.entries({
+        reports: 'Жалобы',
+        hidden: 'Скрытые публикации',
+        history: 'История решений',
+      }).map(([key, label]) => (
+        <Link
+          key={key}
+          aria-current={view === key ? 'page' : undefined}
+          className={view === key ? 'text-accent' : ''}
+          to={key === 'reports' ? '/forum/moderation' : '?view=' + key}
+        >
+          {t(label)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+function ModerationHistory({ page }: { page: number }) {
+  const { data, error, refresh } = useRead<{ items: Decision[]; more: boolean }>(
+    base + '/moderation/history?page=' + page,
+  );
+  return (
+    <div className="space-y-4">
+      <ModerationTabs view="history" />
+      {!data ? (
+        <Load error={error} retry={refresh} />
+      ) : (
+        <>
+          {data.items.map((d) => {
+            const [action, ...oldNote] = d.action.split(' · ');
+            const note = d.forumContext?.reason || oldNote.join(' · ');
+            return (
+              <article key={d.id} className={panel}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className={'font-semibold' + (action === 'lock' ? ' text-red-400' : '')}>
+                    {t(decisionLabels[action] ?? action)}
+                  </h2>
+                  <time className="text-sm text-zinc-400" dateTime={d.createdAt}>
+                    {new Date(d.createdAt).toLocaleString(locale, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </time>
+                </div>
+                {d.forumContext ? (
+                  <p className="mt-2 break-words text-zinc-300">{d.forumContext.excerpt}</p>
+                ) : (
+                  d.resource === 'ForumEntry' && (
+                    <p className="text-sm text-zinc-400">#{d.recordId}</p>
+                  )
+                )}
+                {note && (
+                  <p className="mt-2 break-words">
+                    {t('Причина решения')} · {note}
+                  </p>
+                )}
+                <ArchivedReports reports={d.forumContext?.reports} />
+              </article>
+            );
+          })}
+          {!data.items.length && <p className="text-zinc-400">{t('Список пуст')}</p>}
+          {(page > 1 || data.more) && (
+            <nav className="flex items-center gap-4">
+              {page > 1 && <Link to={'?view=history&page=' + (page - 1)}>{t('Назад')}</Link>}
+              {page}
+              {data.more && <Link to={'?view=history&page=' + (page + 1)}>{t('Далее')}</Link>}
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 function Discussion({
   category,
   id,
@@ -393,11 +514,11 @@ function Discussion({
   if (id && data.topic?.category !== category) return <p>{t('Публикация недоступна.')}</p>;
   const topic = data.topic;
   function flags(e: Entry) {
+    if (!e.pinned && !e.locked) return null;
     return (
-      <span className="text-sm text-zinc-300">
-        {[e.pinned && t('Закреплено'), e.locked && t('Обсуждение закрыто')]
-          .filter(Boolean)
-          .join(' · ')}
+      <span className="inline-flex flex-wrap gap-x-2 text-sm">
+        {e.pinned && <span className="text-zinc-300">{t('Закреплено')}</span>}
+        {e.locked && <span className="font-semibold text-red-400">{t('Обсуждение закрыто')}</span>}
       </span>
     );
   }
@@ -475,6 +596,7 @@ function Discussion({
             {t('Причина')} · {e.moderationNote}
           </p>
         )}
+        {queue && <ArchivedReports reports={e.decision?.reports} />}
         {tools(e)}
       </article>
     );
@@ -496,14 +618,7 @@ function Discussion({
         />
       )}
       {queue ? (
-        <nav className="flex gap-4">
-          <Link className={!hidden ? 'text-accent' : ''} to="/forum/moderation">
-            {t('Жалобы')}
-          </Link>
-          <Link className={hidden ? 'text-accent' : ''} to="?view=hidden">
-            {t('Скрытые публикации')}
-          </Link>
-        </nav>
+        <ModerationTabs view={hidden ? 'hidden' : 'reports'} />
       ) : topic ? (
         <>
           <h1 className="text-3xl font-bold break-words">{topic.title}</h1>
@@ -612,6 +727,8 @@ export default function ForumPage() {
   else if (queue && loading) body = <Skeleton className="h-24" />;
   else if ((!name && !(queue && user?.role === 'admin')) || (threadId && !/^\d+$/.test(threadId)))
     body = <p>{t('Публикация недоступна.')}</p>;
+  else if (queue && params.get('view') === 'history')
+    body = <ModerationHistory key={page} page={page} />;
   else
     body = (
       <Discussion

@@ -43,6 +43,11 @@ function pageOf<T>(rows: T[]) {
   return { items: rows.slice(0, pageSize), more: rows.length > pageSize };
 }
 
+// Serialize report submissions with decisions on the same publication.
+async function lockEntry(tx: Prisma.TransactionClient, entryId: number) {
+  await tx.$queryRaw`SELECT id FROM forum_entries WHERE id = ${entryId} FOR UPDATE`;
+}
+
 type Attachment = Awaited<ReturnType<typeof prepareAttachment>>;
 async function attachPhoto(tx: Prisma.TransactionClient, entryId: number, photo?: Attachment) {
   if (!photo) return;
@@ -181,19 +186,19 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
     async (req) => {
       const { userId } = await member(req);
       await countAttempt(db, 'forum-report', userId, 20);
-      const entry = await db.forumEntry.findFirst({
-        where: {
-          id: req.params.id,
-          hidden: false,
-          OR: [{ parentId: null }, { parent: { hidden: false } }],
-        },
-      });
-      if (!entry) throw missing();
-      const key = { entryId: entry.id, reporterId: userId };
-      await db.forumReport.upsert({
-        where: { entryId_reporterId: key },
-        create: { ...key, reason: req.body.reason.trim() },
-        update: { reason: req.body.reason.trim() },
+      await db.$transaction(async (tx) => {
+        await lockEntry(tx, req.params.id);
+        const entry = await tx.forumEntry.findFirst({
+          where: { id: req.params.id, ...visible },
+          select: { id: true },
+        });
+        if (!entry) throw missing();
+        const key = { entryId: entry.id, reporterId: userId };
+        await tx.forumReport.upsert({
+          where: { entryId_reporterId: key },
+          create: { ...key, reason: req.body.reason.trim() },
+          update: { reason: req.body.reason.trim() },
+        });
       });
       return { ok: true };
     },
@@ -211,7 +216,7 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
     async (req, reply) => {
       await staff(req);
       reply.header('Cache-Control', 'private, no-store');
-      return pageOf(
+      const result = pageOf(
         await db.forumEntry.findMany({
           where: req.query.view === 'hidden' ? { hidden: true } : { reports: { some: {} } },
           select: {
@@ -219,9 +224,48 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
             hidden: true,
             moderationNote: true,
             author: staffAuthor,
-            reports: { select: { reason: true }, orderBy: { createdAt: 'desc' }, take: 10 },
+            reports: { select: { reason: true }, orderBy: { createdAt: 'desc' } },
           },
           orderBy: { id: 'desc' },
+          ...windowFor(req.query.page),
+        }),
+      );
+      if (req.query.view !== 'hidden' || !result.items.length) return result;
+      const decisions = await db.staffAuditLog.findMany({
+        where: {
+          resource: 'ForumEntry',
+          action: 'hide',
+          recordId: { in: result.items.map((e) => String(e.id)) },
+        },
+        distinct: ['recordId'],
+        orderBy: [{ recordId: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        select: { recordId: true, forumContext: true },
+      });
+      const contexts = new Map(decisions.map((d) => [d.recordId, d.forumContext]));
+      return {
+        ...result,
+        items: result.items.map((e) => ({ ...e, decision: contexts.get(String(e.id)) })),
+      };
+    },
+  );
+  app.get<{ Querystring: Page }>(
+    root + '/moderation/history',
+    { schema: { querystring: pageSchema } },
+    async (req, reply) => {
+      await staff(req);
+      reply.header('Cache-Control', 'private, no-store');
+      return pageOf(
+        await db.staffAuditLog.findMany({
+          where: { resource: { in: ['ForumEntry', 'ForumMember'] } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: {
+            id: true,
+            action: true,
+            recordId: true,
+            resource: true,
+            createdAt: true,
+            forumContext: true,
+          },
           ...windowFor(req.query.page),
         }),
       );
@@ -289,6 +333,7 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
       if ((action === 'hide' || action === 'mute') && !reason?.trim())
         throw new DraftError(400, 'REASON_REQUIRED', 'Укажите причину.');
       return db.$transaction(async (tx) => {
+        await lockEntry(tx, req.params.id);
         const entry = await tx.forumEntry.findUnique({ where: { id: req.params.id } });
         if (!entry) throw missing();
         if (entry.parentId && ['lock', 'unlock', 'pin', 'unpin'].includes(action)) throw missing();
@@ -300,32 +345,43 @@ export function registerForum(app: FastifyInstance, db: PrismaClient) {
             },
           });
           if (!updated.count) throw new DraftError(400, 'INVALID_TARGET', 'Действие недоступно.');
-          await tx.staffAuditLog.create({
-            data: {
-              actorId,
-              resource: 'ForumMember',
-              recordId: entry.authorId,
-              action: action + (reason ? ' · ' + reason.trim() : ''),
-            },
-          });
-          return { ok: true };
+        } else {
+          const changes = {
+            pin: { pinned: true },
+            unpin: { pinned: false },
+            lock: { locked: true },
+            unlock: { locked: false },
+            hide: { hidden: true, moderationNote: reason?.trim() },
+            restore: { hidden: false },
+            dismiss: {},
+          };
+          if (action !== 'dismiss')
+            await tx.forumEntry.update({ where: { id: entry.id }, data: changes[action] });
         }
-        const changes = {
-          pin: { pinned: true },
-          unpin: { pinned: false },
-          lock: { locked: true },
-          unlock: { locked: false },
-          hide: { hidden: true, moderationNote: reason?.trim() },
-          restore: { hidden: false },
-          dismiss: {},
-        };
-        if (action !== 'dismiss')
-          await tx.forumEntry.update({ where: { id: entry.id }, data: changes[action] });
-        if (action === 'hide' || action === 'dismiss')
-          await tx.forumReport.deleteMany({ where: { entryId: entry.id } });
-        await tx.staffAuditLog.create({
-          data: { actorId, action, resource: 'ForumEntry', recordId: String(entry.id) },
+        const reports = await tx.forumReport.findMany({
+          where: { entryId: entry.id },
+          select: { reporterId: true, reason: true, createdAt: true },
+          orderBy: [{ createdAt: 'asc' }, { reporterId: 'asc' }],
         });
+        const memberAction = action === 'mute' || action === 'unmute';
+        await tx.staffAuditLog.create({
+          data: {
+            actorId,
+            action,
+            resource: memberAction ? 'ForumMember' : 'ForumEntry',
+            recordId: memberAction ? entry.authorId : String(entry.id),
+            forumContext: {
+              entryId: entry.id,
+              category: entry.category,
+              topicId: entry.parentId ?? entry.id,
+              excerpt: entry.title ?? entry.body.slice(0, 160),
+              reason: reason?.trim() || null,
+              reports: reports.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+            },
+          },
+        });
+        if (reports.length && (action === 'hide' || action === 'dismiss'))
+          await tx.forumReport.deleteMany({ where: { entryId: entry.id } });
         return { ok: true };
       });
     },

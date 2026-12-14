@@ -3939,6 +3939,19 @@
         "responses": { "200": { "description": "Default Response" } }
       }
     },
+    "/api/v1/forum/moderation/history": {
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "in": "query",
+            "name": "page",
+            "required": false
+          }
+        ],
+        "responses": { "200": { "description": "Default Response" } }
+      }
+    },
     "/api/v1/forum/entries/{id}/photo/{variant}": {
       "get": {
         "parameters": [
