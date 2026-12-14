@@ -64,6 +64,9 @@ const panel = 'glass-panel rounded-xl p-4 sm:p-5';
 const field = 'block w-full rounded-lg border border-white/15 bg-zinc-900 px-3 py-2 text-white';
 const small =
   'rounded-md px-2 py-1 text-sm text-zinc-300 hover:bg-white/10 focus-visible:outline-accent';
+const photoUrl = (id: number, size: 'thumb' | 'full') => base + '/entries/' + id + '/photo/' + size;
+const previewClass =
+  'block h-auto w-auto max-h-80 max-w-full rounded-lg object-contain sm:max-h-96 sm:max-w-[min(100%,36rem)]';
 const topicUrl = (category: string, id: number) => '/forum/' + category + '/' + id;
 function date(value: string) {
   return new Date(value).toLocaleDateString(locale, {
@@ -165,6 +168,7 @@ function Editor({
     preparing,
     setPreparing,
   } = editor;
+  const fileInput = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState('');
   const active = useRef(false);
   useEffect(() => {
@@ -225,30 +229,59 @@ function Editor({
           onChange={(e) => update({ body: e.target.value })}
         />
       </label>
-      <label className="block text-sm text-zinc-300">
-        {t('Фото')}
-        <input
-          key={photo ? 'ready' : 'pick'}
-          className="block max-w-full py-2"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-          disabled={preparing || busy}
-          onChange={(e) => void choose(e.target.files?.[0])}
-        />
-      </label>
-      {photo && (
-        <div className="flex items-center gap-3">
-          <img src={photo} alt={t('Фото')} className="size-16 rounded-lg object-cover" />
-          <button
-            className={small}
+      <div className="grid justify-items-start gap-3 py-1">
+        {photo && <img src={photo} alt={t('Прикреплённое фото')} className={previewClass} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInput}
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+            disabled={preparing || busy}
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = '';
+              void choose(file);
+            }}
+          />
+          <Button
             type="button"
-            disabled={busy || preparing}
-            onClick={() => update({ photo: undefined })}
+            variant="secondary"
+            className="min-h-11 gap-2"
+            disabled={preparing || busy}
+            onClick={() => fileInput.current?.click()}
           >
-            {t('Убрать фото')}
-          </button>
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="m3.5 17 4.5-4.5 3 3 5-6 5 6" />
+            </svg>
+            {t(preparing ? 'Подготовка фото…' : photo ? 'Заменить фото' : 'Прикрепить фото')}
+          </Button>
+          {photo ? (
+            <Button
+              variant="ghost"
+              type="button"
+              disabled={busy || preparing}
+              onClick={() => update({ photo: undefined })}
+            >
+              {t('Убрать фото')}
+            </Button>
+          ) : (
+            <span className="text-sm text-zinc-400">{t('До 8 МБ')}</span>
+          )}
         </div>
-      )}
+      </div>
       {photoError && <p role="alert">{photoError}</p>}
       <Button disabled={busy || preparing || !body.trim() || (topic && !title.trim())}>
         {t(topic ? 'Опубликовать тему' : 'Отправить ответ')}
@@ -556,15 +589,18 @@ function Discussion({
         </p>
         {e.photo && (
           <a
-            href={base + '/entries/' + e.id + '/photo/full'}
+            href={photoUrl(e.id, 'full')}
+            className="mb-3 block w-fit max-w-full cursor-zoom-in"
             target="_blank"
             rel="noopener noreferrer"
           >
             <img
-              src={base + '/entries/' + e.id + '/photo/thumb'}
+              src={photoUrl(e.id, 'full')}
+              width={e.photo.width}
+              height={e.photo.height}
               alt={t('Фото в обсуждении')}
               loading="lazy"
-              className="mb-2 max-h-56 max-w-full rounded-lg"
+              className={previewClass}
             />
           </a>
         )}
@@ -662,14 +698,24 @@ function Discussion({
         ) : (
           <Link
             key={e.id}
-            className={panel + ' hover:border-accent/60 block'}
+            className={panel + ' hover:border-accent/60 flex items-center gap-3 sm:gap-4'}
             to={topicUrl(category, e.id)}
           >
-            {flags(e)}
-            <h2 className="text-xl font-semibold break-words">{e.title}</h2>
-            <p className="mt-2 text-sm text-zinc-400">
-              {e.author.nickname} · {date(e.createdAt)} · {t('Ответы')} {e._count.replies}
-            </p>
+            {e.photo && (
+              <img
+                src={photoUrl(e.id, 'thumb')}
+                alt=""
+                loading="lazy"
+                className="h-16 w-20 shrink-0 rounded-lg bg-zinc-900 object-contain sm:h-20 sm:w-28"
+              />
+            )}
+            <div className="min-w-0">
+              {flags(e)}
+              <h2 className="text-xl font-semibold break-words">{e.title}</h2>
+              <p className="mt-2 text-sm text-zinc-400">
+                {e.author.nickname} · {date(e.createdAt)} · {t('Ответы')} {e._count.replies}
+              </p>
+            </div>
           </Link>
         ),
       )}
