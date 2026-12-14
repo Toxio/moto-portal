@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { apiUrl, requestJson, type ResponseBody } from '@/lib/api';
 
 type ItemsByPath = {
@@ -38,13 +39,28 @@ export function useListingPages<Path extends PagePath>(
         const page = await requestJson<ListingPage<Item>>(apiUrl(path, params.toString()), {
           signal: controller.signal,
         });
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          if (!cursor) {
+            const type = params.get('type');
+            const catalogSearch =
+              path === '/api/v1/listings' &&
+              (type === 'motorcycle' || type === 'part' || type === 'gear') &&
+              [...params.keys()].some((key) => key !== 'type' && key !== 'limit');
+            if (catalogSearch || (path === '/api/v1/search' && params.get('q')?.trim())) {
+              const total = page.total + (page.related?.length ?? 0);
+              track('search_completed', {
+                search_area: catalogSearch ? type : 'portal',
+                search_outcome: total ? 'found' : 'empty',
+              });
+            }
+          }
           setData((previous) => {
             if (!cursor || !previous) return page;
             const items = new Map(previous.items.map((item) => [item.id, item]));
             for (const item of page.items) items.set(item.id, item);
             return { ...page, related: previous.related, items: [...items.values()] };
           });
+        }
       } catch (reason) {
         if (!controller.signal.aborted)
           setError(reason instanceof Error ? reason : new Error('Request failed'));

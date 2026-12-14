@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { t } from '@/lib/language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { paths } from '@/generated/api';
@@ -54,7 +55,14 @@ export function useSearchDialog() {
           body: JSON.stringify(command.body),
           signal,
         });
-        if (!signal.aborted) setDialog(next);
+        if (!signal.aborted) {
+          setDialog(next);
+          if (Object.keys(next.filters).length)
+            track('search_completed', {
+              search_area: 'dialog',
+              search_outcome: next.total ? 'found' : 'empty',
+            });
+        }
       } else if (command.kind === 'next') {
         const page = await getJson(
           dialogPath,

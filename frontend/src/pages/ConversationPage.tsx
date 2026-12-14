@@ -297,7 +297,12 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                 messages={messages}
                 onSent={(message) => {
                   if (conversation.listing && message.sequence === 1)
-                    track('seller_contacted', { channel: 'chat', listing_source: 'manual' });
+                    track('seller_contacted', {
+                      channel: 'chat',
+                      listing_source: 'manual',
+                      listing_id: conversation.listing.id,
+                      listing_tier: conversation.listing.isPremium ? 'premium' : 'standard',
+                    });
                   merge([message]);
                   refresh();
                 }}

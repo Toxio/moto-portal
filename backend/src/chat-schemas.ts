@@ -89,11 +89,12 @@ export const chatSchema = {
     listing: {
       type: 'object',
       nullable: true,
-      required: ['id', 'title', 'imageUrl', 'status'],
+      required: ['id', 'title', 'imageUrl', 'status', 'isPremium'],
       properties: {
         id: text,
         title: text,
         imageUrl: text,
+        isPremium: { type: 'boolean' },
         status: { type: 'string', enum: ['published', 'sold', 'archived'] },
       },
     },

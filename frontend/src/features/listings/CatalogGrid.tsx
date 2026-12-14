@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-virtual';
 import { useLocation } from 'react-router-dom';
 import type { ResponseBody } from '@/lib/api';
+import { ListingCardExposure } from './ListingCardExposure';
 import { ListingCard } from './ListingCard';
 
 export type CatalogItem = ResponseBody<'/api/v1/listings'>['items'][number];
@@ -192,7 +193,9 @@ export function CatalogGrid({ items, total, anchor, onOpen }: Props) {
                 });
               }}
             >
-              <ListingCard listing={listing} catalogSearch={search} />
+              <ListingCardExposure listing={listing} placement="catalog">
+                <ListingCard listing={listing} catalogSearch={search} />
+              </ListingCardExposure>
             </div>
           </div>
         );

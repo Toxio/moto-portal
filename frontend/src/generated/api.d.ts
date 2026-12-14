@@ -2709,6 +2709,7 @@ export interface components {
         id: string;
         title: string;
         imageUrl: string;
+        isPremium: boolean;
         /** @enum {string} */
         status: 'published' | 'sold' | 'archived';
       } | null;
@@ -3227,6 +3228,10 @@ export interface operations {
             | '$pageview'
             | 'account_active'
             | 'listing_viewed'
+            | 'premium_card_impression'
+            | 'standard_card_impression'
+            | 'listing_card_opened'
+            | 'search_completed'
             | 'seller_contacted'
             | 'listing_draft_started'
             | 'listing_description_saved'
@@ -3283,6 +3288,17 @@ export interface operations {
           platform?: 'desktop' | 'ios' | 'android' | 'other_mobile' | 'unknown';
           /** @enum {string} */
           home_block?: 'hero' | 'categories' | 'premium' | 'events' | 'game' | 'map' | 'journal';
+          listing_id?: string;
+          /** Format: uuid */
+          draft_id?: string;
+          /** @enum {string} */
+          placement?: 'home' | 'catalog';
+          /** @enum {string} */
+          listing_tier?: 'premium' | 'standard';
+          /** @enum {string} */
+          search_area?: 'motorcycle' | 'part' | 'gear' | 'portal' | 'dialog';
+          /** @enum {string} */
+          search_outcome?: 'empty' | 'found';
           /** @enum {string} */
           channel?: 'phone' | 'telegram' | 'viber' | 'email' | 'chat';
           /** @enum {string} */

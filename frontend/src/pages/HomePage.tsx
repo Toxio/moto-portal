@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { BIKE_CATEGORIES } from '@/lib/types';
 import { CategoryThumb } from '@/features/home/CategoryThumb';
+import { ListingCardExposure } from '@/features/listings/ListingCardExposure';
 import { HomePremiumCard } from '@/features/home/HomePremiumCard';
 import { HomeMapSection } from '@/features/map/HomeMapSection';
 import { GameTeaser } from '@/game';
@@ -138,7 +139,11 @@ export function HomePage() {
               ? Array.from({ length: 3 }).map((_, i) => (
                   <Skeleton key={i} className="aspect-[4/3]" />
                 ))
-              : data?.items.map((l) => <HomePremiumCard key={l.id} listing={l} />)}
+              : data?.items.map((l) => (
+                  <ListingCardExposure key={l.id} listing={l} placement="home">
+                    <HomePremiumCard listing={l} />
+                  </ListingCardExposure>
+                ))}
           </div>
           {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
           {error && (

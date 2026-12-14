@@ -73,7 +73,7 @@ const messageFields = {
 } as const;
 const chatFields = {
   id: true,
-  listing: { select: { id: true, title: true, imageUrl: true, status: true } },
+  listing: { select: { id: true, title: true, imageUrl: true, status: true, isPremium: true } },
   buyer: { select: peer },
   seller: { select: peer },
   updatedAt: true,

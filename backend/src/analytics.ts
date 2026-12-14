@@ -11,6 +11,10 @@ const properties = {
     '$pageview',
     'account_active',
     'listing_viewed',
+    'premium_card_impression',
+    'standard_card_impression',
+    'listing_card_opened',
+    'search_completed',
     'seller_contacted',
     'listing_draft_started',
     'listing_description_saved',
@@ -66,6 +70,12 @@ const properties = {
   ),
   platform: enumeration('desktop', 'ios', 'android', 'other_mobile', 'unknown'),
   home_block: enumeration('hero', 'categories', 'premium', 'events', 'game', 'map', 'journal'),
+  listing_id: { type: 'string', pattern: '^[a-zA-Z0-9_-]{1,80}$' },
+  draft_id: { type: 'string', format: 'uuid' },
+  placement: enumeration('home', 'catalog'),
+  listing_tier: enumeration('premium', 'standard'),
+  search_area: enumeration('motorcycle', 'part', 'gear', 'portal', 'dialog'),
+  search_outcome: enumeration('empty', 'found'),
   channel: enumeration('phone', 'telegram', 'viber', 'email', 'chat'),
   listing_source: enumeration('manual', 'telegram', 'viber', 'rst', 'olx', 'autoria', 'other'),
   listing_type: enumeration('motorcycle', 'part', 'gear'),
@@ -78,6 +88,12 @@ type EventBody = {
   section?: string;
   platform?: string;
   home_block?: string;
+  listing_id?: string;
+  draft_id?: string;
+  placement?: string;
+  listing_tier?: string;
+  search_area?: string;
+  search_outcome?: string;
   channel?: string;
   listing_source?: string;
   listing_type?: string;
@@ -129,6 +145,20 @@ export function registerAnalytics(app: FastifyInstance, db: PrismaClient, siteOr
         channel,
         listing_type,
         listing_source,
+        listing_id:
+          request.body.listing_id &&
+          createHash('sha256')
+            .update('listing/' + request.body.listing_id)
+            .digest('hex'),
+        draft_id:
+          request.body.draft_id &&
+          createHash('sha256')
+            .update('draft/' + request.body.draft_id)
+            .digest('hex'),
+        listing_tier: request.body.listing_tier,
+        placement: request.body.placement,
+        search_area: request.body.search_area,
+        search_outcome: request.body.search_outcome,
       };
       if (event === 'account_active') {
         const session = await getSession(db, request);

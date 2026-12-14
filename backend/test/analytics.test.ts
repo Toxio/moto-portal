@@ -94,3 +94,40 @@ test('sends only coarse platform and block labels and accepts existing clients',
     '/profile/messages',
   );
 });
+
+test('links publications to buyer actions without forwarding raw identifiers or search text', async () => {
+  const capture = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'));
+  vi.stubGlobal('fetch', capture);
+  for (const event of [
+    'listing_published',
+    'seller_contacted',
+    'premium_card_impression',
+    'listing_card_opened',
+  ]) {
+    expect(
+      (
+        await submit(event, {
+          listing_id: 'demo-listing',
+          listing_tier: 'premium',
+          placement: 'catalog',
+        })
+      ).statusCode,
+    ).toBe(204);
+  }
+  const ids = capture.mock.calls.map(
+    ([, init]) => JSON.parse(String(init?.body)).properties.listing_id,
+  );
+  expect(new Set(ids).size).toBe(1);
+  expect(ids[0]).toMatch(/^[a-f0-9]{64}$/);
+  expect(
+    (
+      await submit('search_completed', {
+        search_area: 'part',
+        search_outcome: 'empty',
+        q: 'private query',
+      })
+    ).statusCode,
+  ).toBe(204);
+  expect(String(capture.mock.lastCall?.[1]?.body)).not.toContain('private query');
+  expect((await submit('search_completed', { search_area: 'private query' })).statusCode).toBe(400);
+});

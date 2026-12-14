@@ -39,7 +39,7 @@ export const listingDraftApi = {
       },
     );
     if (!id && result.status === 'active' && !signal?.aborted)
-      track('listing_draft_started', { listing_type: result.fields.type });
+      track('listing_draft_started', { listing_type: result.fields.type, draft_id: result.id });
     return result;
   },
   async answer(draft: ListingDraft, clientMessageId: string, fields: DraftAnswer) {
@@ -49,7 +49,7 @@ export const listingDraftApi = {
       fields,
     });
     if (fields.description && !draft.fields.description)
-      track('listing_description_saved', { listing_type: result.fields.type });
+      track('listing_description_saved', { listing_type: result.fields.type, draft_id: result.id });
     return result;
   },
   reservePhoto(draft: ListingDraft) {
@@ -63,7 +63,7 @@ export const listingDraftApi = {
       headers: { 'Content-Type': file.type },
       body: file,
     });
-    track('listing_photo_added', { listing_type: result.fields.type });
+    track('listing_photo_added', { listing_type: result.fields.type, draft_id: result.id });
     return result;
   },
   orderPhotos(draft: ListingDraft, ids: string[]) {
@@ -79,7 +79,12 @@ export const listingDraftApi = {
     const result = await send<'publishListingDraft'>(draftUrl(draft.id) + '/publish', 'POST', {
       version: draft.version,
     });
-    track('listing_published', { listing_type: draft.fields.type });
+    track('listing_published', {
+      listing_type: draft.fields.type,
+      draft_id: draft.id,
+      listing_id: result.listingId,
+      listing_source: 'manual',
+    });
     return result;
   },
 };

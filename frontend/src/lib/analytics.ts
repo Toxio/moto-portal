@@ -118,11 +118,15 @@ export function analyticsSection(
 }
 
 export function listingProperties(listing: {
+  id: string;
+  isPremium: boolean;
   type: 'motorcycle' | 'part' | 'gear';
   source?: string;
 }): Properties {
   const known = ['manual', 'telegram', 'viber', 'rst', 'olx', 'autoria'] as const;
   return {
+    listing_id: listing.id,
+    listing_tier: listing.isPremium ? 'premium' : 'standard',
     listing_type: listing.type,
     listing_source: known.find((item) => item === (listing.source ?? 'manual')) ?? 'other',
   };
