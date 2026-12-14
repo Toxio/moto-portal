@@ -6,12 +6,17 @@ export function isUnavailable(error: unknown) {
 }
 
 // Start the next poll after the response so a slow connection cannot reorder pages.
-export function usePolling(read: (signal: AbortSignal) => Promise<void>, intervalMs = 5000) {
+export function usePolling(
+  read: ((signal: AbortSignal) => Promise<void>) | null,
+  intervalMs = 5000,
+) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<unknown>(null);
   const refresh = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
+    if (!read) return;
+    const run = read;
     const controller = new AbortController();
     let timer: number;
     let busy = false;
@@ -22,7 +27,7 @@ export function usePolling(read: (signal: AbortSignal) => Promise<void>, interva
       window.clearTimeout(timer);
       busy = true;
       try {
-        await read(controller.signal);
+        await run(controller.signal);
         if (!controller.signal.aborted) setError(null);
       } catch (reason) {
         if (!controller.signal.aborted) setError(reason);

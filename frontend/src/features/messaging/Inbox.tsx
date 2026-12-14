@@ -11,6 +11,7 @@ import { RequestError } from '@/components/ui/RequestError';
 import { conversationUrl, inboxPage } from './api';
 import { isUnavailable, usePolling } from './usePolling';
 
+import type { InboxUnreadEvent } from './inboxUnread';
 import { CommunityChat } from './CommunityChat';
 
 import { isCommunityRoom, roomNames } from './communityRooms';
@@ -103,9 +104,15 @@ function ConversationList({
   const read = useCallback(
     async (signal: AbortSignal) => {
       const result = await inboxPage(cursor, signal);
-      if (!signal.aborted) setPage(result);
+      if (signal.aborted) return;
+      setPage(result);
+      window.dispatchEvent(
+        new CustomEvent<InboxUnreadEvent>('la-moto:inbox-unread', {
+          detail: { userId, count: result.unread.listing + result.unread.map },
+        }),
+      );
     },
-    [cursor],
+    [cursor, userId],
   );
   const { error, refresh } = usePolling(read);
   if (isUnavailable(error))

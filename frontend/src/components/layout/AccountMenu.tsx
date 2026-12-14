@@ -2,9 +2,10 @@ import { useSelection } from '@/features/saved/selection';
 import { t } from '@/lib/language';
 import { ProfileAvatar } from '@/features/auth/ProfileAvatar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useMatch } from 'react-router-dom';
 import { type Account } from '@/features/auth/AuthContext';
 import { SignOutButton } from '@/features/auth/SignOutButton';
+import { isCommunityRoom } from '@/features/messaging/communityRooms';
 import { usePolling } from '@/features/messaging/usePolling';
 import { getJson, requestJson } from '@/lib/api';
 
@@ -18,14 +19,29 @@ export function AccountMenu({ user }: { user: Account }) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const read = useCallback(async (signal: AbortSignal) => {
-    const result = await getJson('/api/v1/me/conversations/unread', signal);
-    if (!signal.aborted) {
-      setCount(result.count);
-      syncUnreadAppBadge(result.count);
-    }
+  const messagesRoute = useMatch('/profile/messages');
+  const showingInbox =
+    !!messagesRoute && !isCommunityRoom(new URLSearchParams(location.search).get('room'));
+  const updateCount = useCallback((value: number) => {
+    setCount(value);
+    syncUnreadAppBadge(value);
   }, []);
-  const { refresh } = usePolling(read, 15000);
+  useEffect(() => {
+    if (!showingInbox) return;
+    function receive({ detail }: WindowEventMap['la-moto:inbox-unread']) {
+      if (detail.userId === user.id) updateCount(detail.count);
+    }
+    window.addEventListener('la-moto:inbox-unread', receive);
+    return () => window.removeEventListener('la-moto:inbox-unread', receive);
+  }, [showingInbox, user.id, updateCount]);
+  const read = useCallback(
+    async (signal: AbortSignal) => {
+      const result = await getJson('/api/v1/me/conversations/unread', signal);
+      if (!signal.aborted) updateCount(result.count);
+    },
+    [updateCount],
+  );
+  const { refresh } = usePolling(showingInbox ? null : read, 15000);
   const heartbeat = useCallback(async (signal: AbortSignal) => {
     if (!document.hidden)
       await requestJson('/api/v1/me/conversations/presence', { method: 'POST', signal });
