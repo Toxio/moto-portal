@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { usePolling } from '@/features/messaging/usePolling';
 import { requestJson } from '@/lib/api';
 import { locale, t } from '@/lib/language';
+import { useForumDraft } from '@/features/forum/useForumDraft';
 import { useLanguage } from '@/hooks/useLanguage';
 
 const sections: Record<string, [string, string]> = {
@@ -100,22 +101,63 @@ function Categories() {
     </div>
   );
 }
+function DiscardDialog({ stay, discard }: { stay: () => void; discard: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="discard-forum-draft"
+      onCancel={(event) => {
+        event.preventDefault();
+        stay();
+      }}
+      className="fixed inset-0 m-auto w-[min(90vw,26rem)] rounded-xl border border-white/15 bg-zinc-900 p-5 text-white backdrop:bg-black/70"
+    >
+      <h2 id="discard-forum-draft" className="text-xl font-semibold">
+        {t('Удалить черновик?')}
+      </h2>
+      <p className="my-4 text-zinc-300">{t('Вы потеряете текст и прикреплённое фото.')}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={stay}>{t('Продолжить писать')}</Button>
+        <Button variant="secondary" onClick={discard}>
+          {t('Удалить черновик')}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
 function Editor({
   topic,
+  editor,
   busy,
   submit,
 }: {
   topic: boolean;
+  editor: ReturnType<typeof useForumDraft>;
   busy: boolean;
   submit: (title: string, body: string, photo?: string) => Promise<boolean>;
 }) {
-  const [title, setTitle] = useState(''),
-    [body, setBody] = useState('');
-  const [photo, setPhoto] = useState<string>(),
-    [preparing, setPreparing] = useState(false),
-    [photoError, setPhotoError] = useState('');
+  const {
+    draft: { title, body, photo },
+    update,
+    preparing,
+    setPreparing,
+  } = editor;
+  const [photoError, setPhotoError] = useState('');
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   async function choose(file?: File) {
-    setPhoto(undefined);
     setPhotoError('');
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
@@ -126,13 +168,12 @@ function Editor({
     try {
       const blob = await uploadBody(file, 3 * 1024 * 1024);
       const reader = new FileReader();
-      setPhoto(
-        await new Promise<string>((resolve, reject) => {
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        }),
-      );
+      const photo = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      if (active.current) update({ photo });
     } catch {
       setPhotoError(t('Не удалось открыть файл.'));
     } finally {
@@ -141,11 +182,7 @@ function Editor({
   }
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (await submit(title.trim(), body.trim(), photo)) {
-      setTitle('');
-      setBody('');
-      setPhoto(undefined);
-    }
+    await submit(title.trim(), body.trim(), photo);
   }
   return (
     <form onSubmit={save} className={panel + ' space-y-3'}>
@@ -156,7 +193,8 @@ function Editor({
             className={field}
             value={title}
             maxLength={150}
-            onChange={(e) => setTitle(e.target.value)}
+            disabled={busy}
+            onChange={(e) => update({ title: e.target.value })}
           />
         </label>
       )}
@@ -167,7 +205,8 @@ function Editor({
           rows={4}
           value={body}
           maxLength={8000}
-          onChange={(e) => setBody(e.target.value)}
+          disabled={busy}
+          onChange={(e) => update({ body: e.target.value })}
         />
       </label>
       <label className="block text-sm text-zinc-300">
@@ -184,7 +223,12 @@ function Editor({
       {photo && (
         <div className="flex items-center gap-3">
           <img src={photo} alt={t('Фото')} className="size-16 rounded-lg object-cover" />
-          <button className={small} type="button" onClick={() => setPhoto(undefined)}>
+          <button
+            className={small}
+            type="button"
+            disabled={busy || preparing}
+            onClick={() => update({ photo: undefined })}
+          >
             {t('Убрать фото')}
           </button>
         </div>
@@ -217,7 +261,9 @@ function Discussion({
     ? '/moderation?view=' + (hidden ? 'hidden' : 'reports') + '&page=' + page
     : (id ? '/topics/' + id : '/categories/' + category) + '?page=' + page;
   const { data, error, refresh } = useRead<Feed>(base + url);
-  const [writing, setWriting] = useState(false),
+  const editor = useForumDraft(JSON.stringify(['forum-draft', user?.id, category, id]));
+  const [cancelRequested, setCancelRequested] = useState(false);
+  const [writing, setWriting] = useState(!id && !queue && !!user && editor.dirty),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
   const [prompt, setPrompt] = useState<{ id: number; action: string } | null>(null),
@@ -328,7 +374,7 @@ function Discussion({
       </>
     );
   }
-  if (error || !data) return <Load error={error} retry={refresh} />;
+  if (!data) return <Load error={error} retry={refresh} />;
   if (id && data.topic?.category !== category) return <p>{t('Публикация недоступна.')}</p>;
   const topic = data.topic;
   function flags(e: Entry) {
@@ -420,6 +466,20 @@ function Discussion({
   }
   return (
     <div className="space-y-4">
+      {(cancelRequested || editor.blocker.state === 'blocked') && (
+        <DiscardDialog
+          stay={() => {
+            editor.blocker.reset?.();
+            setCancelRequested(false);
+          }}
+          discard={() => {
+            editor.clear();
+            setCancelRequested(false);
+            if (editor.blocker.state === 'blocked') editor.blocker.proceed();
+            else setWriting(false);
+          }}
+        />
+      )}
       {queue ? (
         <nav className="flex gap-4">
           <Link className={!hidden ? 'text-accent' : ''} to="/forum/moderation">
@@ -435,12 +495,20 @@ function Discussion({
           {article(topic)}
         </>
       ) : (
-        <Button onClick={() => (user ? setWriting(!writing) : openAuthModal())}>
+        <Button
+          disabled={busy || editor.preparing}
+          onClick={() => {
+            if (!user) openAuthModal();
+            else if (writing && editor.dirty) setCancelRequested(true);
+            else setWriting(!writing);
+          }}
+        >
           {t(writing ? 'Отмена' : 'Новая тема')}
         </Button>
       )}
       {writing && (
         <Editor
+          editor={editor}
           topic
           busy={busy}
           submit={(title, body, photo) =>
@@ -451,6 +519,7 @@ function Discussion({
                 body,
                 photo,
               });
+              editor.clear();
               nav(topicUrl(category, result.id));
             })
           }
@@ -494,6 +563,7 @@ function Discussion({
         !topic.locked &&
         (user ? (
           <Editor
+            editor={editor}
             topic={false}
             busy={busy}
             submit={(_, body, photo) =>
@@ -502,6 +572,7 @@ function Discussion({
                   body,
                   photo,
                 });
+                editor.clear();
                 if (page !== result.page) toPage(result.page);
               })
             }
