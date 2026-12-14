@@ -116,7 +116,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
     it('shares captioned photos and photo-only messages with members of a community room', async () => {
       const author = await actor('Фотограф');
       const reader = await actor('Механик');
-      const url = '/api/v1/community/repair/messages';
+      const url = '/api/v1/community/general/messages';
       const png = await sharp({ create: { width: 500, height: 300, channels: 3, background: 'red' } })
         .png().toBuffer();
       const photo = 'data:image/png;base64,' + png.toString('base64');
@@ -139,36 +139,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(image.statusCode, image.body).toBe(200);
         expect(image.headers['cache-control']).toContain('no-store');
         expect(await sharp(image.rawPayload).metadata()).toMatchObject({ format: 'webp', width });
-        expect((await app.inject({ url: path.replace('/repair/', '/rides/'), headers: reader.headers })).statusCode).toBe(404);
+        expect((await app.inject({ url: path.replace('/general/', '/rides/'), headers: reader.headers })).statusCode).toBe(400);
       }
       const history = await app.inject({ url, headers: reader.headers });
       expect(history.json().items).toContainEqual(saved.json());
       expect(history.body).not.toContain('base64');
     });
-    it('keeps general, repair and ride histories separate', async () => {
-      const author = await actor('Автор');
-      const reader = await actor('Читатель');
-      const texts = { general: 'Привет!', repair: 'Как заменить цепь?', rides: 'Кто едет в субботу?' };
-      const clientMessageId = randomUUID();
-      const url = (room: string) => '/api/v1/community/' + room + '/messages';
-      for (const [room, text] of Object.entries(texts)) {
-        const response = await app.inject({
-          method: 'POST', url: url(room), headers: author.headers, payload: { text, clientMessageId },
+    it('rejects reading and posting to retired community rooms', async () => {
+      const rider = await actor('Байкер');
+      for (const room of ['repair', 'rides', 'unknown']) {
+        const url = '/api/v1/community/' + room + '/messages';
+        expect((await app.inject({ url, headers: rider.headers })).statusCode).toBe(400);
+        const reply = await app.inject({
+          method: 'POST', url, headers: rider.headers,
+          payload: { text: 'Тест', clientMessageId: randomUUID() },
         });
-        expect(response.statusCode, response.body).toBe(200);
+        expect(reply.statusCode).toBe(400);
       }
-      for (const [room, text] of Object.entries(texts)) {
-        const feed = await app.inject({ url: url(room), headers: reader.headers });
-        expect(feed.statusCode).toBe(200);
-        const own = feed.json().items.filter((item: { senderId: string }) => item.senderId === author.id);
-        expect(own).toEqual([expect.objectContaining({ text })]);
-        expect((await app.inject({ url: url(room) })).statusCode).toBe(401);
-      }
-      const invalid = await app.inject({
-        method: 'POST', url: url('unknown'), headers: author.headers,
-        payload: { text: 'Тест', clientMessageId },
-      });
-      expect(invalid.statusCode).toBe(400);
     });
     it('publishes exchange terms, delivers one private message and lets either participant close the offer', async () => {
       const { buyer, seller, listingId, chat } = await setup();

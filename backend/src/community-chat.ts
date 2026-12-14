@@ -8,7 +8,7 @@ import { DraftError } from './drafts/access.js';
 import { messageBody } from './chat-schemas.js';
 
 const path = '/api/v1/community/:room/messages';
-const roomNames = ['general', 'repair', 'rides'] as const;
+const roomNames = ['general'] as const;
 type RoomParams = { room: (typeof roomNames)[number] };
 const params = {
   type: 'object',

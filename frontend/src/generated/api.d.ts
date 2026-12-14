@@ -4136,7 +4136,7 @@ export interface operations {
       };
       header?: never;
       path: {
-        room: 'general' | 'repair' | 'rides';
+        room: 'general';
       };
       cookie?: never;
     };
@@ -4193,7 +4193,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        room: 'general' | 'repair' | 'rides';
+        room: 'general';
       };
       cookie?: never;
     };
@@ -4292,7 +4292,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        room: 'general' | 'repair' | 'rides';
+        room: 'general';
         id: number;
         variant: 'full' | 'thumb';
       };

@@ -3565,7 +3565,7 @@
             "required": false
           },
           {
-            "schema": { "type": "string", "enum": ["general", "repair", "rides"] },
+            "schema": { "type": "string", "enum": ["general"] },
             "in": "path",
             "name": "room",
             "required": true
@@ -3657,7 +3657,7 @@
         },
         "parameters": [
           {
-            "schema": { "type": "string", "enum": ["general", "repair", "rides"] },
+            "schema": { "type": "string", "enum": ["general"] },
             "in": "path",
             "name": "room",
             "required": true
@@ -3748,7 +3748,7 @@
         "operationId": "readCommunityPhoto",
         "parameters": [
           {
-            "schema": { "type": "string", "enum": ["general", "repair", "rides"] },
+            "schema": { "type": "string", "enum": ["general"] },
             "in": "path",
             "name": "room",
             "required": true
