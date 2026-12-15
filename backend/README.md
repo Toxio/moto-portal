@@ -121,7 +121,7 @@ Fastify сверяет текущую роль с PostgreSQL на каждый �
 
 Для production примени миграции, задай `APP_ORIGIN` равным HTTPS-адресу фронтенда и укажи на бэкенде следующие переменные.
 
-- `CHAT_LISTEN_DATABASE_URL` — **прямой** URL той же PostgreSQL из панели провайдера. Рабочий `DATABASE_URL` может по-прежнему использовать пул. Транзакционный пул может принять команду LISTEN, но не доставить события. [Подключения Prisma Postgres](https://www.prisma.io/docs/postgres/database/connecting-to-your-database)
+- Для Prisma Postgres API использует `DATABASE_URL` с прямым хостом `db.prisma.io`. Для другого хоста задай `CHAT_LISTEN_DATABASE_URL` с прямым подключением к той же базе. Транзакционный пул может принять команду LISTEN и пропустить уведомления. [Подключения Prisma Postgres на Vercel](https://www.prisma.io/docs/guides/postgres/vercel)
 - `CHAT_WS_SECRET` — общий для экземпляров этого окружения секрет. Сгенерируй его через `openssl rand -hex 32`. Бэкенд выдаёт вошедшей вкладке билет на 30 секунд через POST с CSRF-проверкой.
 - `CHAT_WS_ORIGIN` — публичный HTTPS-адрес бэкенда без пути, если фронтенд и API размещены в разных проектах Vercel. Браузер получает билет через фронтенд, а защищённый WebSocket открывает непосредственно на бэкенде. На Vercel для API нужен Fluid compute. При едином домене прокси должен пропускать WebSocket Upgrade на `/api/v1/me/chat-live`. [Поддержка WebSocket в Vercel Functions](https://vercel.com/changelog/websocket-support-is-now-in-public-beta)
 

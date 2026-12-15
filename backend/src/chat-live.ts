@@ -17,8 +17,12 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
   const local = process.env.NODE_ENV !== 'production';
   const secret = process.env.CHAT_WS_SECRET;
   const key = secret && secret.length >= 32 ? Buffer.from(secret) : local ? randomBytes(32) : null;
+  const defaultUrl = process.env.DATABASE_URL;
+  // The Prisma Postgres integration provides a direct endpoint and a separate pooler.
+  const directPrisma =
+    defaultUrl && URL.canParse(defaultUrl) && new URL(defaultUrl).hostname === 'db.prisma.io';
   const database =
-    process.env.CHAT_LISTEN_DATABASE_URL || (local ? process.env.DATABASE_URL : undefined);
+    process.env.CHAT_LISTEN_DATABASE_URL || (local || directPrisma ? defaultUrl : undefined);
   const endpoint = (process.env.CHAT_WS_ORIGIN || '') + path;
   const users = new Map<string, Map<WebSocket, Peer>>();
   let listener: Client | undefined;
