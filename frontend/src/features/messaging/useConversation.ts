@@ -64,7 +64,7 @@ export function useConversation(id: string) {
     },
     [id, merge],
   );
-  const { error, refresh } = usePolling(read);
+  const { error, refresh } = usePolling(read, 5000, 5000, id);
 
   useEffect(() => () => olderRequest.current?.abort(), []);
   async function loadOlder() {

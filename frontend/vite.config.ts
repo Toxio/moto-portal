@@ -9,6 +9,7 @@ const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3001';
 export default defineConfig({
   server: {
     proxy: {
+      '/api/v1/me/chat-live': { target: apiTarget, ws: true },
       '/api': apiTarget,
       '/admin': apiTarget,
     },

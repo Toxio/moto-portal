@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { connectChatLive } from '@/features/messaging/chatLive';
 import { syncUnreadAppBadge } from '@/lib/pwa';
 import { reconcilePushDevice } from '@/lib/webPush';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -21,6 +22,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const revision = useRef(0);
   const language = useLanguage();
   const userId = user?.id ?? null;
+  useEffect(() => {
+    if (userId) return connectChatLive(userId);
+  }, [userId]);
   useEffect(() => {
     if (loading || unavailable) return;
     const controller = new AbortController();

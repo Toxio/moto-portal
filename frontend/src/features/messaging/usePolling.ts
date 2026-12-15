@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { chatLiveConnected, onChatChange } from './chatLive';
 import { ApiError } from '@/lib/api';
 
 export function isUnavailable(error: unknown) {
@@ -10,6 +11,7 @@ export function usePolling(
   read: ((signal: AbortSignal) => Promise<void | string>) | null,
   intervalMs = 5000,
   maxIntervalMs = intervalMs,
+  liveScope?: string,
 ) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<unknown>(null);
@@ -21,6 +23,7 @@ export function usePolling(
     const controller = new AbortController();
     let timer: number;
     let busy = false;
+    let pending = false;
     let firstRead = true;
     let previousSnapshot: string | undefined;
     let unchangedOnce = false;
@@ -35,6 +38,7 @@ export function usePolling(
       firstRead = false;
       window.clearTimeout(timer);
       busy = true;
+      let errorDuringRead = false;
       try {
         const snapshot = await run(controller.signal);
         // A reader can return a snapshot to slow down after two unchanged responses.
@@ -44,29 +48,41 @@ export function usePolling(
         previousSnapshot = typeof snapshot === 'string' ? snapshot : undefined;
         if (!controller.signal.aborted) setError(null);
       } catch (reason) {
+        errorDuringRead = true;
         resetDelay();
         if (!controller.signal.aborted) setError(reason);
         if (isUnavailable(reason)) return;
       } finally {
         busy = false;
       }
-      if (!controller.signal.aborted) timer = window.setTimeout(poll, delay);
+      if (controller.signal.aborted) return;
+      if (pending) {
+        pending = false;
+        timer = window.setTimeout(poll, 0);
+      } else if (liveScope && chatLiveConnected() && !errorDuringRead) {
+        // Metadata such as online presence can expire without a message event.
+        if (liveScope !== 'unread') timer = window.setTimeout(poll, 120000);
+      } else timer = window.setTimeout(poll, delay);
     }
     function resume() {
       if (document.hidden) return;
       resetDelay();
-      void poll();
+      if (busy) pending = true;
+      else void poll();
     }
+    const unsubscribe =
+      liveScope && onChatChange(liveScope === 'unread' ? 'all' : liveScope, resume);
     void poll();
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('online', resume);
     return () => {
+      if (unsubscribe) unsubscribe();
       controller.abort();
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', resume);
     };
-  }, [read, attempt, intervalMs, maxIntervalMs]);
+  }, [read, attempt, intervalMs, maxIntervalMs, liveScope]);
 
   return { error, refresh };
 }

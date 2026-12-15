@@ -114,7 +114,7 @@ function ConversationList({
     },
     [cursor, userId],
   );
-  const { error, refresh } = usePolling(read, 5000, 30000);
+  const { error, refresh } = usePolling(read, 5000, 30000, 'all');
   if (isUnavailable(error))
     return <p role="alert">{t('Переписки недоступны для этого аккаунта.')}</p>;
   return (

@@ -33,6 +33,9 @@ services:
     environment:
       DATABASE_URL: &database-url postgresql://la_moto:${APP_DB_PASSWORD}@db:5432/la_moto
       APP_ORIGIN: ${APP_ORIGIN:?set the frontend HTTPS origin}
+      CHAT_LISTEN_DATABASE_URL: *database-url
+      CHAT_WS_SECRET: ${CHAT_WS_SECRET:-}
+      CHAT_WS_ORIGIN: ${CHAT_WS_ORIGIN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}

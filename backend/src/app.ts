@@ -1,3 +1,4 @@
+import { registerChatLive } from './chat-live.js';
 import { registerAnalytics } from './analytics.js';
 import { registerForum } from './forum.js';
 import { registerListingReports } from './listing-reports.js';
@@ -121,6 +122,7 @@ export async function buildApp({
       throw new DraftError(403, 'FORBIDDEN', 'Недопустимый источник запроса.');
     }
   });
+  await registerChatLive(app, db, oauth.origin);
   registerSessionRoutes(app, db, {
     devLogin: Boolean(draftOwner),
     providers: Object.keys(oauth.providers),

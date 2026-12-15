@@ -6,6 +6,7 @@ import { Link, useLocation, useMatch } from 'react-router-dom';
 import { type Account } from '@/features/auth/AuthContext';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { isCommunityRoom } from '@/features/messaging/communityRooms';
+import { chatLiveConnected } from '@/features/messaging/chatLive';
 import { usePolling } from '@/features/messaging/usePolling';
 import { getJson, requestJson } from '@/lib/api';
 
@@ -41,15 +42,18 @@ export function AccountMenu({ user }: { user: Account }) {
     },
     [updateCount],
   );
-  const { refresh } = usePolling(showingInbox ? null : read, 15000);
+  const { refresh } = usePolling(showingInbox ? null : read, 15000, 15000, 'unread');
   const heartbeat = useCallback(async (signal: AbortSignal) => {
     if (!document.hidden)
       await requestJson('/api/v1/me/conversations/presence', { method: 'POST', signal });
   }, []);
   usePolling(heartbeat, 45000);
   useEffect(() => {
-    window.addEventListener('la-moto:messages-read', refresh);
-    return () => window.removeEventListener('la-moto:messages-read', refresh);
+    function onRead() {
+      if (!chatLiveConnected()) refresh();
+    }
+    window.addEventListener('la-moto:messages-read', onRead);
+    return () => window.removeEventListener('la-moto:messages-read', onRead);
   }, [refresh]);
   useEffect(() => setOpen(false), [location.key]);
   useEffect(() => {
