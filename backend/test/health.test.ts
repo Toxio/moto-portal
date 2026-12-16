@@ -23,6 +23,11 @@ test('database outages affect readiness, not liveness; the API recovers without 
 test('rejects missing database settings and invalid ports at startup', () => {
   expect(() => databaseUrl('https://example.com/db')).toThrow('DATABASE_URL');
   expect(() => readConfig({})).toThrow('DATABASE_URL');
+  const direct = 'postgresql://localhost/direct';
+  const pooled = 'postgresql://localhost/pooled';
+  expect(readConfig({ VERCEL: '1', DATABASE_URL: direct, DATABASE_URL_POOLED: pooled }).databaseUrl).toBe(pooled);
+  expect(readConfig({ VERCEL: '1', DATABASE_URL: direct }).databaseUrl).toBe(direct);
+
   expect(() => readConfig({ PORT: '3.5' })).toThrow('PORT');
 });
 

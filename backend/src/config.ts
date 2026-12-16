@@ -36,6 +36,6 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     host,
     draftOwner,
     port,
-    databaseUrl: databaseUrl(env.DATABASE_URL),
+    databaseUrl: databaseUrl((env.VERCEL === '1' && env.DATABASE_URL_POOLED) || env.DATABASE_URL),
   };
 }
