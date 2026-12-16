@@ -7,12 +7,20 @@ type Props = {
   loading: boolean;
   failed: boolean;
   more: () => void;
+  autoLoad?: boolean;
 };
 
-export function ListingProgress({ page, loading, failed, more }: Props) {
+export function ListingProgress({ page, loading, failed, more, autoLoad = true }: Props) {
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!sentinel.current || !page.nextCursor || loading || failed || !window.IntersectionObserver)
+    if (
+      !autoLoad ||
+      !sentinel.current ||
+      !page.nextCursor ||
+      loading ||
+      failed ||
+      !window.IntersectionObserver
+    )
       return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -25,7 +33,7 @@ export function ListingProgress({ page, loading, failed, more }: Props) {
     );
     observer.observe(sentinel.current);
     return () => observer.disconnect();
-  }, [page.nextCursor, loading, failed, more]);
+  }, [page.nextCursor, loading, failed, more, autoLoad]);
 
   if (page.total === 0) return null;
 

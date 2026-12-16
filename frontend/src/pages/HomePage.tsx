@@ -33,10 +33,7 @@ export function HomePage() {
       imageUrl: `/api/v1/category-photos/${c.id}`,
     })),
   ];
-  const { data, loading, error, retry, more } = useListingPages(
-    '/api/v1/listings',
-    'isPremium=true&limit=3',
-  );
+  const { data, loading, error, retry, more } = useListingPages('/api/v1/listings', 'limit=3');
 
   return (
     <>
@@ -129,7 +126,7 @@ export function HomePage() {
 
         <HomeBlock block="premium">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="text-2xl font-bold">{t('Premium объявления')}</h2>
+            <h2 className="text-2xl font-bold">{t('Объявления')}</h2>
             <Link to="/listings" className="text-accent text-sm hover:underline">
               {t('Все объявления →')}
             </Link>
@@ -145,13 +142,17 @@ export function HomePage() {
                   </ListingCardExposure>
                 ))}
           </div>
-          {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
-          {error && (
-            <RequestError message={t('Не удалось загрузить премиум-объявления.')} retry={retry} />
+          {data && (
+            <ListingProgress
+              autoLoad={false}
+              page={data}
+              loading={loading}
+              failed={!!error}
+              more={more}
+            />
           )}
-          {data?.items.length === 0 && (
-            <p className="text-muted">{t('Премиум-объявлений пока нет.')}</p>
-          )}
+          {error && <RequestError message={t('Не удалось загрузить объявления.')} retry={retry} />}
+          {data?.items.length === 0 && <p className="text-muted">{t('Объявлений пока нет.')}</p>}
         </HomeBlock>
         <HomeEventsSection />
         <GameTeaser />
