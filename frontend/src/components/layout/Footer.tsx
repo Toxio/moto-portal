@@ -4,7 +4,7 @@ import { SupportForm } from './SupportForm';
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-white/10 bg-[#141416]">
-      <div className="mx-auto max-w-7xl px-4 py-3">
+      <div className="mx-auto max-w-7xl px-4 pt-3 pb-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6">
           <Link
             to="/"
@@ -22,20 +22,18 @@ export function Footer() {
             </a>
           </div>
         </div>
-        <div className="grid gap-1 py-2 text-center text-xs text-zinc-400">
-          <p>© 2026 La Moto.</p>
-          <p>
-            Developed by{' '}
-            <a
-              href="https://www.itgenius.com.ua/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent underline-offset-4 hover:underline"
-            >
-              IT Genius
-            </a>
-          </p>
-        </div>
+        <p className="text-muted mt-6 text-center text-xs">© 2026 La Moto.</p>
+        <p className="text-muted mt-2 text-center text-xs">
+          Developed by{' '}
+          <a
+            href="https://www.itgenius.com.ua/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-accent hover:text-accent/80 transition"
+          >
+            IT Genius
+          </a>
+        </p>
       </div>
     </footer>
   );
