@@ -467,7 +467,7 @@ function PriceFields({ query, perItem }: { query: ListingQuery; perItem?: boolea
       <label>
         <span className="text-muted mb-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
           {t('Валюта цены')}
-          <span className="text-xs">{t('Пересчёт по курсу НБУ')}</span>
+          <span className="text-[11px]">({t('Пересчёт по курсу НБУ')})</span>
         </span>
         <Select
           name="currency"
