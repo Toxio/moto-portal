@@ -44,7 +44,6 @@ const ModelsPage = lazy(() =>
 const GamePage = lazy(() => import('@/game/GamePage').then((m) => ({ default: m.GamePage })));
 
 const ListingDraftPage = lazy(() => import('@/pages/ListingDraftPage'));
-const SearchDialogPage = lazy(() => import('@/pages/SearchDialogPage'));
 
 function PageLoader() {
   return (
@@ -165,14 +164,6 @@ const router = createBrowserRouter([
       },
       { path: 'status', element: <ServiceStatusPage /> },
       { path: 'search', element: <SearchPage /> },
-      {
-        path: 'search/dialog',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <SearchDialogPage />
-          </Suspense>
-        ),
-      },
     ],
   },
 ]);
