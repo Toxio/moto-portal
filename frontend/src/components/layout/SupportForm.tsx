@@ -49,32 +49,18 @@ export function SupportForm() {
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="secondary"
         aria-haspopup="dialog"
         aria-controls={id}
-        className="h-[46px] shrink-0"
+        className="min-h-11 cursor-pointer text-sm text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
         onClick={() => {
           if (sent) setSent(false);
           dialog.current?.showModal();
         }}
       >
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        >
-          <path d="M21 14a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z" />
-          <path d="M7 8h10M7 12h7" />
-        </svg>
-        {t('Написать в поддержку')}
-      </Button>
+        {t('Поддержка')}
+      </button>
       <dialog
         id={id}
         ref={dialog}
