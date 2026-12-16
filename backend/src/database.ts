@@ -1,7 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 
 export function connectDatabase(url: string) {
-  const prisma = new PrismaClient({ datasourceUrl: url });
+  const datasource = new URL(url);
+  // Vercel scales instances independently. Queue concurrent reads within each instance.
+  if (process.env.VERCEL === '1') datasource.searchParams.set('connection_limit', '1');
+  const prisma = new PrismaClient({ datasourceUrl: datasource.href });
   return {
     prisma,
     check: async () => {
