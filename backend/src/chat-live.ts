@@ -1,5 +1,6 @@
+import { mapLivePeers, registerMapLive } from './map-live.js';
 import { randomBytes } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import websocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
 import { Client } from 'pg';
@@ -25,16 +26,20 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
     process.env.CHAT_LISTEN_DATABASE_URL || (local || directPrisma ? defaultUrl : undefined);
   const endpoint = (process.env.CHAT_WS_ORIGIN || '') + path;
   const users = new Map<string, Map<WebSocket, Peer>>();
+  const maps = mapLivePeers();
+  let mapAvailable = false;
   let listener: Client | undefined;
   let listening: Promise<void> | undefined;
   function stopListener() {
     const client = listener;
+    mapAvailable = false;
     listener = undefined;
     listening = undefined;
     void client?.end().catch(() => {});
   }
 
   function listen() {
+    if (!database) return Promise.reject(new Error('Missing direct database connection'));
     if (listening) return listening;
     const client = new Client({
       connectionString: database,
@@ -45,11 +50,12 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
     const lost = () => {
       if (listener !== client) return;
       stopListener();
+      for (const socket of maps.sockets.keys()) socket.terminate();
       for (const peers of users.values()) for (const socket of peers.keys()) socket.terminate();
     };
     client.on('error', lost);
     client.on('end', lost);
-    client.on('notification', ({ payload }) => {
+    client.on('notification', ({ channel, payload }) => {
       if (!payload || listener !== client) return;
       let event;
       try {
@@ -57,6 +63,7 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
       } catch {
         return;
       }
+      if (channel === 'la_moto_map_live') return maps.notify(event);
       if (!Array.isArray(event?.users)) return;
       for (const user of event.users) {
         const peers = users.get(user);
@@ -74,12 +81,40 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
       }
     });
     listening = client.connect().then(async () => {
-      await client.query('LISTEN la_moto_chat_live');
+      await client.query('LISTEN la_moto_chat_live; LISTEN la_moto_map_live');
+      const result = await client.query(
+        "SELECT to_regprocedure('notify_map_live()') IS NOT NULL AS installed",
+      );
+      if (listener === client) mapAvailable = result.rows[0].installed;
     });
     return listening;
   }
 
   await app.register(websocket, { options: { maxPayload: 2048, perMessageDeflate: false } });
+  async function checkOrigin(request: FastifyRequest) {
+    const source = request.headers.origin;
+    const localOrigin =
+      local &&
+      source &&
+      URL.canParse(source) &&
+      isLoopback(new URL(source).hostname) &&
+      isLoopback(request.hostname);
+    if (!source || (source !== origin && !localOrigin))
+      throw new DraftError(403, 'FORBIDDEN', 'Forbidden');
+  }
+  function release() {
+    if (!users.size && !maps.sockets.size) stopListener();
+  }
+  registerMapLive(
+    app,
+    maps,
+    checkOrigin,
+    async () => {
+      await listen();
+      if (!mapAvailable) throw new Error('Map live migration unavailable');
+    },
+    release,
+  );
   app.post(
     path + '/ticket',
     {
@@ -119,17 +154,7 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
     {
       websocket: true,
       schema: { hide: true },
-      preValidation: async (request) => {
-        const source = request.headers.origin;
-        const localOrigin =
-          local &&
-          source &&
-          URL.canParse(source) &&
-          isLoopback(new URL(source).hostname) &&
-          isLoopback(request.hostname);
-        if (!source || (source !== origin && !localOrigin))
-          throw new DraftError(403, 'FORBIDDEN', 'Forbidden');
-      },
+      preValidation: checkOrigin,
     },
     (socket) => {
       let user: string | undefined;
@@ -146,7 +171,7 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
         const peers = users.get(user);
         peers?.delete(socket);
         if (!peers?.size) users.delete(user);
-        if (!users.size) stopListener();
+        release();
       });
       let started = false;
       socket.on('message', async (data) => {

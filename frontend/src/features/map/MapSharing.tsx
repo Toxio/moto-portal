@@ -6,11 +6,18 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
 
+import {
+  locate,
+  shouldPublish,
+  positionInterval,
+  type Location,
+  type PublishedPosition,
+} from './mapPosition';
 import { sosReasons, type MapSos } from './sos';
 
 const path = '/api/v1/me/map-presence';
 type Initial = ResponseBody<typeof path>['presence'];
-export type Location = { lat: number; lng: number };
+
 const actionSize = 'min-h-11 w-full sm:w-56';
 const sosStyle = actionSize + ' border border-red-500 bg-red-950 text-red-100 hover:bg-red-900';
 type Props = {
@@ -20,23 +27,6 @@ type Props = {
   onShare: (region: string, point: Location) => void;
   onHide: () => void;
 };
-function locate(): Promise<Location> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error(t('Геолокация недоступна в этом браузере.')));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) =>
-        resolve({
-          lat: Math.round(coords.latitude * 100) / 100,
-          lng: Math.round(coords.longitude * 100) / 100,
-        }),
-      (e) => reject(e),
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 },
-    );
-  });
-}
 function failure(e: unknown) {
   if (e instanceof ApiError) return e.message;
   if (e && typeof e === 'object' && 'code' in e && e.code === 1)
@@ -101,6 +91,7 @@ function SharingForm({
     );
     return () => clearTimeout(timer);
   }, [sos, onHide]);
+  const lastSent = useRef<PublishedPosition | null>(null);
   const [version, setVersion] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -138,14 +129,20 @@ function SharingForm({
       pending = true;
       try {
         const point = await locate();
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || document.hidden) return;
+        const last = lastSent.current;
+        const at = Date.now();
+        if (!shouldPublish(last, point, at)) return;
         await requestApi(path, {
           method: 'PATCH',
           signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...point, version }),
         });
-        if (!controller.signal.aborted) setNotice('');
+        if (!controller.signal.aborted) {
+          lastSent.current = { ...point, at };
+          setNotice('');
+        }
       } catch (e) {
         if (controller.signal.aborted) return;
         if (e instanceof ApiError && e.status === 409) {
@@ -159,7 +156,7 @@ function SharingForm({
         pending = false;
       }
     }
-    const timer = window.setInterval(() => void tick(), 45000);
+    const timer = window.setInterval(() => void tick(), positionInterval);
     document.addEventListener('visibilitychange', tick);
     return () => {
       controller.abort();
@@ -173,6 +170,7 @@ function SharingForm({
     try {
       const point = await locate();
       if (!mounted.current) return;
+      const at = Date.now();
       const result = await requestJson<{ version: string }>(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -186,6 +184,7 @@ function SharingForm({
       });
       if (!mounted.current) return;
       setPublished(true);
+      lastSent.current = { ...point, at };
       setVersion(result.version);
       onShare(defaultRegion, point);
     } catch (e) {

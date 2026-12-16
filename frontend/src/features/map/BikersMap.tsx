@@ -14,7 +14,8 @@ import { useMapBikers } from '@/hooks/useMapBikers';
 import { REGIONS } from '@/lib/types';
 import { getRegionCenter } from './mapUtils';
 import { profileMapRegion } from './mapDefaults';
-import { MapSharing, type Location } from './MapSharing';
+import type { Location } from './mapPosition';
+import { MapSharing } from './MapSharing';
 import { MapFrame, RiderMarker } from './MapFrame';
 
 type View = { region: string; point?: Location };

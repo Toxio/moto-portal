@@ -1,3 +1,4 @@
+import { mapViewProperties, checkBounds, type MapView } from './map-live.js';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient, MapPresence } from '@prisma/client';
@@ -77,7 +78,10 @@ const marker = {
   lat: latitude,
   lng: longitude,
   allowMapMessages: { type: 'boolean' },
+  contactsOnly: { type: 'boolean' },
   isOnline: { type: 'boolean' },
+  seenAt: { type: 'string', format: 'date-time' },
+  sosOnly: { type: 'boolean' },
 };
 const day = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Kyiv',
@@ -91,21 +95,12 @@ export const visibleSince = (online: boolean) =>
   new Date(Date.now() - (online ? 2 * 60 : 24 * 3600) * 1000);
 type Position = { lat: number; lng: number };
 type Details = { region: string; bikeType: string; kmToday: number };
-type Query = {
-  riderId?: string;
-  region?: string;
-  mode?: 'online' | 'all';
-  west?: number;
-  east?: number;
-  south?: number;
-  north?: number;
-};
 const version = { type: 'string', format: 'uuid' };
 const error = { $ref: 'ApiError#' };
 const errors = { 400: error, 401: error, 403: error };
 
 export function registerMap(app: FastifyInstance, db: PrismaClient) {
-  app.get<{ Querystring: Query }>(
+  app.get<{ Querystring: MapView }>(
     '/api/v1/map/bikers',
     {
       schema: {
@@ -113,26 +108,19 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
         querystring: {
           type: 'object',
           additionalProperties: false,
-          properties: {
-            region,
-            riderId: { type: 'string', minLength: 1, maxLength: 200 },
-            mode: { type: 'string', enum: ['online', 'all'] },
-            west: longitude,
-            east: longitude,
-            south: latitude,
-            north: latitude,
-          },
+          properties: mapViewProperties,
         },
         response: {
           200: {
             type: 'object',
-            required: ['items', 'hasMore'],
+            required: ['items', 'hasMore', 'asOf'],
             properties: {
               items: {
                 type: 'array',
                 items: { type: 'object', required: Object.keys(marker), properties: marker },
               },
               hasMore: { type: 'boolean' },
+              asOf: { type: 'string', format: 'date-time' },
             },
           },
           400: error,
@@ -142,9 +130,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
     async (req, reply) => {
       reply.header('Cache-Control', 'private, no-store');
       const { west, east, south, north, region, mode = 'online' } = req.query;
-      const bounds = [west, east, south, north].filter((v) => v !== undefined);
-      if (bounds.length && (bounds.length !== 4 || south! > north! || west! > east!))
-        throw new DraftError(400, 'INVALID_BOUNDS', 'Некорректная область карты.');
+      checkBounds(req.query);
       const rows = await db.mapPresence.findMany({
         where: {
           region,
@@ -193,6 +179,7 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
       );
       const cutoff = visibleSince(true);
       return {
+        asOf: new Date().toISOString(),
         items: page.map((r) => ({
           sos: activeSos(r),
           id: r.userId,
@@ -206,8 +193,11 @@ export function registerMap(app: FastifyInstance, db: PrismaClient) {
           lat: r.lat,
           lng: r.lng,
           kmToday: kmToday(r),
+          contactsOnly: !r.user.allowMapMessages,
           allowMapMessages: r.user.allowMapMessages || contacts.has(r.userId),
           isOnline: r.seenAt > cutoff,
+          seenAt: r.seenAt.toISOString(),
+          sosOnly: r.sosOnly,
         })),
         hasMore: rows.length > 300,
       };
