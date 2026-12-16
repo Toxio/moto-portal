@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { apiUrl, requestJson, type ResponseBody } from '@/lib/api';
+import { delay } from '@/lib/utils';
+import { ApiError, apiUrl, requestJson, type ResponseBody } from '@/lib/api';
 
 type ItemsByPath = {
   '/api/v1/listings': ResponseBody<'/api/v1/listings'>['items'][number];
@@ -36,8 +37,18 @@ export function useListingPages<Path extends PagePath>(
       try {
         const params = new URLSearchParams(query);
         if (cursor) params.set('cursor', cursor);
-        const page = await requestJson<ListingPage<Item>>(apiUrl(path, params.toString()), {
-          signal: controller.signal,
+        const fetchPage = () =>
+          requestJson<ListingPage<Item>>(apiUrl(path, params.toString()), {
+            signal: controller.signal,
+          });
+        const page = await fetchPage().catch(async (error: unknown) => {
+          const transient =
+            error instanceof TypeError || (error instanceof ApiError && error.status >= 500);
+          if (path !== '/api/v1/search' || cursor || !transient || controller.signal.aborted)
+            throw error;
+          await delay(500);
+          controller.signal.throwIfAborted();
+          return fetchPage();
         });
         if (!controller.signal.aborted) {
           if (!cursor) {
