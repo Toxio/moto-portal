@@ -1,3 +1,4 @@
+import { publicPhotoUrl } from './listing-photos.js';
 import { exchangeRates } from './exchange-rates.js';
 import { listingSearchExpression, motorcycleSearchNames } from './motorcycle-search-names.js';
 import { telegramChatUrl, viberChatUrl } from './phone.js';
@@ -212,6 +213,15 @@ export function listingDto(row: ListingRow) {
   };
 }
 
+function publicListingDto(row: ListingRow) {
+  const listing = listingDto(row);
+  return {
+    ...listing,
+    imageUrl: publicPhotoUrl(listing.imageUrl),
+    imageUrls: listing.imageUrls.map(publicPhotoUrl),
+  };
+}
+
 export function cursorFor(at: Date, id: string) {
   return Buffer.from(JSON.stringify([at.toISOString(), id])).toString('base64url');
 }
@@ -351,7 +361,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   }
   return {
     total,
-    items: rows.map(listingDto),
+    items: rows.map(publicListingDto),
     nextCursor,
   };
 }
@@ -502,7 +512,7 @@ export function registerCatalog(app: FastifyInstance, db: PrismaClient) {
       const importedViber = publicRow.source === 'viber' && externalId;
       const importedTelegram = publicRow.source === 'telegram' && externalId;
       return {
-        ...listingDto(publicRow),
+        ...publicListingDto(publicRow),
         ...(phone && { phone }),
         viberChatUrl: importedViber || (native && allowViber) ? viberChatUrl(phone) : undefined,
         telegramChatUrl: importedTelegram

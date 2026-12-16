@@ -1,3 +1,4 @@
+import { purgeListingPhotos } from '../listing-photos.js';
 import { randomUUID } from 'node:crypto';
 import {
   ListingCondition,
@@ -611,6 +612,7 @@ export function editRecord(db: PrismaClient, resource: ResourceId) {
       await recordStaffAction(tx, { ...event, action: 'edit' });
       return saved;
     });
+    if (resource === 'Listing') await purgeListingPhotos(recordId);
     return {
       record: json(row),
       redirectUrl: context.h.resourceUrl({ resourceId: resource }),

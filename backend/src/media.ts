@@ -1,3 +1,4 @@
+import { registerListingPhotos } from './listing-photos.js';
 import { registerProfileAvatars } from './profile-avatars.js';
 import { registerEventPhotos, cleanupEventPhotos } from './event-photos.js';
 import type { FastifyInstance } from 'fastify';
@@ -239,7 +240,17 @@ export async function registerMedia(
             status: 'ready',
             draft: {
               OR: [
-                { status: 'published', listing: { status: 'published' } },
+                {
+                  status: 'published',
+                  listing: {
+                    status: 'published',
+                    deletedAt: null,
+                    OR: [
+                      { imageUrl: '/api/v1/media/' + request.params.id },
+                      { imageUrls: { has: '/api/v1/media/' + request.params.id } },
+                    ],
+                  },
+                },
                 ...(session
                   ? [{ status: { not: 'cancelled' as const }, ownerId: session.user.id }]
                   : []),
@@ -275,6 +286,7 @@ export async function registerMedia(
     );
   }
 
+  registerListingPhotos(app, db, storage);
   registerProfileAvatars(app, db, budget);
   registerEventPhotos(app, db, storage, budget);
 

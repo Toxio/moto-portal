@@ -1,3 +1,4 @@
+import { purgeListingPhotos } from './listing-photos.js';
 import { validateMessengerPhone } from './phone.js';
 import { gearChanges } from './gear.js';
 import type { ListingStatus, Prisma, PrismaClient } from '@prisma/client';
@@ -232,7 +233,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
       const changes = fields ? cleanAnswer(fields, invalidField) : {};
       const stale = () =>
         new DraftError(409, 'STALE_LISTING', 'Объявление изменилось. Обновите список.');
-      return db.$transaction(async (tx) => {
+      const updated = await db.$transaction(async (tx) => {
         const row = await tx.listing.findFirst({
           where: { id, ownerId, deletedAt: null },
           select: { type: true, gearKind: true, dealMode: true, revision: true, status: true, phone: true, allowViber: true, allowTelegram: true },
@@ -307,6 +308,8 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         if (!count) throw stale();
         return ownedDto(await tx.listing.findUniqueOrThrow({ where: { id }, select: ownedFields }));
       });
+      if (status && status !== 'published') await purgeListingPhotos(id);
+      return updated;
     },
   );
 
@@ -343,6 +346,7 @@ export function registerOwnerListings(app: FastifyInstance, db: PrismaClient) {
         if (!row.deletedAt)
           throw new DraftError(409, 'STALE_LISTING', 'Объявление изменилось. Обновите список.');
       }
+      await purgeListingPhotos(id);
       return reply.code(204).send();
     },
   );

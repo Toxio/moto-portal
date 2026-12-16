@@ -6970,6 +6970,64 @@
         }
       }
     },
+    "/api/v1/listing-photos/{id}": {
+      "get": {
+        "operationId": "getPublicListingPhoto",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": { "application/json": { "schema": { "description": "Not modified" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-photos/{id}/thumbnail": {
+      "get": {
+        "operationId": "getPublicListingThumbnail",
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": { "application/json": { "schema": { "description": "Not modified" } } }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/avatar": {
       "put": {
         "operationId": "uploadProfileAvatar",

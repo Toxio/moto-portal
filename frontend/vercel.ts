@@ -16,9 +16,15 @@ const privateHeaders = {
 export const config = {
   framework: 'vite',
   routes: [
-    // Only dictionary artwork is public. Listing media also serves private drafts.
+    // The API project owns the tagged photo cache so edits can purge it in one place.
     ...(upstream
       ? [
+          {
+            src: '^/(api/v1/listing-photos/[0-9a-fA-F-]{36}(?:/thumbnail)?)$',
+            methods: ['GET', 'HEAD'],
+            dest: upstream + '/$1',
+            headers: { 'x-vercel-enable-rewrite-caching': '0' },
+          },
           {
             src: '^/(api/v1/category-photos/[a-zA-Z0-9_-]+)$',
             methods: ['GET', 'HEAD'],

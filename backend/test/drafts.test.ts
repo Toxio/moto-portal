@@ -4,13 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import sharp from 'sharp';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { databaseUrl, readConfig } from '../src/config.js';
 import { connectDatabase } from '../src/database.js';
 import { cleanupMedia } from '../src/media-cleanup.js';
 import { diskMediaStorage } from '../src/media-storage.js';
 import { reserveStorage, storedMediaBytes } from '../src/media-budget.js';
+
+const purge = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@vercel/functions', () => ({ dangerouslyDeleteByTag: purge }));
 
 const collection = '/api/v1/listing-drafts';
 const fields = {
@@ -696,6 +699,37 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       currency: 'USD',
     });
   });
+  it('serves the selected imported variant only while the photo belongs to a public listing', async () => {
+    const id = randomUUID();
+    const storedUrl = '/api/v1/media/' + id;
+    const url = '/api/v1/listing-photos/' + id;
+    const { id: ownerListing } = await db.prisma.listing.create({
+      data: {
+        type: 'motorcycle',
+        title: 'Imported photo test',
+        source: 'telegram',
+        externalId: id,
+        description: 'Photo',
+        price: 100,
+        currency: 'USD',
+        condition: 'used',
+        city: 'Kyiv',
+        imageUrl: storedUrl,
+        imageUrls: [storedUrl],
+        importedPhotos: {
+          create: { id, image: Buffer.from('main'), thumbnail: Buffer.from('thumb') },
+        },
+      },
+    });
+    listingId = ownerListing;
+    expect((await reader.inject(url)).body).toBe('main');
+    expect((await reader.inject(url + '/thumbnail')).body).toBe('thumb');
+    const edit = { imageUrl: '/listing-placeholder.svg', imageUrls: [] };
+    await db.prisma.listing.update({ where: { id: ownerListing }, data: edit });
+    const detached = await reader.inject(url);
+    expect(detached.statusCode).toBe(404);
+    expect(detached.headers['cache-control']).toContain('no-store');
+  });
   it('protects photos throughout publication, owner edits and sale, including concurrent retries', async () => {
     const { url, draft } = await start();
     const answer = await seller.inject({
@@ -726,6 +760,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     expect((await other.inject(firstPhoto.imageUrl)).statusCode).toBe(404);
     expect((await reader.inject(firstPhoto.thumbnailUrl)).statusCode).toBe(404);
 
+    const privateCover = await seller.inject(firstPhoto.imageUrl);
+    expect(privateCover.statusCode).toBe(200);
+    expect(privateCover.headers['cache-control']).toBe('private, no-store');
+    const publicDraft = await seller.inject('/api/v1/listing-photos/' + first.mediaId);
+    expect(publicDraft.statusCode).toBe(404);
+    expect(publicDraft.headers['cache-control']).toBe('private, no-store');
     const second = await reserve(url, version);
     const next = await upload(seller, second.uploadUrl, photo);
     expect(next.statusCode, next.body).toBeLessThan(300);
@@ -760,10 +800,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       mileageKm: 0,
       price: fields.price,
       currency: fields.currency,
-      imageUrls: ordered.media.map((m: { imageUrl: string }) => m.imageUrl),
+      imageUrls: ordered.media.map((m: { id: string }) => '/api/v1/listing-photos/' + m.id),
     });
     const cover = await reader.inject(listing.imageUrl);
     expect(cover.statusCode).toBe(200);
+    expect(cover.headers['vercel-cache-tag']).toBe('listing-photos-' + listingId);
+    expect(cover.headers['vercel-cdn-cache-control']).toContain('s-maxage=300');
+    const validated = await reader.inject({
+      url: listing.imageUrl,
+      headers: { 'if-none-match': cover.headers.etag },
+    });
+    expect(validated.statusCode).toBe(304);
+    expect((await reader.inject(listing.imageUrl + '/thumbnail')).statusCode).toBe(200);
     expect((await sharp(cover.rawPayload).metadata()).format).toBe('webp');
     const visible = await reader.inject('/api/v1/listings?brand=Yamaha&model=MT-03&maxMileageKm=0');
     expect(visible.json().items.filter((row: { id: string }) => row.id === listingId)).toHaveLength(
@@ -782,7 +830,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
     const mine = await seller.inject(owned);
     expect(mine.statusCode, mine.body).toBe(200);
     const posted = mine.json().items.find((item: { id: string }) => item.id === listingId);
-    expect(posted).toMatchObject({ version: 0, status: 'published', imageUrl: listing.imageUrl });
+    expect(posted).toMatchObject({
+      version: 0,
+      status: 'published',
+      imageUrl: ordered.media[0].imageUrl,
+    });
     const change = (actor: Actor, payload: object) =>
       actor.inject({ method: 'PATCH', url: owned + '/' + listingId, payload });
     expect((await reader.inject(owned)).statusCode).toBe(401);
@@ -812,11 +864,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
 
     const sold = await change(seller, { version: 1, status: 'sold' });
     expect(sold.statusCode, sold.body).toBe(200);
-    expect(sold.json()).toMatchObject({ status: 'sold', version: 2, imageUrls: listing.imageUrls });
+    expect(purge).toHaveBeenCalledWith('listing-photos-' + listingId, {
+      revalidationDeadlineSeconds: 0,
+    });
+    expect(sold.json()).toMatchObject({ status: 'sold', version: 2, imageUrls: posted.imageUrls });
     expect((await reader.inject('/api/v1/listings/' + listingId)).statusCode).toBe(404);
     expect((await reader.inject(listing.imageUrl)).statusCode).toBe(404);
     expect((await other.inject(listing.imageUrl)).statusCode).toBe(404);
-    expect((await seller.inject(listing.imageUrl)).statusCode).toBe(200);
+    expect((await seller.inject(listing.imageUrl)).statusCode).toBe(404);
+    expect((await seller.inject(posted.imageUrl)).statusCode).toBe(200);
+    expect(
+      (
+        await reader.inject({
+          url: listing.imageUrl,
+          headers: { 'if-none-match': cover.headers.etag },
+        })
+      ).statusCode,
+    ).toBe(404);
     const archived = await change(seller, { version: 2, status: 'archived' });
     expect(archived.statusCode, archived.body).toBe(200);
     expect((await seller.inject(owned)).json().items).toContainEqual(

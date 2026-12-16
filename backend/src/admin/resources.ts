@@ -1,3 +1,4 @@
+import { purgeListingPhotos } from '../listing-photos.js';
 import { bilingualDescriptions } from './description-fields.js';
 import { canManagePortal, portalResources } from './portal-resources.js';
 import { Resource, getModelByName } from '@adminjs/prisma';
@@ -269,6 +270,7 @@ export function adminResources(
             });
             return true;
           });
+          if (deleted && id === 'Listing') await purgeListingPhotos(recordId);
           return {
             record: record.toJSON(context.currentAdmin),
             redirectUrl: context.h.resourceUrl({ resourceId: id }),
