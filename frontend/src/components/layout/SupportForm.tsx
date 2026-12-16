@@ -53,7 +53,7 @@ export function SupportForm() {
         type="button"
         aria-haspopup="dialog"
         aria-controls={id}
-        className="min-h-11 cursor-pointer text-sm text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="text-accent hover:text-accent/80 min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
         onClick={() => {
           if (sent) setSent(false);
           dialog.current?.showModal();
