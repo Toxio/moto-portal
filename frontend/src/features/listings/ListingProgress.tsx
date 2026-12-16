@@ -53,7 +53,7 @@ export function ListingProgress({
         {t(' из ')}
         {page.total}
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-4">
+      <div className="flex flex-col items-center gap-2 [overflow-anchor:none]">
         {page.nextCursor && !failed && (
           <Button variant="secondary" size="sm" disabled={loading} onClick={more}>
             {loading ? t('Загружаем…') : t('Показать ещё')}

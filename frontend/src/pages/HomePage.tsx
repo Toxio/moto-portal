@@ -1,3 +1,4 @@
+import { memo, type ComponentProps } from 'react';
 import { HomeBlock } from '@/features/home/HomeBlock';
 import { t } from '@/lib/language';
 import '@/features/home/home-promos.css';
@@ -34,10 +35,6 @@ export function HomePage() {
       imageUrl: `/api/v1/category-photos/${c.id}`,
     })),
   ];
-  const { data, loading, error, retry, more } = useListingPages(
-    '/api/v1/listings',
-    `type=motorcycle&limit=${homeListingPageSize}`,
-  );
 
   return (
     <>
@@ -122,42 +119,56 @@ export function HomePage() {
           </div>
         </HomeBlock>
 
-        <HomeBlock block="premium">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="text-2xl font-bold">{t('Объявления')}</h2>
-            <Link to="/listings" className="text-accent text-sm hover:underline">
-              {t('Все объявления →')}
-            </Link>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {loading && !data
-              ? Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-[4/3]" />
-                ))
-              : data?.items.map((l) => (
-                  <ListingCardExposure key={l.id} listing={l} placement="home">
-                    <HomePremiumCard listing={l} />
-                  </ListingCardExposure>
-                ))}
-          </div>
-          {data && (
-            <ListingProgress
-              allListingsHref={data.items.length > homeListingPageSize ? '/listings' : undefined}
-              autoLoad={false}
-              page={data}
-              loading={loading}
-              failed={!!error}
-              more={more}
-            />
-          )}
-          {error && <RequestError message={t('Не удалось загрузить объявления.')} retry={retry} />}
-          {data?.items.length === 0 && <p className="text-muted">{t('Объявлений пока нет.')}</p>}
-        </HomeBlock>
+        <HomeListingsSection />
         <HomeEventsSection />
         <GameTeaser />
         <HomeMapSection />
         <HomeJournalSection />
       </div>
     </>
+  );
+}
+
+const HomeListingItem = memo(function HomeListingItem({
+  listing,
+}: ComponentProps<typeof HomePremiumCard>) {
+  return (
+    <ListingCardExposure listing={listing} placement="home">
+      <HomePremiumCard listing={listing} />
+    </ListingCardExposure>
+  );
+});
+
+function HomeListingsSection() {
+  const { data, loading, error, retry, more } = useListingPages(
+    '/api/v1/listings',
+    `type=motorcycle&limit=${homeListingPageSize}`,
+  );
+  return (
+    <HomeBlock block="premium">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-2xl font-bold">{t('Объявления')}</h2>
+        <Link to="/listings" className="text-accent text-sm hover:underline">
+          {t('Все объявления →')}
+        </Link>
+      </div>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 [&_.animate-fade-in]:animate-none">
+        {loading && !data
+          ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
+          : data?.items.map((l) => <HomeListingItem key={l.id} listing={l} />)}
+      </div>
+      {data && (
+        <ListingProgress
+          allListingsHref={data.items.length > homeListingPageSize ? '/listings' : undefined}
+          autoLoad={false}
+          page={data}
+          loading={loading}
+          failed={!!error}
+          more={more}
+        />
+      )}
+      {error && <RequestError message={t('Не удалось загрузить объявления.')} retry={retry} />}
+      {data?.items.length === 0 && <p className="text-muted">{t('Объявлений пока нет.')}</p>}
+    </HomeBlock>
   );
 }
