@@ -102,7 +102,6 @@ export function SearchPage() {
       <div className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="mb-4 text-2xl font-bold">{t('Поиск по порталу')}</h1>
         <Form
-          key={query}
           action="/search"
           method="get"
           role="search"
@@ -110,6 +109,7 @@ export function SearchPage() {
           className="mb-3 flex items-stretch gap-2"
         >
           <Input
+            key={query}
             aria-label={t('Поисковый запрос')}
             name="q"
             type="search"
