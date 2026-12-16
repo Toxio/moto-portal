@@ -1,6 +1,7 @@
+import * as mail from '../src/auth/registration-mail.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { connectDatabase } from '../src/database.js';
 
@@ -40,6 +41,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
 
   it('validates account fields and origin, and rejects caller-supplied privileges', async () => {
     const body = { email, password, nickname };
+    expect((await post(register, body)).statusCode).toBe(400);
     for (const invalid of [
       { ...body, role: 'admin' },
       { ...body, bikeIcon: 'unknown' },
@@ -48,7 +50,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
       { ...body, email: 'bad address' },
       { ...body, password: 'tiny' },
     ]) {
-      const result = await post(register, invalid);
+      const result = await post(register, {
+        ...invalid,
+        code: '000000',
+        challenge: 'a'.repeat(64),
+      });
       expect(result.statusCode).toBe(400);
       expect(result.cookies).toHaveLength(0);
     }
@@ -57,12 +63,41 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
   });
 
   it('creates one account during racing signups, verifies passwords and rotates the session', async () => {
+    let deliveredCode = '';
+    const sender = vi
+      .spyOn(mail, 'sendRegistrationCode')
+      .mockImplementation(async (destination, code) => {
+        expect(destination).toBe(email);
+        deliveredCode = code;
+      });
+    let started;
+    try {
+      started = await post(register + '/code', { email: email.toUpperCase() });
+    } finally {
+      sender.mockRestore();
+    }
+    expect(started.statusCode).toBe(200);
+    expect(started.cookies).toHaveLength(0);
+    expect(deliveredCode).toMatch(/^\d{6}$/);
+    expect(Object.keys(started.json())).toEqual(['challenge']);
+    expect(await db.prisma.user.count({ where: { email } })).toBe(0);
+    expect((await post(login, { email, password })).statusCode).toBe(401);
+    const verification = { challenge: started.json().challenge, code: deliveredCode };
+    const fields = { email, nickname, password, ...verification };
+    expect(
+      (
+        await post(register, { ...fields, code: deliveredCode === '000000' ? '000001' : '000000' })
+      ).json().code,
+    ).toBe('INVALID_CODE');
+    expect((await post(register, { ...fields, email: 'other-' + email })).json().code).toBe(
+      'INVALID_CODE',
+    );
     const results = await Promise.all([
-      post(register, { email, nickname, password, bikeIcon: '🏁' }),
-      post(register, { email: email.toUpperCase(), nickname, password, bikeIcon: '🏁' }),
+      post(register, { ...fields, bikeIcon: '🏁' }),
+      post(register, { ...fields, email: email.toUpperCase(), bikeIcon: '🏁' }),
     ]);
-    expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409]);
-    expect(results.find((r) => r.statusCode === 409)?.json().code).toBe('EMAIL_TAKEN');
+    expect(results.map((r) => r.statusCode).sort()).toEqual([201, 400]);
+    expect(results.find((r) => r.statusCode === 400)?.json().code).toBe('INVALID_CODE');
     const first = results.find((r) => r.statusCode === 201)!;
     expect(first.json().user).toMatchObject({
       nickname,
@@ -100,6 +135,43 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('password accounts with PostgreS
     expect(
       (await app.inject({ url: '/admin/api/resources/User/actions/list', headers })).statusCode,
     ).toBe(403);
+  });
+
+  it('expires the challenge and bounds code guesses', async () => {
+    const target = randomUUID() + '@example.test';
+    const sender = vi.spyOn(mail, 'sendRegistrationCode').mockResolvedValue();
+    try {
+      const localPost = (url: string, payload: object) =>
+        app.inject({
+          method: 'POST',
+          url,
+          payload,
+          remoteAddress: 'fd02::1234:' + remoteAddress.slice(6),
+        });
+      const start = () => localPost(register + '/code', { email: target });
+      const first = (await start()).json();
+      const code = sender.mock.calls[0][1];
+      await db.prisma.registrationCode.updateMany({
+        where: { email: target },
+        data: { expiresAt: new Date(0) },
+      });
+      expect(
+        (await localPost(register, { email: target, nickname, password, ...first, code })).json()
+          .code,
+      ).toBe('INVALID_CODE');
+      const second = (await start()).json();
+      const valid = sender.mock.calls[1][1];
+      const fields = { email: target, nickname, password, ...second };
+      for (let i = 0; i < 5; i++)
+        expect(
+          (await localPost(register, { ...fields, code: valid === '111111' ? '222222' : '111111' }))
+            .statusCode,
+        ).toBe(400);
+      expect((await localPost(register, { ...fields, code: valid })).statusCode).toBe(429);
+    } finally {
+      sender.mockRestore();
+      await db.prisma.registrationCode.deleteMany({ where: { email: target } });
+    }
   });
 
   it('enforces the shared login limit before password verification and releases expired buckets', async () => {

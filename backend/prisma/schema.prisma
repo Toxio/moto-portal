@@ -727,3 +727,13 @@ model ForumLike {
   @@id([entryId,userId])
   @@map("forum_likes")
 }
+
+model RegistrationCode {
+  id        String   @id
+  email     String
+  codeHash  String
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("registration_codes")
+}

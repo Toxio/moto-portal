@@ -982,6 +982,68 @@
         }
       }
     },
+    "/api/v1/auth/register/code": {
+      "post": {
+        "operationId": "requestRegistrationCode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["email"],
+                "properties": { "email": { "type": "string", "minLength": 1, "maxLength": 254 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["challenge"],
+                  "properties": { "challenge": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "operationId": "registerPasswordAccount",
@@ -991,12 +1053,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "password", "nickname"],
-                "propertyNames": { "enum": ["email", "password", "nickname", "bikeIcon"] },
+                "required": ["email", "password", "nickname", "challenge", "code"],
+                "propertyNames": {
+                  "enum": ["email", "password", "nickname", "bikeIcon", "challenge", "code"]
+                },
                 "additionalProperties": false,
                 "properties": {
                   "email": { "type": "string", "minLength": 1, "maxLength": 254 },
                   "password": { "type": "string", "minLength": 12, "maxLength": 128 },
+                  "challenge": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+                  "code": { "type": "string", "pattern": "^[0-9]{6}$" },
                   "bikeIcon": {
                     "type": "string",
                     "enum": [

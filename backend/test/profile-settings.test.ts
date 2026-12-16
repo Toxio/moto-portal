@@ -1,6 +1,7 @@
+import * as mail from '../src/auth/registration-mail.js';
 import { randomUUID, createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
 import { buildApp } from '../src/app.js';
 import { connectDatabase } from '../src/database.js';
@@ -21,10 +22,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('profile settings with PostgreSQ
   async function account() {
     const email = freshEmail(),
       password = randomUUID();
+    const sender = vi.spyOn(mail, 'sendRegistrationCode').mockResolvedValue();
+    let verification;
+    try {
+      const response = await app.inject({ method: 'POST', url: '/api/v1/auth/register/code', payload: { email }, remoteAddress: 'fd02::' + randomUUID().slice(0, 4) });
+      expect(response.statusCode).toBe(200);
+      verification = { challenge: response.json().challenge, code: sender.mock.calls[0][1] };
+    } finally { sender.mockRestore(); }
     const r = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/register',
-      payload: { email, password, nickname: 'Тест' },
+      payload: { email, password, nickname: 'Тест', ...verification },
       remoteAddress: 'fd01::' + randomUUID().slice(0, 4),
     });
     expect(r.statusCode, r.body).toBe(201);
