@@ -1,3 +1,4 @@
+import { motorcycleSearchNames } from './motorcycle-search-names.js';
 import type { ListingFilters } from './catalog.js';
 
 export type DialogFilters = Pick<
@@ -297,7 +298,7 @@ export function applyText(
   }
   for (const c of conditions) if (take(c.words)) filters.condition = c.value;
   for (const k of kinds) if (take(k.words)) changeType(filters, k.value);
-  const brand = brands.sort((a, b) => b.length - a.length).find((b) => take([b]));
+  const brand = brands.sort((a, b) => b.length - a.length).find((b) => take(motorcycleSearchNames(b)));
   // Prefer the actual city entered by the user when listings exist under both spellings.
   const city =
     cities.find((c) => take([c])) ??

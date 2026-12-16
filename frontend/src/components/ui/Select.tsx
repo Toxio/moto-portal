@@ -1,12 +1,13 @@
 import { useFieldValidation } from './fieldValidation';
 import { t } from '@/lib/language';
 import { useState } from 'react';
-import ReactSelect from 'react-select';
+import ReactSelect, { createFilter } from 'react-select';
 
 type Option = { value: string; label: string };
 
 interface SelectProps {
   options: Option[];
+  searchNames?: (value: string) => string[];
   'aria-label': string;
   name?: string;
   required?: boolean;
@@ -17,6 +18,7 @@ interface SelectProps {
 
 export function Select({
   options,
+  searchNames,
   defaultValue,
   value,
   onChange,
@@ -46,7 +48,14 @@ export function Select({
           feedback.refresh?.();
         }}
         placeholder={placeholder}
-        isSearchable={choices.length > 8}
+        isSearchable={Boolean(searchNames) || choices.length > 8}
+        filterOption={
+          searchNames
+            ? createFilter({
+                stringify: ({ label, value }) => [label, ...searchNames(value)].join(' '),
+              })
+            : undefined
+        }
         noOptionsMessage={() => t('Ничего не найдено')}
         menuPlacement="auto"
         menuPortalTarget={document.body}

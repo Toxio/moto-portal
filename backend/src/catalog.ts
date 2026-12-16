@@ -1,3 +1,4 @@
+import { listingSearchExpression, motorcycleSearchNames } from './motorcycle-search-names.js';
 import { telegramChatUrl, viberChatUrl } from './phone.js';
 import { contentLanguage, translated } from './language.js';
 import { gearProperties, type GearFields } from './gear.js';
@@ -286,8 +287,8 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   }
   if (q.partId) predicates.push(Prisma.sql`"partId" = ${q.partId}`);
   if (q.isPremium !== undefined) predicates.push(Prisma.sql`"isPremium" = ${q.isPremium}`);
-  if (q.brand) predicates.push(Prisma.sql`lower(brand) = lower(${q.brand.trim()})`);
-  if (q.model) predicates.push(Prisma.sql`lower(model) = lower(${q.model.trim()})`);
+  if (q.brand) predicates.push(Prisma.sql`lower(brand) IN (${Prisma.join(motorcycleSearchNames(q.brand).map(name => name.toLowerCase()))})`);
+  if (q.model) predicates.push(Prisma.sql`lower(model) IN (${Prisma.join(motorcycleSearchNames(q.model).map(name => name.toLowerCase()))})`);
   if (q.city) predicates.push(Prisma.sql`lower(city) = lower(${q.city.trim()})`);
   if (q.minPrice !== undefined) predicates.push(Prisma.sql`price >= ${q.minPrice}`);
   if (q.maxPrice !== undefined) predicates.push(Prisma.sql`price <= ${q.maxPrice}`);
@@ -296,9 +297,8 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
 
   if (q.q !== undefined) {
     // Prefixes allow partial model names. Only literal word tokens enter the tsquery grammar.
-    const words = q.q.normalize('NFC').match(/[\p{L}\p{N}]+/gu);
-    if (!words?.length) return { items: [], total: 0, nextCursor: null };
-    const expression = words.map((word) => word + ':*').join(' & ');
+    const expression = listingSearchExpression(q.q);
+    if (!expression) return { items: [], total: 0, nextCursor: null };
     predicates.push(Prisma.sql`
       to_tsvector('simple', regexp_replace(
         concat_ws(' ', title, brand, model, year, city, description), '[^[:alnum:]]+', ' ', 'g'

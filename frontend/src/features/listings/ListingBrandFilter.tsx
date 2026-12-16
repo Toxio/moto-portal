@@ -1,3 +1,4 @@
+import { motorcycleSearchNames } from '../../../../backend/src/motorcycle-search-names';
 import { t } from '@/lib/language';
 import { Select } from '@/components/ui/Select';
 import { RequestError } from '@/components/ui/RequestError';
@@ -21,6 +22,7 @@ export function ListingBrandFilter({
         {type === 'gear' ? t('Бренд производителя') : 'Марка'}
         <Select
           name="brand"
+          searchNames={motorcycleSearchNames}
           aria-label={type === 'gear' ? t('Бренд производителя') : 'Марка'}
           defaultValue={brand ?? ''}
           options={[

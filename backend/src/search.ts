@@ -1,3 +1,4 @@
+import { motorcycleSearchParts } from './motorcycle-search-names.js';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { searchListings } from './catalog.js';
@@ -80,7 +81,12 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               }),
               db.journalModel.findMany({
                 where: {
-                  AND: filters.map((filter) => ({ OR: [{ brand: filter }, { model: filter }] })),
+                  AND: motorcycleSearchParts(term).map((variants) => ({
+                    OR: variants.flatMap((contains) => {
+                      const filter = { contains, mode: 'insensitive' as const };
+                      return [{ brand: filter }, { model: filter }];
+                    }),
+                  })),
                 },
                 take: 10,
                 orderBy: { brand: 'asc' },

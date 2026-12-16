@@ -18,6 +18,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     await database?.prisma.$disconnect();
   });
 
+  it('finds the Latin listing through Ukrainian and Russian names', async () => {
+    for (const filters of [
+      { q: 'Хонда Африка Твін' },
+      { q: 'Honda Африка Твин' },
+      { brand: 'Хонда', model: 'Африка Твин' },
+    ]) {
+      const query = new URLSearchParams(Object.entries(filters));
+      const response = await app.inject('/api/v1/listings?' + query);
+      expect(response.statusCode).toBe(200);
+      expect(response.json().items).toContainEqual(expect.objectContaining({ id: 'l3' }));
+    }
+  });
+
   it('resolves the front wheel from the parts dictionary to its public detail URL', async () => {
     const parts = await app.inject('/api/v1/parts');
     expect(parts.json().items).toContainEqual(expect.objectContaining({ id: 'front-wheel' }));
