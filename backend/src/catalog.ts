@@ -288,7 +288,12 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.partId) predicates.push(Prisma.sql`"partId" = ${q.partId}`);
   if (q.isPremium !== undefined) predicates.push(Prisma.sql`"isPremium" = ${q.isPremium}`);
   if (q.brand) predicates.push(Prisma.sql`lower(brand) IN (${Prisma.join(motorcycleSearchNames(q.brand).map(name => name.toLowerCase()))})`);
-  if (q.model) predicates.push(Prisma.sql`lower(model) IN (${Prisma.join(motorcycleSearchNames(q.model).map(name => name.toLowerCase()))})`);
+  if (q.model) {
+    const expression = listingSearchExpression(q.model);
+    predicates.push(Prisma.sql`(lower(model) = lower(${q.model.trim()}) OR
+      to_tsvector('simple', regexp_replace(model, '[^[:alnum:]]+', ' ', 'g'))
+        @@ to_tsquery('simple', ${expression}))`);
+  }
   if (q.city) predicates.push(Prisma.sql`lower(city) = lower(${q.city.trim()})`);
   if (q.minPrice !== undefined) predicates.push(Prisma.sql`price >= ${q.minPrice}`);
   if (q.maxPrice !== undefined) predicates.push(Prisma.sql`price <= ${q.maxPrice}`);

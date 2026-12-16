@@ -31,6 +31,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
   });
 
+  it('finds model families and indices inside longer manufacturer designations', async () => {
+    for (const [model, id] of [['Р1', 'l2'], ['Фет Бой', 'l1'], ['Африка Твін', 'l3']] as const) {
+      const response = await app.inject('/api/v1/listings?' + new URLSearchParams({ model }));
+      expect(response.statusCode).toBe(200);
+      expect(response.json().items).toContainEqual(expect.objectContaining({ id }));
+    }
+  });
+
   it('resolves the front wheel from the parts dictionary to its public detail URL', async () => {
     const parts = await app.inject('/api/v1/parts');
     expect(parts.json().items).toContainEqual(expect.objectContaining({ id: 'front-wheel' }));
