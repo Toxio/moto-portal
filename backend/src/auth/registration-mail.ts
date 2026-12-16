@@ -1,5 +1,4 @@
-import nodemailer from 'nodemailer';
-import { DraftError } from '../drafts/access.js';
+import { sendMail } from '../mail.js';
 
 export function registrationEmail(code: string, russian: boolean) {
   if (!/^[0-9]{6}$/.test(code)) throw new Error('Expected a six-digit registration code');
@@ -61,38 +60,5 @@ export function registrationEmail(code: string, russian: boolean) {
 }
 
 export async function sendRegistrationCode(email: string, code: string, russian: boolean) {
-  const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env;
-  const port = Number(process.env.SMTP_PORT || 465);
-  const unavailable = () =>
-    new DraftError(503, 'MAIL_UNAVAILABLE', 'Не удалось отправить письмо. Попробуйте позже.');
-  if (
-    !SMTP_HOST ||
-    !SMTP_USER ||
-    !SMTP_PASSWORD ||
-    !MAIL_FROM ||
-    !Number.isInteger(port) ||
-    port < 1 ||
-    port > 65535
-  )
-    throw unavailable();
-
-  const transport = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port,
-    secure: port === 465,
-    requireTLS: true,
-    auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 15000,
-  });
-  try {
-    await transport.sendMail({
-      from: MAIL_FROM,
-      to: { name: '', address: email },
-      ...registrationEmail(code, russian),
-    });
-  } catch {
-    throw unavailable();
-  }
+  await sendMail({ to: { name: '', address: email }, ...registrationEmail(code, russian) });
 }

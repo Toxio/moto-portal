@@ -2451,6 +2451,59 @@
         }
       }
     },
+    "/api/v1/support": {
+      "post": {
+        "operationId": "contactSupport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "message"],
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$"
+                  },
+                  "message": { "type": "string", "maxLength": 4000, "pattern": "\\S" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Default Response" },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events": {
       "get": {
         "parameters": [

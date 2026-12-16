@@ -1,3 +1,4 @@
+import { registerSupport } from './support.js';
 import { registerChatLive } from './chat-live.js';
 import { registerAnalytics } from './analytics.js';
 import { registerForum } from './forum.js';
@@ -103,6 +104,7 @@ export async function buildApp({
       route.startsWith('/api/v1/forum/') ||
       route === '/api/v1/me' ||
       route === '/api/v1/listings/:id/reports' ||
+      route === '/api/v1/support' ||
       route === '/api/v1/event-submissions' ||
       route.startsWith('/api/v1/event-photos/') ||
       route.startsWith('/api/v1/me/') ||
@@ -131,6 +133,7 @@ export async function buildApp({
   registerAnalytics(app, db, oauth.origin);
   registerCatalog(app, db);
   registerListingReports(app, db);
+  registerSupport(app, db);
   registerPortal(app, db);
   registerSearch(app, db);
   registerSearchDialog(app, db);
