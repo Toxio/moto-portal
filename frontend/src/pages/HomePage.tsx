@@ -1,5 +1,6 @@
 import { memo, type ComponentProps } from 'react';
 import { HomeBlock } from '@/features/home/HomeBlock';
+import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
 import '@/features/home/home-promos.css';
 import { HomeJournalSection } from '@/features/journal/HomeJournalSection';
@@ -25,16 +26,7 @@ const initialMotorcycleTileCount = 8;
 const categoryTileSize = 'aspect-video sm:aspect-[1.65]';
 
 export function HomePage() {
-  const types = useHomeCategories();
-  const categoriesLoading = !types.data && !types.error;
-  const categories = [
-    ...(types.data?.items ?? []),
-    ...BIKE_CATEGORIES.filter((c) => c.id === 'gear' || c.id === 'parts').map((c) => ({
-      ...c,
-      label: t(c.label),
-      imageUrl: `/api/v1/category-photos/${c.id}`,
-    })),
-  ];
+  useLanguage();
 
   return (
     <>
@@ -81,43 +73,7 @@ export function HomePage() {
       </HomeBlock>
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-12 md:gap-14 md:pb-16">
-        <HomeBlock block="categories">
-          <h2 className="mb-4 text-2xl font-bold">{t('Категории')}</h2>
-          {types.error && (
-            <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
-          )}
-          <div
-            aria-busy={categoriesLoading}
-            className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-3"
-          >
-            {categoriesLoading &&
-              Array.from({ length: initialMotorcycleTileCount }, (_, index) => (
-                <div
-                  key={index}
-                  aria-hidden="true"
-                  className="overflow-hidden rounded-xl border border-white/15"
-                >
-                  <Skeleton className={categoryTileSize + ' motion-reduce:animate-none'} />
-                </div>
-              ))}
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                to={
-                  cat.id === 'gear' || cat.id === 'parts'
-                    ? `/listings?tab=${cat.id === 'gear' ? 'gear' : 'parts'}`
-                    : `/listings?category=${cat.id}`
-                }
-                className="group bg-secondary hover:border-accent/65 focus-visible:outline-accent relative isolate overflow-hidden rounded-xl border border-white/15 transition-colors"
-              >
-                <CategoryThumb imageUrl={cat.imageUrl} className={categoryTileSize} />
-                <span className="absolute inset-x-0 bottom-0 px-1.5 py-1 text-xs leading-tight font-semibold text-white sm:px-2.5 sm:py-2 sm:text-sm">
-                  {cat.label}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </HomeBlock>
+        <HomeCategoriesSection />
 
         <HomeListingsSection />
         <HomeEventsSection />
@@ -126,6 +82,59 @@ export function HomePage() {
         <HomeJournalSection />
       </div>
     </>
+  );
+}
+
+function HomeCategoriesSection() {
+  const types = useHomeCategories();
+  const categoriesLoading = !types.data && !types.error;
+  const categories = [
+    ...(types.data?.items ?? []),
+    ...BIKE_CATEGORIES.filter((c) => c.id === 'gear' || c.id === 'parts').map((c) => ({
+      ...c,
+      label: t(c.label),
+      imageUrl: `/api/v1/category-photos/${c.id}`,
+    })),
+  ];
+
+  return (
+    <HomeBlock block="categories">
+      <h2 className="mb-4 text-2xl font-bold">{t('Категории')}</h2>
+      {types.error && (
+        <RequestError message={t('Не удалось загрузить типы мотоциклов')} retry={types.retry} />
+      )}
+      <div
+        aria-busy={categoriesLoading}
+        className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-3"
+      >
+        {categoriesLoading &&
+          Array.from({ length: initialMotorcycleTileCount }, (_, index) => (
+            <div
+              key={index}
+              aria-hidden="true"
+              className="overflow-hidden rounded-xl border border-white/15"
+            >
+              <Skeleton className={categoryTileSize + ' motion-reduce:animate-none'} />
+            </div>
+          ))}
+        {categories.map((cat) => (
+          <Link
+            key={cat.id}
+            to={
+              cat.id === 'gear' || cat.id === 'parts'
+                ? `/listings?tab=${cat.id === 'gear' ? 'gear' : 'parts'}`
+                : `/listings?category=${cat.id}`
+            }
+            className="group bg-secondary hover:border-accent/65 focus-visible:outline-accent relative isolate overflow-hidden rounded-xl border border-white/15 transition-colors"
+          >
+            <CategoryThumb imageUrl={cat.imageUrl} className={categoryTileSize} />
+            <span className="absolute inset-x-0 bottom-0 px-1.5 py-1 text-xs leading-tight font-semibold text-white sm:px-2.5 sm:py-2 sm:text-sm">
+              {cat.label}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </HomeBlock>
   );
 }
 
