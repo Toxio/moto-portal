@@ -22,6 +22,8 @@ export type ListingFilters = GearFields & {
   condition?: (typeof conditions)[number];
   currency?: (typeof currencies)[number];
   year?: number;
+  minYear?: number;
+  maxYear?: number;
   brand?: string;
   model?: string;
   city?: string;
@@ -59,6 +61,8 @@ const querySchema = {
     partId: term,
     ...partSaleProperties,
     year,
+    minYear: year,
+    maxYear: year,
     minPrice: price,
     maxPrice: price,
     maxMileageKm: mileageKmSchema,
@@ -251,7 +255,12 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.currency) predicates.push(Prisma.sql`currency = ${q.currency}::"Currency"`);
   if (q.minPrice !== undefined || q.maxPrice !== undefined)
     predicates.push(Prisma.sql`"dealMode" = 'sale'`);
-  if (q.year !== undefined) predicates.push(Prisma.sql`year = ${q.year}`);
+  if (q.minYear !== undefined && q.maxYear !== undefined && q.minYear > q.maxYear)
+    throw new InvalidListingQuery('Minimum year exceeds maximum year');
+  if (q.minYear === undefined && q.maxYear === undefined && q.year !== undefined)
+    predicates.push(Prisma.sql`year = ${q.year}`);
+  if (q.minYear !== undefined) predicates.push(Prisma.sql`year >= ${q.minYear}`);
+  if (q.maxYear !== undefined) predicates.push(Prisma.sql`year <= ${q.maxYear}`);
   if (q.dealMode || q.partKind || q.negotiable !== undefined) {
     predicates.push(Prisma.sql`type = 'part'`);
     if (q.dealMode) predicates.push(Prisma.sql`"dealMode" = ${q.dealMode}::"DealMode"`);

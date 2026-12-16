@@ -3712,6 +3712,8 @@ export interface operations {
         partKind?: 'original' | 'aftermarket';
         negotiable?: boolean;
         year?: number;
+        minYear?: number;
+        maxYear?: number;
         minPrice?: number;
         maxPrice?: number;
         maxMileageKm?: number;

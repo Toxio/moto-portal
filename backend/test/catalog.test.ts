@@ -135,6 +135,31 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
   });
 
+  it('applies inclusive year bounds and supports exact-year catalog links', async () => {
+    for (const [filters, first, last] of [
+      ['minYear=2019&maxYear=2020', 2019, 2020],
+      ['minYear=2020', 2020, 9999],
+      ['maxYear=2019', 1800, 2019],
+      ['minYear=2020&maxYear=2020', 2020, 2020],
+      ['year=2020', 2020, 2020],
+    ] as const) {
+      const expected = await database.prisma.listing.findMany({
+        where: { status: 'published', type: 'motorcycle', year: { gte: first, lte: last } },
+        select: { id: true },
+      });
+      const response = await app.inject('/api/v1/listings?type=motorcycle&limit=100&' + filters);
+      expect(response.statusCode).toBe(200);
+      const { items, total } = response.json();
+      expect(total).toBe(expected.length);
+      expect(items.map((item: { id: string }) => item.id).sort()).toEqual(
+        expected.map((item) => item.id).sort(),
+      );
+    }
+    for (const filters of ['minYear=2021&maxYear=2020', 'minYear=1799', 'maxYear=2020.5']) {
+      expect((await app.inject('/api/v1/listings?' + filters)).statusCode).toBe(400);
+    }
+  });
+
   it('filters motorcycles by an inclusive maximum and leaves unknown mileage unset', async () => {
     const matches = await app.inject('/api/v1/listings?maxMileageKm=12000');
     expect(matches.statusCode).toBe(200);

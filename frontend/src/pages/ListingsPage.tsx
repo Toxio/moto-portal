@@ -93,6 +93,8 @@ export function ListingsPage() {
   const keyword = params.get('q')?.trim() || '';
   const [searchText, setSearchText] = useState(keyword);
   useLayoutEffect(() => setSearchText(keyword), [keyword, tab]);
+  const exactYear =
+    params.has('minYear') || params.has('maxYear') ? undefined : numberParam('year');
   const query: ListingQuery = {
     q: keyword || undefined,
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
@@ -125,7 +127,8 @@ export function ListingsPage() {
     currency: hasPrice ? priceCurrency : undefined,
     brand: params.get('brand') || undefined,
     model: parts || gear ? undefined : params.get('model') || undefined,
-    year: parts || gear ? undefined : numberParam('year'),
+    minYear: tab === 'motorcycle' ? (numberParam('minYear') ?? exactYear) : undefined,
+    maxYear: tab === 'motorcycle' ? (numberParam('maxYear') ?? exactYear) : undefined,
     city: params.get('city') || undefined,
     partId: tab === 'parts' ? params.get('part') || undefined : undefined,
     minPrice,
@@ -259,7 +262,7 @@ export function ListingsPage() {
 
         <Disclosure preferenceKey="la-moto-catalog-filters" title={t('Фильтры')} className="mt-3">
           <form
-            key={params.toString()}
+            key={location.key}
             onSubmit={applyFilters}
             className="[&_.select-control]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:text-sm"
           >
@@ -283,15 +286,7 @@ export function ListingsPage() {
                     placeholder="Модель"
                     defaultValue={query.model}
                   />
-                  <Input
-                    name="year"
-                    aria-label={t('Год выпуска')}
-                    type="number"
-                    min="1800"
-                    max="9999"
-                    placeholder={t('Год выпуска')}
-                    defaultValue={query.year}
-                  />
+                  <YearRange query={query} />
                 </>
               )}
               <Input
@@ -418,6 +413,56 @@ function ListingResults({ query }: { query: string }) {
       )}
       {data && <ListingProgress page={data} loading={loading} failed={!!error} more={more} />}
     </>
+  );
+}
+
+function YearRange({ query }: { query: ListingQuery }) {
+  const [from, setFrom] = useState(String(query.minYear ?? ''));
+  const [to, setTo] = useState(String(query.maxYear ?? ''));
+  const minimum = Number(from) >= 1800 && Number(from) <= 9999 ? Number(from) : 1800;
+  const reversed = Number(to) >= 1800 && Number(to) < minimum;
+
+  return (
+    <fieldset className="min-w-0 sm:col-span-2">
+      <legend className="text-muted mb-1.5 text-sm">{t('Год выпуска')}</legend>
+      <div className="grid grid-cols-2 gap-3">
+        <Input
+          type="number"
+          name="minYear"
+          min={1800}
+          max={9999}
+          inputMode="numeric"
+          placeholder={t('От')}
+          aria-label={t('Год выпуска от')}
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+        <Input
+          type="number"
+          name="maxYear"
+          min={minimum}
+          max={9999}
+          inputMode="numeric"
+          placeholder="До"
+          aria-label={t('Год выпуска до')}
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+          aria-invalid={reversed}
+          aria-describedby={reversed ? 'year-range-error' : undefined}
+          onInvalid={(event) => {
+            if (reversed) {
+              event.preventDefault();
+              event.currentTarget.focus();
+            }
+          }}
+        />
+      </div>
+      {reversed && (
+        <p id="year-range-error" className="mt-1 text-sm text-red-400">
+          {t('Конечный год должен быть не раньше начального.')}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
