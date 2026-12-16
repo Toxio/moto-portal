@@ -1,5 +1,6 @@
 import { t } from '@/lib/language';
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 
 type Props = {
@@ -8,9 +9,17 @@ type Props = {
   failed: boolean;
   more: () => void;
   autoLoad?: boolean;
+  allListingsHref?: string;
 };
 
-export function ListingProgress({ page, loading, failed, more, autoLoad = true }: Props) {
+export function ListingProgress({
+  page,
+  loading,
+  failed,
+  more,
+  autoLoad = true,
+  allListingsHref,
+}: Props) {
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (
@@ -44,11 +53,18 @@ export function ListingProgress({ page, loading, failed, more, autoLoad = true }
         {t(' из ')}
         {page.total}
       </p>
-      {page.nextCursor && !failed && (
-        <Button variant="secondary" size="sm" disabled={loading} onClick={more}>
-          {loading ? t('Загружаем…') : t('Показать ещё')}
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        {page.nextCursor && !failed && (
+          <Button variant="secondary" size="sm" disabled={loading} onClick={more}>
+            {loading ? t('Загружаем…') : t('Показать ещё')}
+          </Button>
+        )}
+        {allListingsHref && (
+          <Link to={allListingsHref} className="text-accent text-sm hover:underline">
+            {t('Показать все')} →
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

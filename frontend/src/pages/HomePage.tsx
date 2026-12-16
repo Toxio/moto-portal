@@ -19,6 +19,7 @@ import { mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 // Reserve the eight motorcycle tiles in the catalog before its first response.
+const homeListingPageSize = 3;
 const initialMotorcycleTileCount = 8;
 const categoryTileSize = 'aspect-video sm:aspect-[1.65]';
 
@@ -33,7 +34,10 @@ export function HomePage() {
       imageUrl: `/api/v1/category-photos/${c.id}`,
     })),
   ];
-  const { data, loading, error, retry, more } = useListingPages('/api/v1/listings', 'limit=3');
+  const { data, loading, error, retry, more } = useListingPages(
+    '/api/v1/listings',
+    `type=motorcycle&limit=${homeListingPageSize}`,
+  );
 
   return (
     <>
@@ -144,6 +148,7 @@ export function HomePage() {
           </div>
           {data && (
             <ListingProgress
+              allListingsHref={data.items.length > homeListingPageSize ? '/listings' : undefined}
               autoLoad={false}
               page={data}
               loading={loading}
