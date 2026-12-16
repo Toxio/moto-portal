@@ -51,7 +51,10 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       sockets.push(socket);
       const ready = once(socket, 'message');
       socket.send(response.json().ticket);
-      expect(JSON.parse(String((await ready)[0]))).toEqual({ ready: account.user });
+      expect(JSON.parse(String((await ready)[0]))).toEqual({
+        ready: account.user,
+        communityLive: true,
+      });
       return socket;
     }
     try {
@@ -91,6 +94,30 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         payload: { sequence: 1 },
       });
       expect(JSON.parse(String((await read)[0]))).toEqual({ chatId: chat.id, kind: 'read' });
+      const joined = once(receiver, 'message');
+      receiver.send('community:join');
+      expect(JSON.parse(String((await joined)[0]))).toEqual({ community: 'subscribed' });
+      const roomEvent = once(receiver, 'message');
+      const roomPost = await apps[0].inject({
+        method: 'POST',
+        url: '/api/v1/community/general/messages',
+        headers: a.headers,
+        payload: { clientMessageId: crypto.randomUUID(), text: 'community hello' },
+      });
+      expect(roomPost.statusCode, roomPost.body).toBe(200);
+      expect(JSON.parse(String((await roomEvent)[0]))).toEqual({
+        community: 'changed',
+        message: roomPost.json(),
+      });
+      const refreshHint = once(receiver, 'message');
+      const longPost = await apps[0].inject({
+        method: 'POST',
+        url: '/api/v1/community/general/messages',
+        headers: a.headers,
+        payload: { clientMessageId: crypto.randomUUID(), text: '🏍'.repeat(1980) },
+      });
+      expect(longPost.statusCode, longPost.body).toBe(200);
+      expect(JSON.parse(String((await refreshHint)[0]))).toEqual({ community: 'changed' });
       const closed = once(receiver, 'close');
       await apps[0].inject({ method: 'POST', url: '/api/v1/auth/logout', headers: b.headers });
       await closed;

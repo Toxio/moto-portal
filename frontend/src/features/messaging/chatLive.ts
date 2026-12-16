@@ -1,6 +1,32 @@
-import { requestJson } from '@/lib/api';
+import type { roomMessagesPath } from './communityRooms';
+import { requestJson, type ResponseBody } from '@/lib/api';
 
 const changes = new EventTarget();
+const community = new EventTarget();
+type CommunityMessage = ResponseBody<typeof roomMessagesPath>['items'][number];
+export function onCommunityMessage(receive: (message: CommunityMessage) => void) {
+  const listener = (event: Event) => receive((event as CustomEvent<CommunityMessage>).detail);
+  community.addEventListener('message', listener);
+  return () => community.removeEventListener('message', listener);
+}
+let subscribers = 0;
+let communitySocket: WebSocket | undefined;
+let subscribed = false;
+export const communityLiveConnected = () => subscribed;
+
+export function watchCommunity(refresh: () => void) {
+  community.addEventListener('change', refresh);
+  if (++subscribers === 1 && communitySocket?.readyState === WebSocket.OPEN)
+    communitySocket.send('community:join');
+  return () => {
+    community.removeEventListener('change', refresh);
+    if (--subscribers === 0) {
+      subscribed = false;
+      if (communitySocket?.readyState === WebSocket.OPEN) communitySocket.send('community:leave');
+    }
+  };
+}
+
 let connected = false;
 export const chatLiveConnected = () => connected;
 
@@ -24,6 +50,13 @@ export function connectChatLive(userId: string) {
   let stopped = false;
 
   function status(value: boolean) {
+    if (!value) {
+      communitySocket = undefined;
+      if (subscribed) {
+        subscribed = false;
+        community.dispatchEvent(new Event('change'));
+      }
+    }
     if (connected === value) return;
     connected = value;
     changes.dispatchEvent(new CustomEvent('change'));
@@ -75,6 +108,19 @@ export function connectChatLive(userId: string) {
           if (event.ready === userId) {
             backoff = 1000;
             status(true);
+            if (event.communityLive) {
+              communitySocket = ws;
+              if (subscribers) ws.send('community:join');
+            }
+          } else if (connected && event.community === 'subscribed') {
+            subscribed = subscribers > 0;
+            if (subscribed) community.dispatchEvent(new Event('change'));
+          } else if (connected && event.community === 'changed') {
+            if (subscribed) {
+              if (event.message)
+                community.dispatchEvent(new CustomEvent('message', { detail: event.message }));
+              else community.dispatchEvent(new Event('change'));
+            }
           } else if (connected && typeof event.chatId === 'string') {
             changes.dispatchEvent(new CustomEvent('change', { detail: event }));
           } else ws.close();

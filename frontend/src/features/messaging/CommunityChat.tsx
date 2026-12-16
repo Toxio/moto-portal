@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PhotoViewer } from '@/components/ui/PhotoViewer';
 import { Button } from '@/components/ui/Button';
@@ -6,11 +6,20 @@ import { RequestError } from '@/components/ui/RequestError';
 import { requestJson, type ResponseBody } from '@/lib/api';
 import { locale, t } from '@/lib/language';
 import { MessageComposer } from './MessageComposer';
+import { onCommunityMessage } from './chatLive';
 import { usePolling } from './usePolling';
 
 import { roomMessagesPath, roomNames, type CommunityRoom } from './communityRooms';
 type Page = ResponseBody<typeof roomMessagesPath>;
 type Message = Page['items'][number];
+
+function mergeMessages(page: Page, incoming: Message[]): Page {
+  if (!incoming.length) return page;
+  const byId = new Map(page.items.map((item) => [item.id, item]));
+  for (const item of incoming) byId.set(item.id, item);
+  const items = [...byId.values()].sort((a, b) => a.id - b.id);
+  return { items: items.slice(-50), hasOlder: page.hasOlder || items.length > 50 };
+}
 
 export function CommunityChat({ userId, room }: { userId: string; room: CommunityRoom }) {
   const [before, setBefore] = useState<number>();
@@ -49,14 +58,29 @@ function RoomHistory({
   const [expandedPhoto, setExpandedPhoto] = useState<string>();
   const list = useRef<HTMLUListElement>(null);
   const follow = useRef(true);
+  const duringRead = useRef<Message[] | null>(null);
+  const append = useCallback((message: Message) => {
+    duringRead.current?.push(message);
+    setPage((old) => old && mergeMessages(old, [message]));
+  }, []);
+  useEffect(() => (before ? undefined : onCommunityMessage(append)), [append, before]);
   const read = useCallback(
     async (signal: AbortSignal) => {
-      const next = await requestJson<Page>(before ? path + '?before=' + before : path, { signal });
-      if (!signal.aborted) setPage(next);
+      const arrivals: Message[] = [];
+      duringRead.current = arrivals;
+      try {
+        const next = await requestJson<Page>(before ? path + '?before=' + before : path, {
+          signal,
+        });
+        if (!signal.aborted) setPage(mergeMessages(next, arrivals));
+        return String(next.items.at(-1)?.id ?? 0);
+      } finally {
+        if (duringRead.current === arrivals) duringRead.current = null;
+      }
     },
     [before, path],
   );
-  const { error, refresh } = usePolling(read);
+  const { error, refresh } = usePolling(read, 5000, 60000, 'community');
   const lastId = page?.items.at(-1)?.id;
   useLayoutEffect(() => {
     if (list.current && follow.current) list.current.scrollTop = list.current.scrollHeight;
@@ -162,12 +186,7 @@ function RoomHistory({
           }
           onSent={(message) => {
             follow.current = true;
-            setPage((old) =>
-              old && !old.items.some((m) => m.id === message.id)
-                ? { ...old, items: [...old.items, message] }
-                : old,
-            );
-            refresh();
+            append(message);
           }}
         />
       )}

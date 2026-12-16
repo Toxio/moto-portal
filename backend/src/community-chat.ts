@@ -217,7 +217,7 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
           if ((await storedMediaBytes(tx)) + BigInt(bytes) > BigInt(mediaStorageBudget()))
             throw new DraftError(507, 'MEDIA_STORAGE_FULL', 'Хранилище фотографий заполнено.');
         }
-        return tx.communityMessage.create({
+        const message = await tx.communityMessage.create({
           data: {
             room,
             senderId,
@@ -227,6 +227,13 @@ export function registerCommunityChat(app: FastifyInstance, db: PrismaClient) {
           },
           select,
         });
+        // A notification becomes visible only if the insert commits.
+        const payload = JSON.stringify({ room, id: message.id, message });
+        // NOTIFY allows fewer than 8000 bytes. Long messages use a refresh hint.
+        const event =
+          Buffer.byteLength(payload) < 8000 ? payload : JSON.stringify({ room, id: message.id });
+        await tx.$queryRaw`SELECT pg_notify('la_moto_chat_live', ${event})::text`;
+        return message;
       });
     },
   );

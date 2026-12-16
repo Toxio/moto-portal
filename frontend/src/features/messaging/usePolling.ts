@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { chatLiveConnected, onChatChange } from './chatLive';
+import {
+  chatLiveConnected,
+  communityLiveConnected,
+  onChatChange,
+  watchCommunity,
+} from './chatLive';
 import { ApiError } from '@/lib/api';
 
 export function isUnavailable(error: unknown) {
@@ -59,9 +64,14 @@ export function usePolling(
       if (pending) {
         pending = false;
         timer = window.setTimeout(poll, 0);
-      } else if (liveScope && chatLiveConnected() && !errorDuringRead) {
+      } else if (
+        liveScope &&
+        (liveScope === 'community' ? communityLiveConnected() : chatLiveConnected()) &&
+        !errorDuringRead
+      ) {
         // Metadata such as online presence can expire without a message event.
-        if (liveScope !== 'unread') timer = window.setTimeout(poll, 120000);
+        if (liveScope !== 'unread' && liveScope !== 'community')
+          timer = window.setTimeout(poll, 120000);
       } else timer = window.setTimeout(poll, delay);
     }
     function resume() {
@@ -71,7 +81,9 @@ export function usePolling(
       else void poll();
     }
     const unsubscribe =
-      liveScope && onChatChange(liveScope === 'unread' ? 'all' : liveScope, resume);
+      liveScope === 'community'
+        ? watchCommunity(resume)
+        : liveScope && onChatChange(liveScope === 'unread' ? 'all' : liveScope, resume);
     void poll();
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('online', resume);

@@ -11,7 +11,7 @@ import { DraftError } from './drafts/access.js';
 import { isLoopback } from './config.js';
 
 const path = '/api/v1/me/chat-live';
-type Peer = { session: string; expires: number; ready: boolean };
+type Peer = { session: string; expires: number; ready: boolean; community: boolean };
 const audience = 'la-moto-chat-live';
 
 export async function registerChatLive(app: FastifyInstance, db: PrismaClient, origin: string) {
@@ -64,6 +64,15 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
         return;
       }
       if (channel === 'la_moto_map_live') return maps.notify(event);
+      if (event?.room === 'general' && Number.isInteger(event.id)) {
+        for (const peers of users.values()) {
+          for (const [socket, peer] of peers) {
+            if (peer.community && peer.expires > Date.now() && socket.readyState === socket.OPEN)
+              socket.send(JSON.stringify({ community: 'changed', message: event.message }));
+          }
+        }
+        return;
+      }
       if (!Array.isArray(event?.users)) return;
       for (const user of event.users) {
         const peers = users.get(user);
@@ -175,7 +184,18 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
       });
       let started = false;
       socket.on('message', async (data) => {
-        if (started || !key || !database) return socket.terminate();
+        if (started) {
+          const peer = user && users.get(user)?.get(socket);
+          if (!peer || !peer.ready || peer.expires <= Date.now()) return socket.terminate();
+          const command = data.toString();
+          if (command === 'community:leave') peer.community = false;
+          else if (command === 'community:join' && !peer.community) {
+            peer.community = true;
+            socket.send(JSON.stringify({ community: 'subscribed' }));
+          } else socket.terminate();
+          return;
+        }
+        if (!key || !database) return socket.terminate();
         started = true;
         try {
           const { payload } = await jwtVerify(data.toString(), key, {
@@ -187,7 +207,7 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
           user = payload.user;
           const peers = users.get(user) ?? new Map<WebSocket, Peer>();
           users.set(user, peers);
-          const peer = { session: payload.sub, ready: false, expires: Infinity };
+          const peer = { session: payload.sub, ready: false, expires: Infinity, community: false };
           peers.set(socket, peer);
           await listen();
           // LISTEN first, then validate the session: logout cannot be missed in between.
@@ -205,7 +225,7 @@ export async function registerChatLive(app: FastifyInstance, db: PrismaClient, o
           peer.expires = session.expiresAt.getTime();
           peer.ready = true;
           clearTimeout(deadline);
-          socket.send(JSON.stringify({ ready: user }));
+          socket.send(JSON.stringify({ ready: user, communityLive: true }));
           heartbeat = setInterval(() => {
             if (!alive || Date.now() >= peer.expires) return socket.terminate();
             alive = false;
