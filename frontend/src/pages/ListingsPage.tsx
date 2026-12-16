@@ -465,7 +465,10 @@ function PriceFields({ query, perItem }: { query: ListingQuery; perItem?: boolea
     <>
       <CatalogRange kind="price" query={query} currency={currency} perItem={perItem} />
       <label>
-        <span className="text-muted mb-1.5 block text-sm">{t('Валюта цены')}</span>
+        <span className="text-muted mb-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
+          {t('Валюта цены')}
+          <span className="text-xs">{t('Пересчёт по курсу НБУ')}</span>
+        </span>
         <Select
           name="currency"
           aria-label={t('Валюта цены')}
@@ -476,7 +479,6 @@ function PriceFields({ query, perItem }: { query: ListingQuery; perItem?: boolea
             label: value === 'UAH' ? '₴ UAH' : value === 'USD' ? '$ USD' : '€ EUR',
           }))}
         />
-        <span className="text-muted mt-1 block text-xs">{t('Пересчёт по курсу НБУ')}</span>
       </label>
     </>
   );
