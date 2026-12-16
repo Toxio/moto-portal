@@ -1,5 +1,6 @@
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
+import { CatalogRange } from '@/features/listings/CatalogRange';
 import { ListingBrandFilter } from '@/features/listings/ListingBrandFilter';
 import { GearFields } from '@/features/listings/GearFields';
 import {
@@ -160,17 +161,6 @@ export function ListingsPage() {
     }
     if (!next.has('minPrice') && !next.has('maxPrice')) next.delete('currency');
     else if (!next.has('currency')) next.set('currency', priceCurrency);
-    if (
-      next.has('minPrice') &&
-      next.has('maxPrice') &&
-      Number(next.get('minPrice')) > Number(next.get('maxPrice'))
-    ) {
-      const field = event.currentTarget.elements.namedItem('maxPrice') as HTMLInputElement;
-      field.setCustomValidity(t('Максимальная цена должна быть не ниже минимальной'));
-      field.reportValidity();
-      field.setCustomValidity('');
-      return;
-    }
     setParams(next);
   }
 
@@ -264,7 +254,7 @@ export function ListingsPage() {
           <form
             key={location.key}
             onSubmit={applyFilters}
-            className="[&_.select-control]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:text-sm"
+            className="[&_.select-control]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox])]:h-11 [&_input:not([role=combobox],[type=hidden],[type=checkbox],[inputmode])]:text-sm"
           >
             <div
               className={
@@ -286,7 +276,7 @@ export function ListingsPage() {
                     placeholder="Модель"
                     defaultValue={query.model}
                   />
-                  <YearRange query={query} />
+                  <CatalogRange kind="year" query={query} />
                 </>
               )}
               <Input
@@ -318,7 +308,7 @@ export function ListingsPage() {
               {parts ? (
                 <PartSaleFilters query={query} />
               ) : (
-                <PriceRange query={query} priceCurrency={priceCurrency} />
+                <CatalogRange kind="price" query={query} currency={priceCurrency} />
               )}
               {tab === 'motorcycle' && (
                 <label className="min-w-0">
@@ -416,96 +406,6 @@ function ListingResults({ query }: { query: string }) {
   );
 }
 
-function YearRange({ query }: { query: ListingQuery }) {
-  const [from, setFrom] = useState(String(query.minYear ?? ''));
-  const [to, setTo] = useState(String(query.maxYear ?? ''));
-  const minimum = Number(from) >= 1800 && Number(from) <= 9999 ? Number(from) : 1800;
-  const reversed = Number(to) >= 1800 && Number(to) < minimum;
-
-  return (
-    <fieldset className="min-w-0 sm:col-span-2">
-      <legend className="text-muted mb-1.5 text-sm">{t('Год выпуска')}</legend>
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          type="number"
-          name="minYear"
-          min={1800}
-          max={9999}
-          inputMode="numeric"
-          placeholder={t('От')}
-          aria-label={t('Год выпуска от')}
-          value={from}
-          onChange={(event) => setFrom(event.target.value)}
-        />
-        <Input
-          type="number"
-          name="maxYear"
-          min={minimum}
-          max={9999}
-          inputMode="numeric"
-          placeholder="До"
-          aria-label={t('Год выпуска до')}
-          value={to}
-          onChange={(event) => setTo(event.target.value)}
-          aria-invalid={reversed}
-          aria-describedby={reversed ? 'year-range-error' : undefined}
-          onInvalid={(event) => {
-            if (reversed) {
-              event.preventDefault();
-              event.currentTarget.focus();
-            }
-          }}
-        />
-      </div>
-      {reversed && (
-        <p id="year-range-error" className="mt-1 text-sm text-red-400">
-          {t('Конечный год должен быть не раньше начального.')}
-        </p>
-      )}
-    </fieldset>
-  );
-}
-
-function PriceRange({
-  query,
-  priceCurrency,
-  parts = false,
-}: {
-  query: ListingQuery;
-  priceCurrency: string;
-  parts?: boolean;
-}) {
-  return (
-    <fieldset className="min-w-0 sm:col-span-2">
-      <legend className="text-muted mb-1.5 text-sm">
-        {parts ? t('Цена за 1 шт.') : t('Цена')}, {priceCurrency}
-      </legend>
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          type="number"
-          name="minPrice"
-          placeholder={t('От')}
-          aria-label={t('Цена от, ') + priceCurrency}
-          min={0}
-          max={9999999999.99}
-          step={0.01}
-          defaultValue={query.minPrice}
-        />
-        <Input
-          type="number"
-          name="maxPrice"
-          placeholder="До"
-          aria-label={t('Цена до, ') + priceCurrency}
-          min={0}
-          max={9999999999.99}
-          step={0.01}
-          defaultValue={query.maxPrice}
-        />
-      </div>
-    </fieldset>
-  );
-}
-
 function PartFields({ query }: { query: ListingQuery }) {
   const parts = useBikeParts();
   return (
@@ -549,7 +449,7 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
       />
       {(!mode || mode === 'sale') && (
         <>
-          <PriceRange query={query} priceCurrency={currency} parts />
+          <CatalogRange kind="price" query={query} currency={currency} perItem />
           <label>
             <span className="text-muted mb-1.5 block text-sm">{t('Валюта цены')}</span>
             <Select
