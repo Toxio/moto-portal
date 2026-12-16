@@ -89,26 +89,36 @@ it('moves a marker and expires it without reading the database again', async () 
   });
   await tick(41);
   expect(render.mock.lastCall?.[0].items[0]).toMatchObject({ lat: 49, lng: 31 });
-  await tick(60000);
-  Socket.latest.onmessage?.({ data: 'heartbeat' });
-  expect(render.mock.lastCall?.[0].items).toHaveLength(1);
+  for (let minute = 0; minute < 3; minute++) {
+    await tick(60000);
+    Socket.latest.onmessage?.({ data: 'heartbeat' });
+    expect(render.mock.lastCall?.[0].items).toHaveLength(1);
+  }
   await tick(60000);
   expect(render.mock.lastCall?.[0].items).toEqual([]);
   expect(readCount()).toBe(1);
 });
 
-it('publishes 40 stationary confirmations per hour and sends a changed rounded position at the next sample', async () => {
+it('publishes 20 stationary confirmations or 40 changed positions in one hour', async () => {
   const { shouldPublish, positionInterval } = await import('../src/features/map/mapPosition');
   const point = { lat: 50.45, lng: 30.52 };
   let last = { ...point, at: 0 };
   let confirmations = 0;
+  let moves = 0;
+  let moving = last;
   for (let at = positionInterval; at <= 3600000; at += positionInterval) {
+    const moved = { ...point, lng: moving.lng + 0.01 };
+    if (shouldPublish(moving, moved, at)) {
+      moves++;
+      moving = { ...moved, at };
+    }
     if (shouldPublish(last, point, at)) {
-      expect(at - last.at).toBeLessThan(120000);
+      expect(at - last.at).toBe(180000);
       confirmations++;
       last = { ...point, at };
     }
   }
-  expect(confirmations).toBe(40);
+  expect(moves).toBe(40);
+  expect(confirmations).toBe(20);
   expect(shouldPublish(last, { ...point, lng: 30.53 }, last.at + positionInterval)).toBe(true);
 });

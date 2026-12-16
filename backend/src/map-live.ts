@@ -3,6 +3,8 @@ import type { WebSocket } from 'ws';
 import { DraftError } from './drafts/access.js';
 import { mapRegions } from './auth/profile.js';
 
+export const mapOnlineWindow = 4 * 60_000;
+
 export const mapViewProperties = {
   region: { type: 'string', enum: mapRegions },
   riderId: { type: 'string', minLength: 1, maxLength: 200 },
@@ -51,7 +53,7 @@ function matches(view: MapView, point: Point | undefined) {
   const age = Date.now() - Date.parse(point.seenAt);
   return (
     (point.sosUntil && Date.parse(point.sosUntil) > Date.now()) ||
-    (!point.sosOnly && age < (view.mode === 'all' ? 86400000 : 120000))
+    (!point.sosOnly && age < (view.mode === 'all' ? 86400000 : mapOnlineWindow))
   );
 }
 

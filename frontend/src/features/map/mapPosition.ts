@@ -1,11 +1,12 @@
 import { t } from '@/lib/language';
 export type Location = { lat: number; lng: number };
 export type PublishedPosition = Location & { at: number };
-export const positionInterval = 45000;
+export const positionInterval = 90_000;
+export const mapOnlineWindow = 4 * 60_000;
 
-// Skip one stationary sample. Allow for the GPS timeout before the two-minute online cutoff.
+// Allow for GPS latency so the second stationary sample renews the marker.
 export function shouldPublish(last: PublishedPosition | null, point: Location, at: number) {
-  return !last || point.lat !== last.lat || point.lng !== last.lng || at - last.at >= 70000;
+  return !last || point.lat !== last.lat || point.lng !== last.lng || at - last.at >= 150_000;
 }
 
 export function locate(): Promise<Location> {

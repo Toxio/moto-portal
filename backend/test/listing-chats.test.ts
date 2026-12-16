@@ -747,7 +747,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ).toBeUndefined();
       await db.prisma.mapPresence.update({
         where: { userId: rider.id },
-        data: { seenAt: new Date(Date.now() - 3 * 60000), kmDay: '2000-01-01' },
+        data: { seenAt: new Date(Date.now() - 3 * 60000) },
+      });
+      expect(await visible()).toMatchObject({ isOnline: true });
+      await db.prisma.mapPresence.update({
+        where: { userId: rider.id },
+        data: { seenAt: new Date(Date.now() - 4 * 60000 - 1), kmDay: '2000-01-01' },
       });
       expect(await visible()).toBeUndefined();
       expect(await visible('mode=all')).toMatchObject({ kmToday: 0, isOnline: false });

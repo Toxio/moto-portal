@@ -1,3 +1,4 @@
+import { mapOnlineWindow } from './mapPosition';
 import { onChatChange } from '@/features/messaging/chatLive';
 import { getJson, type ResponseBody } from '@/lib/api';
 
@@ -39,8 +40,8 @@ export function followMap(
     let removed = false;
     for (const [id, rider] of riders) {
       const seen = Date.parse(rider.seenAt);
-      const onlineUntil = seen + 120000;
-      const visibleUntil = seen + (onlineOnly ? 120000 : 86400000);
+      const onlineUntil = seen + mapOnlineWindow;
+      const visibleUntil = onlineOnly ? onlineUntil : seen + 86400000;
       const sosUntil = rider.sos ? Date.parse(rider.sos.until) : 0;
       if (sosUntil <= now && (rider.sosOnly || visibleUntil <= now)) {
         riders.delete(id);

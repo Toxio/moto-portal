@@ -1,4 +1,4 @@
-import { mapViewProperties, checkBounds, type MapView } from './map-live.js';
+import { mapOnlineWindow, mapViewProperties, checkBounds, type MapView } from './map-live.js';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient, MapPresence } from '@prisma/client';
@@ -92,7 +92,7 @@ const day = new Intl.DateTimeFormat('en-CA', {
 const kmToday = (row: MapPresence) => (row.kmDay === day.format(new Date()) ? row.km : 0);
 const rounded = (n: number) => Math.round(n * 100) / 100;
 export const visibleSince = (online: boolean) =>
-  new Date(Date.now() - (online ? 2 * 60 : 24 * 3600) * 1000);
+  new Date(Date.now() - (online ? mapOnlineWindow : 24 * 3600_000));
 type Position = { lat: number; lng: number };
 type Details = { region: string; bikeType: string; kmToday: number };
 const version = { type: 'string', format: 'uuid' };
