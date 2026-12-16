@@ -1,6 +1,7 @@
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/lib/language';
-import { Form, Link, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Form, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -87,9 +88,41 @@ function Results({ query }: { query: string }) {
   );
 }
 
+function SearchForm({ query }: { query: string }) {
+  const { key } = useLocation();
+  const [submittedLocation, setSubmittedLocation] = useState(key);
+  const [draft, setDraft] = useState(query);
+  if (submittedLocation !== key) {
+    setSubmittedLocation(key);
+    setDraft(query);
+  }
+  return (
+    <Form
+      action="/search"
+      method="get"
+      role="search"
+      aria-label={t('Поиск по порталу')}
+      className="mb-3 flex items-stretch gap-2"
+    >
+      <Input
+        aria-label={t('Поисковый запрос')}
+        name="q"
+        type="search"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        required
+        maxLength={200}
+        placeholder={t('Объявление, модель или событие')}
+      />
+      <Button type="submit">{t('Найти')}</Button>
+    </Form>
+  );
+}
+
 export function SearchPage() {
   useLanguage();
   const [params] = useSearchParams();
+  const location = useLocation();
   const query = (params.get('q') ?? '').trim();
   const dialogLink = query
     ? '/search/dialog?' + new URLSearchParams({ q: query }).toString()
@@ -101,25 +134,7 @@ export function SearchPage() {
       </Helmet>
       <div className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="mb-4 text-2xl font-bold">{t('Поиск по порталу')}</h1>
-        <Form
-          action="/search"
-          method="get"
-          role="search"
-          aria-label={t('Поиск по порталу')}
-          className="mb-3 flex items-stretch gap-2"
-        >
-          <Input
-            key={query}
-            aria-label={t('Поисковый запрос')}
-            name="q"
-            type="search"
-            defaultValue={query}
-            required
-            maxLength={200}
-            placeholder={t('Объявление, модель или событие')}
-          />
-          <Button type="submit">{t('Найти')}</Button>
-        </Form>
+        <SearchForm query={query} />
         <Link className="text-accent mb-6 inline-block text-sm hover:underline" to={dialogLink}>
           {t('Подобрать объявление в диалоге →')}
         </Link>
@@ -128,7 +143,7 @@ export function SearchPage() {
             {t('Сократите запрос до 200 символов.')}
           </p>
         ) : (
-          query && <Results key={query} query={query} />
+          query && <Results key={location.key} query={query} />
         )}
       </div>
     </>
