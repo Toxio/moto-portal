@@ -27,6 +27,8 @@ import {
 } from './chat-schemas.js';
 
 const prefix = '/api/v1/me/conversations';
+const presenceLifetimeMs = 5 * 60_000;
+const presenceRenewalWindowMs = 3 * 60_000;
 const error = { $ref: 'ApiError#' };
 const errors = { 400: error, 401: error, 403: error, 404: error };
 const publicRider = {
@@ -312,13 +314,17 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       const session = await requireSession(db, request);
       const now = Date.now();
       // Multiple visible tabs share a lease. Signing out deletes it with the session.
-      if ((session.onlineUntil?.getTime() ?? 0) < now + 90_000) {
+      const expiresAt = session.expiresAt.getTime();
+      const renewBefore = new Date(Math.min(expiresAt, now + presenceRenewalWindowMs));
+      if (!session.onlineUntil || session.onlineUntil < renewBefore) {
         await db.session.updateMany({
           where: {
             id: session.id,
-            OR: [{ onlineUntil: null }, { onlineUntil: { lt: new Date(now + 90_000) } }],
+            OR: [{ onlineUntil: null }, { onlineUntil: { lt: renewBefore } }],
           },
-          data: { onlineUntil: new Date(Math.min(session.expiresAt.getTime(), now + 120_000)) },
+          data: {
+            onlineUntil: new Date(Math.min(expiresAt, now + presenceLifetimeMs)),
+          },
         });
       }
       return {};

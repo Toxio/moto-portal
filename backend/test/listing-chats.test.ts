@@ -550,7 +550,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ]);
       const pulse = () =>
         app.inject({ method: 'POST', url: path + '/presence', headers: target.headers });
+      const lease = async () => {
+        const session = await db.prisma.session.findFirstOrThrow({
+          where: { userId: target.id },
+          select: { onlineUntil: true },
+        });
+        return session.onlineUntil?.getTime();
+      };
+      const before = Date.now();
       expect((await pulse()).statusCode).toBe(200);
+      const firstLease = await lease();
+      expect(firstLease).toBeGreaterThanOrEqual(before + 300_000);
+      expect(firstLease).toBeLessThanOrEqual(Date.now() + 300_000);
+      await pulse();
+      expect(await lease()).toBe(firstLease);
       expect((await lookup()).json().items).toContainEqual(
         expect.objectContaining({ id: target.id, online: true }),
       );

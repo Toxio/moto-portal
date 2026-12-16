@@ -46,6 +46,7 @@ export function connectChatLive(userId: string) {
   let attempt: AbortController | undefined;
   let retry: number | undefined;
   let watchdog: number | undefined;
+  let hiddenTimer: number | undefined;
   let backoff = 1000;
   let stopped = false;
 
@@ -62,6 +63,7 @@ export function connectChatLive(userId: string) {
     changes.dispatchEvent(new CustomEvent('change'));
   }
   function disconnect() {
+    window.clearTimeout(hiddenTimer);
     window.clearTimeout(retry);
     window.clearTimeout(watchdog);
     attempt?.abort();
@@ -143,16 +145,25 @@ export function connectChatLive(userId: string) {
   }
   function resume() {
     window.clearTimeout(retry);
-    if (document.hidden || !navigator.onLine) disconnect();
+    window.clearTimeout(hiddenTimer);
+    if (!navigator.onLine) disconnect();
+    else if (document.hidden) hiddenTimer = window.setTimeout(disconnect, 15_000);
     else void connect();
   }
+  function restored(event: PageTransitionEvent) {
+    if (event.persisted) resume();
+  }
   document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pagehide', disconnect);
+  window.addEventListener('pageshow', restored);
   window.addEventListener('online', resume);
   window.addEventListener('offline', resume);
   void connect();
   return () => {
     stopped = true;
     document.removeEventListener('visibilitychange', resume);
+    window.removeEventListener('pagehide', disconnect);
+    window.removeEventListener('pageshow', restored);
     window.removeEventListener('online', resume);
     window.removeEventListener('offline', resume);
     disconnect();
