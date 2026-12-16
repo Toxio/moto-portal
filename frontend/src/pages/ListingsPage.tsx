@@ -177,9 +177,6 @@ export function ListingsPage() {
             <Link className="text-sm hover:underline" to="/profile/favorites">
               {t('Избранное')}
             </Link>
-            <Link className="text-accent text-sm hover:underline" to="/search/dialog">
-              {t('Подобрать в диалоге')}
-            </Link>
             <Link
               className="bg-accent hover:bg-accent-hover rounded-lg px-4 py-2 text-sm font-medium text-white"
               to="/listings/new"
@@ -305,11 +302,7 @@ export function ListingsPage() {
                 options={[{ value: '', label: t('Любое состояние') }, ...conditions]}
               />
 
-              {parts ? (
-                <PartSaleFilters query={query} />
-              ) : (
-                <CatalogRange kind="price" query={query} currency={priceCurrency} />
-              )}
+              {parts ? <PartSaleFilters query={query} /> : <PriceFields query={query} />}
               {tab === 'motorcycle' && (
                 <label className="min-w-0">
                   <span className="text-muted mb-1.5 block text-sm">{t('Пробег до, км')}</span>
@@ -437,7 +430,7 @@ function PartFields({ query }: { query: ListingQuery }) {
 
 function PartSaleFilters({ query }: { query: ListingQuery }) {
   const [mode, setMode] = useState<string>(query.dealMode ?? '');
-  const [currency, setCurrency] = useState<string>(query.currency ?? 'UAH');
+
   return (
     <>
       <Select
@@ -449,17 +442,7 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
       />
       {(!mode || mode === 'sale') && (
         <>
-          <CatalogRange kind="price" query={query} currency={currency} perItem />
-          <label>
-            <span className="text-muted mb-1.5 block text-sm">{t('Валюта цены')}</span>
-            <Select
-              name="currency"
-              aria-label={t('Валюта цены')}
-              value={currency}
-              onChange={setCurrency}
-              options={CURRENCIES.map((value) => ({ value, label: value }))}
-            />
-          </label>
+          <PriceFields query={query} perItem />
           <label className="col-span-full flex items-center gap-2 text-sm">
             <input
               className="accent-accent"
@@ -472,6 +455,29 @@ function PartSaleFilters({ query }: { query: ListingQuery }) {
           </label>
         </>
       )}
+    </>
+  );
+}
+
+function PriceFields({ query, perItem }: { query: ListingQuery; perItem?: boolean }) {
+  const [currency, setCurrency] = useState<string>(query.currency ?? 'UAH');
+  return (
+    <>
+      <CatalogRange kind="price" query={query} currency={currency} perItem={perItem} />
+      <label>
+        <span className="text-muted mb-1.5 block text-sm">{t('Валюта цены')}</span>
+        <Select
+          name="currency"
+          aria-label={t('Валюта цены')}
+          value={currency}
+          onChange={setCurrency}
+          options={CURRENCIES.map((value) => ({
+            value,
+            label: value === 'UAH' ? '₴ UAH' : value === 'USD' ? '$ USD' : '€ EUR',
+          }))}
+        />
+        <span className="text-muted mt-1 block text-xs">{t('Пересчёт по курсу НБУ')}</span>
+      </label>
     </>
   );
 }

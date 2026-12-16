@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { databaseUrl } from '../src/config.js';
 import { connectDatabase } from '../src/database.js';
+
+vi.mock('../src/exchange-rates.js', () => ({ exchangeRates: async () => ({ UAH: 1, USD: 40, EUR: 50 }) }));
 
 const route = '/api/v1/search-dialog';
 type Answer = { text: string } | { action: string };
@@ -96,7 +98,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('guest listing search with Postg
     expect(state.filters).toMatchObject({ brand: 'Honda', maxPrice: 5000, currency: 'EUR' });
     expect(state.filters).not.toHaveProperty('maxMileageKm');
     expect(state.items).toContainEqual(expect.objectContaining({ id: 'demo-honda-eur' }));
-    expect(state.items.map((item: { id: string }) => item.id)).not.toContain(hryvniaId);
+    expect(state.items.map((item: { id: string }) => item.id)).toContain(hryvniaId);
   });
 
   it('starts without storing an empty dialog and opens a fresh one after expiry', async () => {

@@ -1,3 +1,4 @@
+import { exchangeRates } from './exchange-rates.js';
 import { listingSearchExpression, motorcycleSearchNames } from './motorcycle-search-names.js';
 import { telegramChatUrl, viberChatUrl } from './phone.js';
 import { contentLanguage, translated } from './language.js';
@@ -253,7 +254,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.type) predicates.push(Prisma.sql`type = ${q.type}::"ListingType"`);
   if (q.category) predicates.push(Prisma.sql`category = ${q.category}`);
   if (q.condition) predicates.push(Prisma.sql`condition = ${q.condition}::"ListingCondition"`);
-  if (q.currency) predicates.push(Prisma.sql`currency = ${q.currency}::"Currency"`);
+  if (q.currency && q.minPrice === undefined && q.maxPrice === undefined) predicates.push(Prisma.sql`currency = ${q.currency}::"Currency"`);
   if (q.minPrice !== undefined || q.maxPrice !== undefined)
     predicates.push(Prisma.sql`"dealMode" = 'sale'`);
   if (q.minYear !== undefined && q.maxYear !== undefined && q.minYear > q.maxYear)
@@ -295,8 +296,16 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
         @@ to_tsquery('simple', ${expression}))`);
   }
   if (q.city) predicates.push(Prisma.sql`lower(city) = lower(${q.city.trim()})`);
-  if (q.minPrice !== undefined) predicates.push(Prisma.sql`price >= ${q.minPrice}`);
-  if (q.maxPrice !== undefined) predicates.push(Prisma.sql`price <= ${q.maxPrice}`);
+  if (q.currency && (q.minPrice !== undefined || q.maxPrice !== undefined)) {
+    const rates = await exchangeRates();
+    const listingRate = Prisma.sql`CASE currency WHEN 'USD' THEN ${String(rates.USD)}::numeric WHEN 'EUR' THEN ${String(rates.EUR)}::numeric ELSE 1 END`;
+    const inHryvnias = Prisma.sql`price * (${listingRate})`;
+    const selectedRate = Prisma.sql`${String(rates[q.currency])}::numeric`;
+    if (q.minPrice !== undefined)
+      predicates.push(Prisma.sql`${inHryvnias} >= ${String(q.minPrice)}::numeric * ${selectedRate}`);
+    if (q.maxPrice !== undefined)
+      predicates.push(Prisma.sql`${inHryvnias} <= ${String(q.maxPrice)}::numeric * ${selectedRate}`);
+  }
   // The database allows a known odometer reading only for a motorcycle.
   if (q.maxMileageKm !== undefined) predicates.push(Prisma.sql`"mileageKm" <= ${q.maxMileageKm}`);
 

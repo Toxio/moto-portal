@@ -124,9 +124,6 @@ export function SearchPage() {
   const [params] = useSearchParams();
   const location = useLocation();
   const query = (params.get('q') ?? '').trim();
-  const dialogLink = query
-    ? '/search/dialog?' + new URLSearchParams({ q: query }).toString()
-    : '/search/dialog';
   return (
     <>
       <Helmet>
@@ -135,9 +132,6 @@ export function SearchPage() {
       <div className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="mb-4 text-2xl font-bold">{t('Поиск по порталу')}</h1>
         <SearchForm query={query} />
-        <Link className="text-accent mb-6 inline-block text-sm hover:underline" to={dialogLink}>
-          {t('Подобрать объявление в диалоге →')}
-        </Link>
         {query.length > 200 ? (
           <p role="alert" className="text-muted">
             {t('Сократите запрос до 200 символов.')}

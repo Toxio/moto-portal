@@ -1,7 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { databaseUrl } from '../src/config.js';
 import { connectDatabase } from '../src/database.js';
+
+vi.mock('../src/exchange-rates.js', () => ({ exchangeRates: async () => ({ UAH: 1, USD: 40, EUR: 50 }) }));
 
 // Uses the development fixtures loaded into a dedicated test DB by CI.
 describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL', () => {
@@ -144,16 +146,26 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public catalog with PostgreSQL'
     }
   });
 
-  it('compares prices only in the requested currency', async () => {
+  it('matches inclusive price bounds across currencies without changing seller prices', async () => {
     expect((await app.inject('/api/v1/listings?maxPrice=5000')).statusCode).toBe(400);
-    const query = await app.inject('/api/v1/listings?currency=EUR&maxPrice=9999999');
-    expect(query.statusCode).toBe(200);
-    const { items } = query.json();
-    expect(items.length).toBeGreaterThan(0);
-    for (const item of items) {
-      expect(item.currency).toBe('EUR');
-      expect(item.price).toBeLessThanOrEqual(9999999);
-    }
+    const brand = 'Currency boundary fixture';
+    const common = { brand, ownerId: 'demo-seller', type: 'motorcycle', title: brand, description: brand, city: 'Київ',
+      condition: 'used', imageUrl: '/test.png', status: 'published', year: 2020 } as const;
+    await database.prisma.listing.createMany({data: [
+      { ...common, price: 4000, currency: 'UAH' }, { ...common, price: 100, currency: 'USD' },
+      { ...common, price: 80, currency: 'EUR' }, { ...common, price: 100.01, currency: 'USD' },
+      { ...common, price: 3999.99, currency: 'UAH' }, { ...common, price: 100, currency: 'USD', year: 2019 },
+    ]});
+    try {
+      for (const [currency, bound] of [['USD', '100'], ['UAH', '4000']]) {
+        const query = new URLSearchParams({brand, currency, minPrice: bound, maxPrice: bound, minYear:'2020', maxYear:'2020'});
+        const response = await app.inject('/api/v1/listings?' + query);
+        expect(response.statusCode).toBe(200);
+        expect(response.json().total).toBe(3);
+        expect(response.json().items.map((item: {price:number;currency:string}) => [item.currency,item.price]))
+          .toEqual(expect.arrayContaining([['UAH',4000],['USD',100],['EUR',80]]));
+      }
+    } finally { await database.prisma.listing.deleteMany({where:{brand}}); }
   });
 
   it('applies inclusive year bounds and supports exact-year catalog links', async () => {

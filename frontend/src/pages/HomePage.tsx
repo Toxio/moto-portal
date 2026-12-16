@@ -79,12 +79,6 @@ export function HomePage() {
                 {t('Подать объявление')}
               </Link>
             </div>
-            <Link
-              to="/search/dialog"
-              className="mt-3 inline-block text-sm text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
-            >
-              {t('Подобрать объявление в диалоге →')}
-            </Link>
           </div>
         </div>
       </HomeBlock>
