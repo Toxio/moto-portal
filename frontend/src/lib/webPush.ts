@@ -1,6 +1,6 @@
 import { getJson, requestApi } from './api';
 import { locale } from './language';
-import { applyUnreadAppBadge } from './pwa';
+import { applyUnreadAppBadge, isStandalonePwa } from './pwa';
 
 const path = '/api/v1/me/push-subscription';
 // Also read by the push handler when the installed app is closed.
@@ -50,85 +50,68 @@ function matchesKey(subscription: PushSubscription, key: string | null) {
   );
 }
 
-export async function devicePushState(userId: string, signal: AbortSignal) {
-  const [config, registration, binding] = await Promise.all([
-    getJson(path, signal),
-    navigator.serviceWorker.ready,
-    readBinding(),
-  ]);
-  const subscription = await registration.pushManager.getSubscription();
-  const enabled =
-    config.enabled &&
-    binding?.userId === userId &&
-    !!subscription &&
-    subscription.endpoint === binding.endpoint &&
-    matchesKey(subscription, config.publicKey) &&
-    Notification.permission === 'granted';
-  return { registration, publicKey: config.publicKey, enabled };
-}
+// The OS owns notification permission. An installed app asks on a real tap,
+// while an existing grant can be used immediately without another prompt.
+let promptedThisLaunch = false;
 
-export async function enableDevicePush(
-  userId: string,
-  registration: ServiceWorkerRegistration,
-  key: string,
-  signal: AbortSignal,
-) {
-  // Start the permission prompt in the user's click handler (required on iOS).
-  const permission =
-    Notification.permission === 'default'
-      ? await Notification.requestPermission()
-      : Notification.permission;
-  if (permission !== 'granted') return false;
-  signal.throwIfAborted();
-  let subscription = await registration.pushManager.getSubscription();
-  if (subscription && !matchesKey(subscription, key)) {
-    await subscription.unsubscribe();
-    subscription = null;
-  }
-  subscription ??= await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: key,
-  });
-  signal.throwIfAborted();
-  await saveSubscription(subscription, signal);
-  signal.throwIfAborted();
-  await saveBinding(userId, subscription);
-  // iOS may have withheld the previously fetched count until this permission grant.
-  await applyUnreadAppBadge().catch(() => {});
-  return true;
-}
-
-export async function disableDevicePush(
-  registration: ServiceWorkerRegistration,
-  signal: AbortSignal,
-) {
-  await requestApi(path, { method: 'DELETE', signal });
-  await caches.delete(bindingCache);
-  const subscription = await registration.pushManager.getSubscription();
-  await subscription?.unsubscribe();
-  for (const notification of (await registration.getNotifications?.()) ?? []) notification.close();
-}
-
-// Runs on account/language changes, never on a timer. An expired or replaced
-// browser endpoint is registered again only for the opted-in device owner.
 export async function reconcilePushDevice(userId: string | null, signal: AbortSignal) {
   if (!supportsWebPush()) return;
-  const binding = await readBinding();
-  if (!binding || signal.aborted) return;
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (signal.aborted) return;
-  if (binding.userId !== userId) {
+  let binding = await readBinding();
+  signal.throwIfAborted();
+  if (binding && binding.userId !== userId) {
     await caches.delete(bindingCache);
+    binding = undefined;
+    const registration = await navigator.serviceWorker.getRegistration();
+    signal.throwIfAborted();
     for (const notification of (await registration?.getNotifications?.()) ?? [])
       notification.close();
-    return;
   }
-  const subscription = await registration?.pushManager.getSubscription();
-  if (!subscription || signal.aborted) return;
-  if (subscription.endpoint !== binding.endpoint) await saveSubscription(subscription, signal);
-  if (
-    !signal.aborted &&
-    (subscription.endpoint !== binding.endpoint || binding.language !== locale)
-  )
-    await saveBinding(userId, subscription);
+  if (!userId || (!isStandalonePwa() && !binding)) return;
+  const ownerId = userId;
+  async function synchronize() {
+    signal.throwIfAborted();
+    if (Notification.permission !== 'granted') return;
+    await applyUnreadAppBadge().catch(() => {});
+    signal.throwIfAborted();
+    const [config, registration] = await Promise.all([
+      getJson(path, signal),
+      navigator.serviceWorker.ready,
+    ]);
+    signal.throwIfAborted();
+    if (!config.publicKey) return;
+    let subscription = await registration.pushManager.getSubscription();
+    signal.throwIfAborted();
+    if (subscription && !matchesKey(subscription, config.publicKey)) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+    signal.throwIfAborted();
+    subscription ??= await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: config.publicKey,
+    });
+    signal.throwIfAborted();
+    const sameDevice = binding?.userId === ownerId && binding.endpoint === subscription.endpoint;
+    if (!config.enabled || !sameDevice) {
+      await saveSubscription(subscription, signal);
+      signal.throwIfAborted();
+    }
+    if (!sameDevice || binding?.language !== locale) await saveBinding(ownerId, subscription);
+  }
+  if (Notification.permission === 'granted') {
+    await synchronize();
+  } else if (isStandalonePwa() && Notification.permission === 'default' && !promptedThisLaunch) {
+    function onTap(event: MouseEvent) {
+      if (!event.isTrusted || signal.aborted || promptedThisLaunch) return;
+      document.removeEventListener('click', onTap, true);
+      promptedThisLaunch = true;
+      // Invoke synchronously inside the gesture, before any network or storage call.
+      void Notification.requestPermission()
+        .then((permission) => {
+          if (permission === 'granted' && !signal.aborted) return synchronize();
+        })
+        .catch(() => {});
+    }
+    document.addEventListener('click', onTap, { capture: true, signal });
+  }
 }
