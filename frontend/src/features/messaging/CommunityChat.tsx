@@ -24,7 +24,7 @@ function mergeMessages(page: Page, incoming: Message[]): Page {
 export function CommunityChat({ userId, room }: { userId: string; room: CommunityRoom }) {
   const [before, setBefore] = useState<number>();
   return (
-    <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6">
+    <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6 md:flex md:h-full md:min-h-0 md:flex-col md:gap-3 md:space-y-0 md:overflow-y-auto md:p-4">
       <Link to="/profile/messages" className="text-accent text-sm hover:underline">
         ← {t('Сообщения')}
       </Link>
@@ -100,7 +100,7 @@ function RoomHistory({
         (page.items.length ? (
           <ul
             ref={list}
-            className="max-h-[50dvh] space-y-3 overflow-y-auto"
+            className="max-h-[50dvh] space-y-3 overflow-y-auto md:max-h-none md:min-h-12 md:flex-1 md:overscroll-contain"
             onScroll={(e) => {
               const el = e.currentTarget;
               follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -158,7 +158,9 @@ function RoomHistory({
             ))}
           </ul>
         ) : (
-          <p className="text-muted">{t('Сообщений пока нет')}</p>
+          <p className="text-muted md:flex-1 md:content-center md:text-center">
+            {t('Сообщений пока нет')}
+          </p>
         ))}
       {expandedPhoto && (
         <PhotoViewer

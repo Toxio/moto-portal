@@ -294,16 +294,30 @@ export function ProfilePage() {
       </Helmet>
       <AccountRequired message={t('Войдите, чтобы открыть личный кабинет.')}>
         {user && (
-          <div key={user.id} className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
+          <div
+            key={user.id}
+            className={
+              'mx-auto w-full max-w-6xl px-4 py-6 sm:py-10 ' +
+              (inConversation
+                ? 'profile-chat-layout md:flex md:h-full md:flex-col md:gap-5 md:py-5'
+                : '')
+            }
+          >
             <h1
               className={
-                (inConversation ? 'sr-only md:not-sr-only ' : '') +
-                'mb-5 text-3xl font-bold sm:mb-7'
+                inConversation
+                  ? 'sr-only text-3xl font-bold md:not-sr-only'
+                  : 'mb-5 text-3xl font-bold sm:mb-7'
               }
             >
               {t('Личный кабинет')}
             </h1>
-            <div className="grid items-start gap-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+            <div
+              className={
+                'grid items-start gap-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 ' +
+                (inConversation ? 'md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)]' : '')
+              }
+            >
               <aside
                 className={
                   (inConversation ? 'hidden md:block ' : '') +
@@ -362,7 +376,7 @@ export function ProfilePage() {
                   </a>
                 )}
               </aside>
-              <div className="min-w-0">
+              <div className={inConversation ? 'min-w-0 md:h-full md:min-h-0' : 'min-w-0'}>
                 <Outlet context={user} />
               </div>
             </div>

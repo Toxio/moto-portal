@@ -130,17 +130,20 @@ function Chat({ id, userId }: { id: string; userId: string }) {
     refresh,
     merge,
   } = useConversation(id);
+  const backLink = (
+    <Link className="text-accent w-fit text-sm hover:underline" to="/profile/messages">
+      {t('← Мои переписки')}
+    </Link>
+  );
   const personal = conversation?.listing === null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:flex md:h-full md:min-h-0 md:flex-col md:gap-3 md:space-y-0">
       <Helmet>
         <title>
           {personal ? t('Чат с ') + conversation.otherUser.nickname : t('Переписка')} — La Moto
         </title>
       </Helmet>
-      <Link className="text-accent text-sm hover:underline" to="/profile/messages">
-        {t('← Мои переписки')}
-      </Link>
+      {(!conversation || isUnavailable(error)) && backLink}
       {isUnavailable(error) ? (
         <p role="alert">{t('Переписка недоступна для этого аккаунта.')}</p>
       ) : (
@@ -156,11 +159,12 @@ function Chat({ id, userId }: { id: string; userId: string }) {
           {conversation && (
             <section
               className={cn(
-                'glass-panel space-y-4 rounded-xl p-4 sm:p-6',
+                'glass-panel space-y-4 rounded-xl p-4 sm:p-6 md:flex md:min-h-0 md:flex-1 md:flex-col md:gap-3 md:space-y-0 md:overflow-y-auto md:p-4',
                 personal &&
                   'border-sky-300/20 bg-linear-to-br from-slate-900 via-zinc-900 to-zinc-900',
               )}
             >
+              {backLink}
               {!conversation.listing ? (
                 <header className="flex flex-wrap items-center gap-3 border-b border-sky-200/15 pb-4">
                   <RiderAvatar user={conversation.otherUser} />
@@ -232,7 +236,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
               )}
               {messages.length ? (
                 <div
-                  className="flex max-h-[min(55dvh,32rem)] flex-col-reverse overflow-y-auto overscroll-contain rounded-lg bg-black/20 px-3"
+                  className="flex max-h-[min(55dvh,32rem)] flex-col-reverse overflow-y-auto overscroll-contain rounded-lg bg-black/20 px-3 md:max-h-none md:min-h-12 md:flex-1"
                   role="log"
                   aria-label={t('История сообщений')}
                   aria-live="polite"
@@ -284,7 +288,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                   </ol>
                 </div>
               ) : conversation.canSendMessages !== false ? (
-                <p className="rounded-lg bg-black/20 px-4 py-4 text-center text-sm text-zinc-400">
+                <p className="rounded-lg bg-black/20 px-4 py-4 text-center text-sm text-zinc-400 md:flex-1 md:content-center">
                   {conversation.listing
                     ? t('Начните переписку об этом объявлении.')
                     : t('Отправьте первое сообщение байкеру.')}

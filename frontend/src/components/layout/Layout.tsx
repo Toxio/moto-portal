@@ -25,12 +25,14 @@ export function Layout() {
   }, [location, navigation]);
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
-      <PriceDropNotice />
-      <main className="flex-1">
-        <Outlet context={previousPath} />
-        <CompareShortcut />
-      </main>
+      <div className="contents md:has-[.profile-chat-layout]:flex md:has-[.profile-chat-layout]:h-dvh md:has-[.profile-chat-layout]:flex-col">
+        <Header />
+        <PriceDropNotice />
+        <main className="min-h-0 flex-1">
+          <Outlet context={previousPath} />
+          <CompareShortcut />
+        </main>
+      </div>
       <Footer />
       <AuthModal />
       <InstallPwaPrompt />
