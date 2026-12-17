@@ -21,21 +21,33 @@ async function notify(message) {
     return;
   const binding = await deviceBinding();
   if (!binding || message.recipientId !== binding.userId) return;
-  await self.registration.showNotification('La Moto', {
+  // Keep both operations alive for the full push event, including with no open windows.
+  const cache = await caches.open(bindingCache).catch(() => undefined);
+  const last = await cache
+    ?.match(badgeTimeKey)
+    .then((entry) => entry?.text())
+    .catch(() => undefined);
+  const badge = updateBadge(message, cache, last);
+  const banner = self.registration.showNotification('La Moto', {
     body: binding.language === 'ru' ? 'Новое личное сообщение' : 'Нове особисте повідомлення',
     lang: binding.language,
     icon: '/pwa-192.png',
     tag: 'la-moto-message-' + message.messageId,
     data: { chatId: message.chatId, recipientId: binding.userId },
   });
+  const results = await Promise.allSettled([banner, badge]);
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
+  }
+}
+
+async function updateBadge(message, cache, last) {
   if (typeof self.navigator.setAppBadge !== 'function') return;
-  const cache = await caches.open(bindingCache);
-  const last = await cache.match(badgeTimeKey);
-  if (last && message.snapshotAt < Number(await last.text())) return;
+  if (last && message.snapshotAt < Number(last)) return;
   if (message.unreadCount === 0 && self.navigator.clearAppBadge)
     await self.navigator.clearAppBadge();
   else await self.navigator.setAppBadge(message.unreadCount);
-  await cache.put(badgeTimeKey, new Response(String(message.snapshotAt)));
+  await cache?.put(badgeTimeKey, new Response(String(message.snapshotAt)));
 }
 
 // Serialize simultaneous deliveries so an older snapshot cannot overwrite a newer push badge.
