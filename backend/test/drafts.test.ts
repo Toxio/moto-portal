@@ -79,6 +79,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
   let directory: string;
   let draftId: string | undefined;
   let listingId: string | undefined;
+  let sourceId: string | undefined;
   let photo: Buffer;
 
   beforeAll(async () => {
@@ -105,6 +106,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
   afterEach(async () => {
     if (draftId) await db.prisma.listingDraft.deleteMany({ where: { id: draftId } });
     if (listingId) await db.prisma.listing.deleteMany({ where: { id: listingId } });
+    if (sourceId) await db.prisma.listingSourceLabel.deleteMany({ where: { id: sourceId } });
+    sourceId = undefined;
     draftId = undefined;
     listingId = undefined;
   });
@@ -707,7 +710,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
       data: {
         type: 'motorcycle',
         title: 'Imported photo test',
-        source: 'telegram',
+        sourceLabel: { create: { id, name: 'Test import ' + id } },
         externalId: id,
         description: 'Photo',
         price: 100,
@@ -721,6 +724,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('listing draft workflow with Pos
         },
       },
     });
+    sourceId = id;
     listingId = ownerListing;
     expect((await reader.inject(url)).body).toBe('main');
     expect((await reader.inject(url + '/thumbnail')).body).toBe('thumb');
