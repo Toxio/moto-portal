@@ -2,11 +2,19 @@ import { createElement as h, useEffect, useState } from 'react';
 import { Box, Button, H2 } from '@adminjs/design-system';
 
 type Result = {
-  rows: { id: string; reason: string; createdAt: string; listing: { id: string; title: string } }[];
+  rows: {
+    id: string;
+    reason: string;
+    createdAt: string;
+    peer?: { id: string; nickname: string };
+    reporter?: { nickname: string };
+    listing?: { id: string; title: string };
+  }[];
   hasMore: boolean;
 };
 const queue = '/admin/report-queue';
 export default function ReportPage() {
+  const [kind, setKind] = useState('listing');
   const [reviewed, setReviewed] = useState(false),
     [page, setPage] = useState(1),
     [version, refresh] = useState(0);
@@ -17,7 +25,9 @@ export default function ReportPage() {
     const controller = new AbortController();
     setData(undefined);
     setError('');
-    fetch(queue + '?reviewed=' + reviewed + '&page=' + page, { signal: controller.signal })
+    fetch(queue + '?kind=' + kind + '&reviewed=' + reviewed + '&page=' + page, {
+      signal: controller.signal,
+    })
       .then(async (res) => {
         if (!res.ok) throw Error();
         const result = await res.json();
@@ -27,7 +37,7 @@ export default function ReportPage() {
         if (!controller.signal.aborted) setError('Не удалось загрузить жалобы.');
       });
     return () => controller.abort();
-  }, [reviewed, page, version]);
+  }, [kind, reviewed, page, version]);
   async function resolve(id: string) {
     setBusy(true);
     setError('');
@@ -35,7 +45,7 @@ export default function ReportPage() {
       const res = await fetch(queue, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, kind }),
       });
       if (!res.ok) throw Error();
       if (page > 1 && data?.rows.length === 1) setPage(page - 1);
@@ -60,7 +70,22 @@ export default function ReportPage() {
           borderBottom: '1px solid #e4e7eb',
         },
       },
-      h(H2, { style: { margin: 0, fontSize: 24, lineHeight: 1.25 } }, 'Жалобы на объявления'),
+      h(H2, { style: { margin: 0, fontSize: 24, lineHeight: 1.25 } }, 'Жалобы'),
+      h(
+        'select',
+        {
+          'aria-label': 'Тип жалоб',
+          value: kind,
+          disabled: busy,
+          onChange: (e: { target: { value: string } }) => {
+            setKind(e.target.value);
+            setData(undefined);
+            setPage(1);
+          },
+        },
+        h('option', { value: 'listing' }, 'На объявления'),
+        h('option', { value: 'user' }, 'На пользователей'),
+      ),
       h(
         'div',
         {
@@ -102,14 +127,26 @@ export default function ReportPage() {
       h(
         'article',
         { key: row.id, style: { padding: '16px 0', borderBottom: '1px solid #ddd' } },
-        h(
-          'a',
-          {
-            href:
-              '/admin/resources/Listing/records/' + encodeURIComponent(row.listing.id) + '/show',
-          },
-          row.listing.title,
-        ),
+        row.peer &&
+          h(
+            'p',
+            null,
+            'На пользователя ',
+            row.peer.nickname,
+            ' · ID ',
+            row.peer.id,
+            ' · От ',
+            row.reporter?.nickname,
+          ),
+        row.listing &&
+          h(
+            'a',
+            {
+              href:
+                '/admin/resources/Listing/records/' + encodeURIComponent(row.listing.id) + '/show',
+            },
+            row.listing.title,
+          ),
         h('p', null, new Date(row.createdAt).toLocaleString('ru')),
         h(
           'p',

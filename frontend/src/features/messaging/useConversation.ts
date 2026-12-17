@@ -91,10 +91,10 @@ export function useConversation(id: string) {
   }
   return {
     conversation,
-    messages,
+    messages: messages.filter((m) => m.sequence > (conversation?.clearedThrough ?? -1)),
     loadingOlder,
     olderError,
-    olderCursor,
+    olderCursor: oldest.current > (conversation?.clearedThrough ?? -1) + 1 ? olderCursor : null,
     loadOlder,
     error,
     refresh,

@@ -900,6 +900,8 @@
             }
           },
           "unreadCount": { "type": "integer", "minimum": 0 },
+          "clearedThrough": { "type": "integer" },
+          "blockedByMe": { "type": "boolean" },
           "canSendMessages": { "type": "boolean" },
           "otherUser": {
             "type": "object",
@@ -4399,6 +4401,67 @@
           }
         ],
         "responses": { "200": { "description": "Default Response" } }
+      }
+    },
+    "/api/v1/me/conversations/{id}/actions": {
+      "post": {
+        "operationId": "manageConversation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["action"],
+                "properties": {
+                  "action": { "type": "string", "enum": ["clear", "block", "unblock", "report"] },
+                  "reason": { "type": "string", "maxLength": 1000 }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "type": "object", "additionalProperties": false } }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/def-0" } }
+            }
+          }
+        }
       }
     },
     "/api/v1/me/conversations/presence": {

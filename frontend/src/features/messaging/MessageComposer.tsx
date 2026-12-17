@@ -125,7 +125,7 @@ export function MessageComposer<M extends { senderId: string; clientMessageId: s
   if (blocked)
     return (
       <p role="status" className="border-t border-white/10 pt-3 text-sm text-zinc-400">
-        {t('Байкер отключил новые личные чаты.')}
+        {t('Отправка сообщений недоступна.')}
       </p>
     );
 
