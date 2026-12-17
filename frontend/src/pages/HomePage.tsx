@@ -20,8 +20,10 @@ import { useHomeCategories } from '@/features/home/useHomeCategories';
 import { mockImage } from '@/mocks/images';
 import { Skeleton } from '@/components/ui/Skeleton';
 
+const homeInitialListingCount = 3;
+const homeLoadMoreCount = 6;
+
 // Reserve the eight motorcycle tiles in the catalog before its first response.
-const homeListingPageSize = 3;
 const initialMotorcycleTileCount = 8;
 const categoryTileSize = 'aspect-video sm:aspect-[1.65]';
 
@@ -151,7 +153,9 @@ const HomeListingItem = memo(function HomeListingItem({
 function HomeListingsSection() {
   const { data, loading, error, retry, more } = useListingPages(
     '/api/v1/listings',
-    `type=motorcycle&limit=${homeListingPageSize}`,
+    `type=motorcycle&limit=${homeInitialListingCount}`,
+    undefined,
+    homeLoadMoreCount,
   );
   return (
     <HomeBlock block="premium">
@@ -163,12 +167,14 @@ function HomeListingsSection() {
       </div>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 [&_.animate-fade-in]:animate-none">
         {loading && !data
-          ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[4/3]" />)
+          ? Array.from({ length: homeInitialListingCount }).map((_, i) => (
+              <Skeleton key={i} className="aspect-[4/3]" />
+            ))
           : data?.items.map((l) => <HomeListingItem key={l.id} listing={l} />)}
       </div>
       {data && (
         <ListingProgress
-          allListingsHref={data.items.length > homeListingPageSize ? '/listings' : undefined}
+          allListingsHref={data.items.length > homeInitialListingCount ? '/listings' : undefined}
           autoLoad={false}
           page={data}
           loading={loading}

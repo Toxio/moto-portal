@@ -20,6 +20,7 @@ export function useListingPages<Path extends PagePath>(
   path: Path,
   query = '',
   initialPage?: ListingPage<ItemsByPath[Path]>,
+  loadMoreLimit?: number,
 ) {
   type Item = ItemsByPath[Path];
   const [data, setData] = useState(initialPage);
@@ -36,7 +37,10 @@ export function useListingPages<Path extends PagePath>(
       setError(undefined);
       try {
         const params = new URLSearchParams(query);
-        if (cursor) params.set('cursor', cursor);
+        if (cursor) {
+          params.set('cursor', cursor);
+          if (loadMoreLimit !== undefined) params.set('limit', String(loadMoreLimit));
+        }
         const fetchPage = () =>
           requestJson<ListingPage<Item>>(apiUrl(path, params.toString()), {
             signal: controller.signal,
@@ -82,7 +86,7 @@ export function useListingPages<Path extends PagePath>(
         }
       }
     },
-    [path, query],
+    [path, query, loadMoreLimit],
   );
 
   useEffect(() => {
