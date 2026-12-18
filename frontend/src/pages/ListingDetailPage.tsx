@@ -34,13 +34,18 @@ function CatalogBackLink({ className }: { className: string }) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const fromCatalog = typeof state?.catalogSearch === 'string';
+  const fromPortal = typeof state?.portalSearch === 'string';
   return (
     <Link
-      to={'/listings' + (fromCatalog ? state.catalogSearch : '')}
+      to={
+        fromPortal
+          ? '/search' + state.portalSearch
+          : '/listings' + (fromCatalog ? state.catalogSearch : '')
+      }
       className={className}
       onClick={(event) => {
         if (
-          fromCatalog &&
+          (fromCatalog || fromPortal) &&
           event.button === 0 &&
           !event.ctrlKey &&
           !event.metaKey &&
@@ -52,7 +57,7 @@ function CatalogBackLink({ className }: { className: string }) {
         }
       }}
     >
-      {t('← Все объявления')}
+      {t(fromPortal ? '← К результатам поиска' : '← Все объявления')}
     </Link>
   );
 }

@@ -3583,7 +3583,7 @@ export interface operations {
           /** Format: uuid */
           draft_id?: string;
           /** @enum {string} */
-          placement?: 'home' | 'catalog';
+          placement?: 'home' | 'catalog' | 'search';
           /** @enum {string} */
           listing_tier?: 'premium' | 'standard';
           /** @enum {string} */
@@ -4198,7 +4198,7 @@ export interface operations {
     parameters: {
       query: {
         q: string;
-        view?: 'catalog';
+        view?: 'catalog' | 'cards';
         limit?: number;
         cursor?: string;
       };
@@ -4222,6 +4222,41 @@ export interface operations {
               title: string;
               subtitle: string;
               imageUrl: string;
+              card?: {
+                id: string;
+                /** @enum {string} */
+                type: 'motorcycle' | 'part' | 'gear';
+                title: string;
+                imageUrl: string;
+                price: number;
+                /** @enum {string} */
+                currency: 'UAH' | 'EUR' | 'USD';
+                isPremium: boolean;
+                city: string;
+                year?: number;
+                mileageKm?: number;
+                motorcycle?: {
+                  engine?: number;
+                  terms?: (
+                    | 'Обычная продажа'
+                    | 'Trade-in'
+                    | 'Кредит'
+                    | 'Возможна аренда'
+                    | 'Лизинг'
+                    | 'Возможен обмен'
+                    | 'Рассрочка'
+                  )[];
+                  negotiable?: boolean;
+                };
+                /** @enum {string} */
+                dealMode?: 'sale' | 'exchange' | 'free';
+                negotiable?: boolean;
+                source?: string;
+                sourceLabel?: {
+                  ru: string;
+                  uk: string;
+                };
+              };
               url: string;
             }[];
             catalogQuery?: string;

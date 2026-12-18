@@ -46,6 +46,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
       imageUrl: '/test-photo.webp',
       url: '/listings/' + partId,
     });
+    const cards = await app.inject('/api/v1/search?' + q + '&view=cards');
+    expect(cards.statusCode).toBe(200);
+    expect(
+      cards.json().items.find((item: { id: string }) => item.id === partId)?.card,
+    ).toMatchObject({
+      id: partId,
+      type: 'part',
+      imageUrl: '/test-photo.webp',
+      price: 74.5,
+      currency: 'EUR',
+      city: 'Київ',
+    });
     const catalog = await app.inject('/api/v1/listings?' + q + '&type=part&currency=EUR');
     expect(catalog.statusCode).toBe(200);
     expect(catalog.json().items).toContainEqual(expect.objectContaining({ id: partId }));
@@ -83,11 +95,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
       expect((await search({ q: 'Yamaha', view: 'catalog' })).json().total).toBeGreaterThan(0);
       expect(provider).not.toHaveBeenCalled();
       const q = 'Порадьте, будь ласка, '.repeat(12) + 'чи є якісь запчастини для ямахи?';
-      const first = (await search({ q, limit: '1' })).json();
+      const first = (await search({ q, limit: '1', view: 'cards' })).json();
       expect(first.items).toHaveLength(1);
       expect(first.nextCursor).toMatch(/^ai\./);
-      const next = (await search({ q, limit: '1', cursor: first.nextCursor })).json();
+      const next = (
+        await search({ q, limit: '1', view: 'cards', cursor: first.nextCursor })
+      ).json();
       expect(next.items[0].id).not.toBe(first.items[0].id);
+      for (const page of [first, next])
+        expect(page.items[0].card).toMatchObject({
+          id: page.items[0].id,
+          type: 'part',
+          price: expect.any(Number),
+        });
       expect(provider).toHaveBeenCalledTimes(1);
       const redirect = (await search({ q, view: 'catalog' })).json();
       expect(new URLSearchParams(redirect.catalogQuery).get('tab')).toBe('parts');

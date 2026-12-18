@@ -72,7 +72,7 @@ const properties = {
   home_block: enumeration('hero', 'categories', 'premium', 'events', 'game', 'map', 'journal'),
   listing_id: { type: 'string', pattern: '^[a-zA-Z0-9_-]{1,80}$' },
   draft_id: { type: 'string', format: 'uuid' },
-  placement: enumeration('home', 'catalog'),
+  placement: enumeration('home', 'catalog', 'search'),
   listing_tier: enumeration('premium', 'standard'),
   search_area: enumeration('motorcycle', 'part', 'gear', 'portal', 'dialog'),
   search_outcome: enumeration('empty', 'found'),

@@ -18,6 +18,11 @@ export type ListingPage<Item> = {
   nextCursor: string | null;
 };
 
+export function needsCurrency(catalogQuery: string) {
+  const params = new URLSearchParams(catalogQuery);
+  return (params.has('minPrice') || params.has('maxPrice')) && !params.has('currency');
+}
+
 export function useListingPages<Path extends PagePath>(
   path: Path,
   query = '',
@@ -65,7 +70,10 @@ export function useListingPages<Path extends PagePath>(
               [...params.keys()].some((key) => key !== 'type' && key !== 'limit');
             if (
               catalogSearch ||
-              (path === '/api/v1/search' && params.get('q')?.trim() && !page.catalogQuery)
+              (path === '/api/v1/search' &&
+                params.get('q')?.trim() &&
+                (!page.catalogQuery ||
+                  (params.get('view') === 'cards' && !needsCurrency(page.catalogQuery))))
             ) {
               const total = page.total + (page.related?.length ?? 0);
               track('search_completed', {

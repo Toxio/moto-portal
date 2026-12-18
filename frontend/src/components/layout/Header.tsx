@@ -1,5 +1,5 @@
 import { t } from '@/lib/language';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { NAV_ITEMS } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,15 @@ import { LanguageSwitch } from './LanguageSwitch';
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const location = useLocation();
+  const submitted =
+    location.pathname === '/search' ? (new URLSearchParams(location.search).get('q') ?? '') : '';
+  const [entry, setEntry] = useState(location.key);
+  const [search, setSearch] = useState(submitted);
+  if (entry !== location.key) {
+    setEntry(location.key);
+    setSearch(submitted);
+  }
   const { loading, user, openAuthModal } = useAuth();
 
   const searchProps = { value: search, onChange: setSearch, onSearch: () => setMobileOpen(false) };

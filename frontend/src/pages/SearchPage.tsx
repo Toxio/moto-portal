@@ -7,45 +7,64 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { RequestError } from '@/components/ui/RequestError';
-import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
+import { ListingCard, type ListingCardData } from '@/features/listings/ListingCard';
+import { ListingCardExposure } from '@/features/listings/ListingCardExposure';
 import { ListingProgress } from '@/features/listings/ListingProgress';
-import { SearchInterpretation } from '@/features/listings/ListingAi';
-import { useListingPages } from '@/hooks/useListingPages';
+import { useListingPages, needsCurrency } from '@/hooks/useListingPages';
 
-function Results({ query }: { query: string }) {
-  const listings = useListingPages(
-    '/api/v1/search',
-    new URLSearchParams({ q: query, view: 'catalog' }).toString(),
-  );
-  if (listings.data?.catalogQuery)
-    return <SearchInterpretation catalogQuery={listings.data.catalogQuery} />;
-  const results = listings.data?.items ?? [];
+type PageControls = Pick<
+  ReturnType<typeof useListingPages>,
+  'loading' | 'error' | 'retry' | 'more'
+>;
+
+function ResultList({
+  page,
+  items,
+  controls,
+}: {
+  page: ReturnType<typeof useListingPages>['data'];
+  items: ListingCardData[];
+  controls: PageControls;
+}) {
+  const { search } = useLocation();
+  const related = page?.related ?? [];
   return (
     <>
-      {listings.loading && !listings.data && (
+      {controls.loading && !page && (
         <p className="text-muted my-4 text-sm" role="status">
           {t('Ищем на портале…')}
         </p>
       )}
-      {listings.error && (
+      {controls.error && (
         <RequestError
           message={t('Не удалось загрузить результаты поиска.')}
-          retry={listings.retry}
+          retry={controls.retry}
         />
       )}
-      {listings.data?.aiUnavailable && (
+      {page?.aiUnavailable && (
         <p role="status" className="mb-3 text-sm text-zinc-300">
           {t('AI-поиск временно недоступен. Попробуйте указать марку, модель или название товара.')}
         </p>
       )}
-      {listings.data && (
+      {page && (
         <p role="status" className="mb-3 text-sm text-zinc-300">
-          {t('Найдено результатов:')} {listings.data.total + (listings.data.related?.length ?? 0)}
+          {t('Найдено результатов:')} {page.total + related.length}
         </p>
       )}
-      {!!listings.data?.related?.length && (
-        <ul className="mb-4 space-y-2">
-          {listings.data.related.map((r) => (
+      {items.length > 0 && (
+        <ul className="space-y-2">
+          {items.map((listing) => (
+            <li key={listing.id}>
+              <ListingCardExposure listing={listing} placement="search">
+                <ListingCard listing={listing} portalSearch={search} />
+              </ListingCardExposure>
+            </li>
+          ))}
+        </ul>
+      )}
+      {related.length > 0 && (
+        <ul className="my-4 space-y-2">
+          {related.map((r) => (
             <li key={r.url}>
               <Link to={r.url}>
                 <Card>
@@ -57,45 +76,78 @@ function Results({ query }: { query: string }) {
           ))}
         </ul>
       )}
-      {results.length > 0 && (
-        <ul className="space-y-3">
-          {results.map((r) => (
-            <li key={r.type + '-' + r.id}>
-              <Link className="block" to={r.url}>
-                <Card className="flex items-center gap-2 sm:gap-3">
-                  <div className="relative w-10 shrink-0 self-stretch">
-                    <ListingThumbnail
-                      imageUrl={r.imageUrl}
-                      className="absolute inset-y-0 my-auto h-9 max-h-full w-full"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h2 title={r.title} className="truncate font-medium">
-                      {r.title}
-                    </h2>
-                    <p className="text-muted truncate text-sm">{r.subtitle}</p>
-                  </div>
-                  <span className="text-accent text-xs">{t('Объявление')}</span>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {listings.data && !listings.data.related?.length && results.length === 0 && (
+      {page && !page.total && !related.length && (
         <p role="status" className="text-muted">
           {t('Ничего не найдено')}
         </p>
       )}
-      {listings.data && (
+      {page && (
         <ListingProgress
-          page={listings.data}
-          loading={listings.loading}
-          failed={!!listings.error}
-          more={listings.more}
+          page={page}
+          loading={controls.loading}
+          failed={!!controls.error}
+          more={controls.more}
         />
       )}
     </>
+  );
+}
+
+function CatalogMatches({ filters }: { filters: URLSearchParams }) {
+  const listings = useListingPages('/api/v1/listings', filters.toString());
+  return <ResultList page={listings.data} items={listings.data?.items ?? []} controls={listings} />;
+}
+
+function InterpretedResults({ catalogQuery }: { catalogQuery: string }) {
+  const [url, setUrl] = useSearchParams();
+  const filters = new URLSearchParams(catalogQuery);
+  const currency = url.get('currency') ?? '';
+  if (!['UAH', 'USD', 'EUR'].includes(currency))
+    return (
+      <div>
+        <p>{t('В какой валюте указан бюджет?')}</p>
+        <div className="my-3 flex gap-4">
+          {['UAH', 'USD', 'EUR'].map((unit) => (
+            <Button
+              key={unit}
+              variant="secondary"
+              onClick={() => {
+                const next = new URLSearchParams(url);
+                next.set('currency', unit);
+                setUrl(next);
+              }}
+            >
+              {unit}
+            </Button>
+          ))}
+        </div>
+      </div>
+    );
+  filters.set('currency', currency);
+  const tab = filters.get('tab');
+  filters.delete('tab');
+  filters.set('type', tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle');
+  const part = filters.get('part');
+  if (part) {
+    filters.set('partId', part);
+    filters.delete('part');
+  }
+  return <CatalogMatches key={filters.toString()} filters={filters} />;
+}
+
+function Results({ query }: { query: string }) {
+  const listings = useListingPages(
+    '/api/v1/search',
+    new URLSearchParams({ q: query, view: 'cards' }).toString(),
+  );
+  if (listings.data?.catalogQuery && needsCurrency(listings.data.catalogQuery))
+    return <InterpretedResults catalogQuery={listings.data.catalogQuery} />;
+  return (
+    <ResultList
+      page={listings.data}
+      items={listings.data?.items.flatMap((item) => (item.card ? [item.card] : [])) ?? []}
+      controls={listings}
+    />
   );
 }
 
@@ -133,7 +185,7 @@ function SearchForm({ query }: { query: string }) {
 export function SearchPage() {
   useLanguage();
   const [params] = useSearchParams();
-  const location = useLocation();
+
   const query = (params.get('q') ?? '').trim();
   return (
     <>
@@ -148,7 +200,7 @@ export function SearchPage() {
             {t('Сократите запрос до 1000 символов.')}
           </p>
         ) : (
-          query && <Results key={location.key} query={query} />
+          query && <Results key={query} query={query} />
         )}
       </div>
     </>

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { requestJson } from '@/lib/api';
 import { useApiGet } from '@/hooks/useApiGet';
@@ -16,28 +15,6 @@ function post<T>(url: string, body: unknown, signal?: AbortSignal) {
     body: JSON.stringify(body),
     signal,
   });
-}
-
-export function SearchInterpretation({ catalogQuery }: { catalogQuery: string }) {
-  const params = new URLSearchParams(catalogQuery);
-  if ((params.has('minPrice') || params.has('maxPrice')) && !params.has('currency'))
-    return (
-      <div>
-        <p>{t('В какой валюте указан бюджет?')}</p>
-        <div className="my-3 flex gap-4">
-          {['UAH', 'USD', 'EUR'].map((currency) => {
-            const next = new URLSearchParams(params);
-            next.set('currency', currency);
-            return (
-              <Link key={currency} className="text-accent" to={'/listings?' + next}>
-                {currency}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    );
-  return <Navigate replace to={'/listings?' + params} />;
 }
 
 type Suggestions =

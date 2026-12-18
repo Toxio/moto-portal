@@ -3,7 +3,7 @@ import { listingProperties, track } from '@/lib/analytics';
 
 type Props = {
   listing: Parameters<typeof listingProperties>[0];
-  placement: 'catalog' | 'home';
+  placement: 'catalog' | 'home' | 'search';
   children: ReactNode;
 };
 

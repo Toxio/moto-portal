@@ -6,12 +6,15 @@ import { cn, formatMileage, listingPrice } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { ListingActions } from '@/features/saved/ListingActions';
 
+export type ListingCardData = NonNullable<ResponseBody<'/api/v1/search'>['items'][number]['card']>;
+
 interface ListingCardProps {
   catalogSearch?: string;
-  listing: ResponseBody<'/api/v1/listings'>['items'][number];
+  portalSearch?: string;
+  listing: ListingCardData;
 }
 
-export function ListingCard({ listing, catalogSearch }: ListingCardProps) {
+export function ListingCard({ listing, catalogSearch, portalSearch }: ListingCardProps) {
   const language = useLanguage();
   return (
     <article
@@ -22,13 +25,20 @@ export function ListingCard({ listing, catalogSearch }: ListingCardProps) {
     >
       <Link
         to={`/listings/${listing.id}`}
-        state={catalogSearch === undefined ? undefined : { catalogSearch }}
+        state={
+          portalSearch !== undefined
+            ? { portalSearch }
+            : catalogSearch === undefined
+              ? undefined
+              : { catalogSearch }
+        }
         className="block rounded-xl p-3"
       >
         <div
           className={cn(
             'grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:gap-y-1',
-            catalogSearch !== undefined && 'lg:grid-cols-[15rem_minmax(0,1fr)_auto]',
+            (catalogSearch !== undefined || portalSearch !== undefined) &&
+              'lg:grid-cols-[15rem_minmax(0,1fr)_auto]',
           )}
         >
           <h3 className="col-span-2 line-clamp-2 text-lg leading-tight font-semibold wrap-anywhere sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:self-end sm:text-xl">

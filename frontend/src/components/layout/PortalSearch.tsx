@@ -21,8 +21,6 @@ export function PortalSearch({ className, value, onChange, onSearch }: PortalSea
         const query = String(new FormData(form).get('q') ?? '').trim();
         if (!query) return;
         navigate('/search?' + new URLSearchParams({ q: query }).toString());
-        form.reset();
-        onChange?.('');
         onSearch?.();
       }}
     >

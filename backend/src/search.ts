@@ -8,13 +8,18 @@ import type { FastifyInstance } from 'fastify';
 import { interpretMarketplaceSearch, validateSuggestion } from './listing-ai.js';
 import { contentLanguage } from './language.js';
 import { DraftError } from './drafts/access.js';
-import { InvalidListingQuery, searchListings, type ListingFilters } from './catalog.js';
+import {
+  InvalidListingQuery,
+  listingSchema,
+  searchListings,
+  type ListingFilters,
+} from './catalog.js';
 
 interface SearchQuery {
   q: string;
   limit?: number;
   cursor?: string;
-  view?: 'catalog';
+  view?: 'catalog' | 'cards';
 }
 
 type Suggestion = Record<string, string | number>;
@@ -30,16 +35,55 @@ function catalogFilters(suggestion: Suggestion): ListingFilters {
   };
 }
 
-function portalPage(page: Awaited<ReturnType<typeof searchListings>>, suggestion?: Suggestion) {
+// Project only fields displayed by the shared listing card. The default response stays compact.
+const cardKeys = [
+  'id',
+  'type',
+  'title',
+  'imageUrl',
+  'price',
+  'currency',
+  'isPremium',
+  'city',
+  'year',
+  'mileageKm',
+  'motorcycle',
+  'dealMode',
+  'negotiable',
+  'source',
+  'sourceLabel',
+] as const;
+const cardSchema = {
+  type: 'object',
+  properties: {
+    ...Object.fromEntries(cardKeys.map((key) => [key, listingSchema.properties[key]])),
+    motorcycle: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        engine: listingSchema.properties.motorcycle.properties.engine,
+        terms: listingSchema.properties.motorcycle.properties.terms,
+        negotiable: listingSchema.properties.motorcycle.properties.negotiable,
+      },
+    },
+  },
+  required: cardKeys.filter((key) => (listingSchema.required as readonly string[]).includes(key)),
+};
+function portalPage(
+  page: Awaited<ReturnType<typeof searchListings>>,
+  suggestion?: Suggestion,
+  cards = false,
+) {
   const cursor = page.nextCursor;
   return {
-    items: page.items.map(({ id, title, city, imageUrl }) => ({
+    items: page.items.map((listing) => ({
       type: 'listing',
-      id,
-      title,
-      subtitle: city,
-      imageUrl,
-      url: '/listings/' + encodeURIComponent(id),
+      id: listing.id,
+      title: listing.title,
+      subtitle: listing.city,
+      imageUrl: listing.imageUrl,
+      url: '/listings/' + encodeURIComponent(listing.id),
+      ...(cards && { card: listing }),
     })),
     // Carry the validated interpretation forward so pagination never calls the model again.
     nextCursor:
@@ -72,7 +116,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
           required: ['q'],
           properties: {
             q: { type: 'string', maxLength: 1000 },
-            view: { type: 'string', enum: ['catalog'] },
+            view: { type: 'string', enum: ['catalog', 'cards'] },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
             cursor: { type: 'string', minLength: 1, maxLength: 4096 },
           },
@@ -94,6 +138,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
                     title: text,
                     subtitle: text,
                     imageUrl: text,
+                    card: cardSchema,
                     url: text,
                   },
                 },
@@ -124,7 +169,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
           limit: request.query.limit,
           cursor,
         });
-        return portalPage(page, suggestion);
+        return portalPage(page, suggestion, request.query.view === 'cards');
       }
       const term = listingSearchTerm(request.query.q);
       const name = requestedMotorcycleName(request.query.q);
@@ -206,7 +251,10 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
             ...catalogFilters(suggestion),
             limit: request.query.limit,
           });
-          return { ...portalPage(matches, suggestion), catalogQuery };
+          return {
+            ...portalPage(matches, suggestion, request.query.view === 'cards'),
+            catalogQuery,
+          };
         }
       }
       return {
@@ -231,7 +279,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               ],
             }
           : {}),
-        ...portalPage(page),
+        ...portalPage(page, undefined, request.query.view === 'cards'),
       };
     },
   );
