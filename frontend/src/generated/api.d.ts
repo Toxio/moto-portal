@@ -4386,6 +4386,13 @@ export interface operations {
             currency?: 'USD' | 'UAH' | 'EUR';
             category?: string;
             /** @enum {string} */
+            drive?: 'Кардан' | 'Ремень' | 'Цепь';
+            /** @enum {string} */
+            transmission?: 'Механика' | 'Автомат';
+            engine?: number;
+            partId?: string;
+            gearMaterial?: string;
+            /** @enum {string} */
             gearKind?:
               'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
             title?: string;

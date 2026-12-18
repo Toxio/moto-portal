@@ -144,7 +144,14 @@ it('previews fields only for the owner and current revision and excludes contact
   vi.stubEnv('OPENAI_API_KEY', 'test-only');
   vi.stubEnv('AI_DRAFT_ENABLED', 'true');
   const account = 'f'.repeat(64);
-  const fields = { brand: 'Honda', title: 'Honda VFR', price: 6900, currency: 'USD' };
+  const fields = {
+    brand: 'Honda',
+    title: 'Honda VFR',
+    category: 'Круїзер',
+    drive: 'Цепь',
+    price: 6900,
+    currency: 'USD',
+  };
   const fetch = vi.fn().mockImplementation(async () =>
     Response.json({
       status: 'completed',
@@ -160,7 +167,9 @@ it('previews fields only for the owner and current revision and excludes contact
     session: { findFirst: async () => ({ userId: 'owner' }) },
     listingDraft: { findFirst },
     media: { findFirst: vi.fn().mockResolvedValueOnce(null).mockResolvedValue({ id: 'photo' }) },
-    motorcycleType: { findMany: async () => [] },
+    motorcycleType: {
+      findMany: async () => [{ id: 'cruiser', label: 'Круизер', labelUk: 'Круїзер' }],
+    },
     motorcycleBrand: { findFirst: async () => ({ name: 'Honda' }) },
     $queryRaw: vi.fn().mockResolvedValue([{ attempts: 1 }]),
   };
@@ -168,12 +177,13 @@ it('previews fields only for the owner and current revision and excludes contact
   const storage = { get: vi.fn().mockResolvedValue(Buffer.from('test image')) };
   registerListingAi(app, db as unknown as PrismaClient, storage);
   try {
-    const send = (version: number, photoId?: string) =>
+    const send = (version: number, photoId?: string, language = 'uk') =>
       app.inject({
         method: 'POST',
         url: '/api/v1/listing-drafts/testdraft/ai-suggestions',
         headers: {
           cookie: 'la_moto_account=' + account,
+          'accept-language': language,
           'x-csrf-token': createHash('sha256')
             .update('csrf:' + account)
             .digest('hex'),
@@ -184,20 +194,30 @@ it('previews fields only for the owner and current revision and excludes contact
     expect(findFirst.mock.calls[0][0].where).toEqual({ id: 'testdraft', ownerId: 'owner' });
     expect((await send(1)).statusCode).toBe(409);
     expect(fetch).not.toHaveBeenCalled();
-    expect((await send(2)).json()).toEqual(fields);
+    expect((await send(2)).json()).toEqual({ ...fields, category: 'cruiser' });
     expect(fetch.mock.calls[0][1].body).not.toContain('example.com');
     const photoId = '05a004a1-fab5-42ec-9a19-2909f43c2828';
     expect((await send(2, photoId)).statusCode).toBe(404);
     expect(storage.get).not.toHaveBeenCalled();
-    expect((await send(2, photoId)).json()).toEqual({ brand: 'Honda', title: 'Honda VFR' });
+    expect((await send(2, photoId)).json()).toEqual({
+      brand: 'Honda',
+      title: 'Honda VFR',
+      category: 'cruiser',
+      drive: 'Цепь',
+    });
     expect(db.media.findFirst).toHaveBeenCalledWith({
       where: { id: photoId, draftId: 'testdraft', status: 'ready' },
       select: { id: true },
     });
-    expect(storage.get).toHaveBeenCalledWith(photoId, 'thumbnail');
+    expect(storage.get).toHaveBeenCalledWith(photoId, 'main');
     const content = JSON.parse(fetch.mock.calls[1][1].body).input[0].content;
     expect(content[0].text).toMatch(/JSON/);
-    expect(content[1].type).toBe('input_image');
+    expect(content[1]).toMatchObject({ type: 'input_image', detail: 'high' });
+    expect(content[0].text).toContain('українською мовою');
+    expect((await send(2, photoId, 'ru')).statusCode).toBe(200);
+    expect(JSON.parse(fetch.mock.calls[2][1].body).input[0].content[0].text).toContain(
+      'на русском языке',
+    );
   } finally {
     await app.close();
   }

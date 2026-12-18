@@ -3183,6 +3183,11 @@
                     "city": { "type": "string", "minLength": 1, "maxLength": 100 },
                     "currency": { "type": "string", "enum": ["USD", "UAH", "EUR"] },
                     "category": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "drive": { "type": "string", "enum": ["Кардан", "Ремень", "Цепь"] },
+                    "transmission": { "type": "string", "enum": ["Механика", "Автомат"] },
+                    "engine": { "type": "integer", "minimum": 1, "maximum": 20000 },
+                    "partId": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "gearMaterial": { "type": "string", "minLength": 1, "maxLength": 80 },
                     "gearKind": {
                       "type": "string",
                       "enum": [

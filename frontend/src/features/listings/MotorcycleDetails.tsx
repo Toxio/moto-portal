@@ -47,9 +47,9 @@ export function MotorcycleSelectors({ fields }: { fields: DraftFields }) {
     <>
       <BrandField fields={fields} required />
       <label className="grid gap-1 text-sm">
-        Тип мотоцикла
+        {t('Тип мотоцикла')}
         <Select
-          aria-label="Тип мотоцикла"
+          aria-label={t('Тип мотоцикла')}
           name="category"
           key={String(types.loading)}
           defaultValue={fields.category ?? ''}

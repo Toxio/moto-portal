@@ -80,6 +80,9 @@ function ListingDraftEditor({
 }) {
   const [, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const language = useLanguage();
+  const [reviewPhotos, setReviewPhotos] = useState(false);
+  const [formRevision, setFormRevision] = useState(0);
   const [draft, setDraft] = useState<ListingDraft | null>(null);
   const [step, setStep] = useState<Step | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -140,7 +143,7 @@ function ListingDraftEditor({
       setBusy(false);
     }
   }
-  function answer(fields: DraftAnswer) {
+  function answer(fields: DraftAnswer, fromSuggestions = false) {
     if (!visibleDraft) return;
     const key = JSON.stringify([visibleDraft.id, visibleDraft.version, fields]);
     if (key !== currentMessage.current?.key)
@@ -158,6 +161,8 @@ function ListingDraftEditor({
         throw reason;
       }
       setDraft(result);
+      setReviewPhotos(false);
+      if (fromSuggestions) setFormRevision((n) => n + 1);
       setStep(null);
     });
   }
@@ -187,6 +192,7 @@ function ListingDraftEditor({
     visibleDraft?.messages.every((m) => Object.keys(m.fields).every((k) => k === 'type'));
   const activeStep =
     step ?? (starting ? 'photos' : unanswered) ?? (hasPhotos ? 'preview' : 'photos');
+  const showPhotos = reviewPhotos || activeStep === 'photos';
   return (
     <>
       <Helmet>
@@ -210,12 +216,25 @@ function ListingDraftEditor({
               <DraftConversation
                 fields={fields}
                 step={activeStep}
-                onEdit={setStep}
+                onEdit={(next) => {
+                  setReviewPhotos(false);
+                  setStep(next);
+                }}
                 disabled={busy || conflict}
               />
+              {aiEnabled && !showPhotos && activeStep !== 'preview' && (
+                <button
+                  type="button"
+                  className="text-accent text-sm hover:underline"
+                  disabled={busy || conflict}
+                  onClick={() => setReviewPhotos(true)}
+                >
+                  {t('← Фото и подсказки')}
+                </button>
+              )}
               <fieldset disabled={busy || conflict} className="min-w-0 space-y-4">
                 <legend className="mb-3 text-xl font-semibold">
-                  {promptFor(activeStep, fields)}
+                  {promptFor(showPhotos ? 'photos' : activeStep, fields)}
                 </legend>
                 {activeStep === 'preview' ? (
                   <>
@@ -268,36 +287,57 @@ function ListingDraftEditor({
                       </Button>
                     </div>
                   </>
-                ) : activeStep === 'photos' ? (
-                  <>
+                ) : activeStep !== 'photos' ? (
+                  <div hidden={reviewPhotos}>
+                    <DraftQuestionForm
+                      key={activeStep + ':' + formRevision}
+                      step={activeStep}
+                      fields={fields}
+                      textIssue={textIssue}
+                      onTextChange={() => setError(null)}
+                      onAnswer={answer}
+                    />
+                  </div>
+                ) : null}
+                <div hidden={!showPhotos} className="space-y-4">
+                  {showPhotos && (
                     <DraftPhotos
                       draft={visibleDraft}
                       run={run}
                       onUpdate={(next) => {
                         setDraft(next);
-                        setStep('photos');
+                        if (!reviewPhotos) setStep('photos');
                       }}
-                      onPreview={!unanswered ? () => setStep('preview') : undefined}
+                      onPreview={
+                        !unanswered
+                          ? () => {
+                              setReviewPhotos(false);
+                              setStep('preview');
+                            }
+                          : undefined
+                      }
                     />
-                    {aiEnabled && (
-                      <DraftAi draft={visibleDraft} disabled={busy || conflict} onApply={answer} />
-                    )}
-                    {unanswered && (
-                      <Button variant="secondary" onClick={() => setStep(unanswered)}>
-                        {t('Продолжить вручную')}
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <DraftQuestionForm
-                    key={activeStep}
-                    step={activeStep}
-                    fields={fields}
-                    textIssue={textIssue}
-                    onTextChange={() => setError(null)}
-                    onAnswer={answer}
-                  />
-                )}
+                  )}
+                  {aiEnabled && (
+                    <DraftAi
+                      key={[language, fields.type, visibleDraft.media[0]?.id].join(':')}
+                      draft={visibleDraft}
+                      disabled={busy || conflict}
+                      onApply={(values) => answer(values, true)}
+                    />
+                  )}
+                  {showPhotos && (unanswered || reviewPhotos) && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        if (reviewPhotos) setReviewPhotos(false);
+                        else if (unanswered) setStep(unanswered);
+                      }}
+                    >
+                      {reviewPhotos ? t('Вернуться к заполнению') : t('Продолжить вручную')}
+                    </Button>
+                  )}
+                </div>
               </fieldset>
             </>
           )}
