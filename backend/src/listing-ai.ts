@@ -22,6 +22,7 @@ const search = {
   tab: { type: 'string' as const, enum: ['motorcycle', 'parts', 'gear'] },
   q: string(100),
   qAlt: string(100),
+  part: string(120),
   gearKind: { type: 'string' as const, enum: Object.keys(gearKinds) },
   gearSizes: {
     type: 'string' as const,
@@ -81,6 +82,7 @@ export function validateSuggestion(raw: unknown, mode: Mode) {
   )
     throw Error('Invalid category');
   if (mode === 'search') {
+    if (result.part && result.tab !== 'parts') throw Error('Invalid category');
     if (!result.q || result.q === result.qAlt) delete result.qAlt;
     if ((result.gearKind || result.gearSizes) && result.tab !== 'gear')
       throw Error('Invalid category');
@@ -140,6 +142,7 @@ async function suggest(
   type = '',
   photo?: Buffer,
   categories: string[] = [],
+  parts: ReadonlyArray<{ id: string; name: string }> = [],
 ) {
   const instruction =
     mode === 'search'
@@ -150,7 +153,11 @@ async function suggest(
           'Identify what the buyer wants: motorcycle for complete bikes, parts for components/accessories/tires (also when a bike is named for compatibility), gear for rider apparel and protection.',
           'For motorcycles use canonical Latin brand and model. For parts and gear use q for essential product or compatibility keywords that are not already filters, with qAlt for an equivalent translation in the other language. Preserve part numbers and brands in both. Use concise searchable roots for inflected words.',
           'For gear use the gearKind enum (helmet, boots, jacket etc.) and gearSizes for one explicit size. Do not duplicate structured filters in q. For parts put compatibility brands/models in keywords because sellers often only mention them in titles.',
-          'Examples: "треба резину Michelin" => {"tab":"parts","q":"шин Michelin","qAlt":"резин Michelin"}; "порадьте мотоботи 43 розміру" => {"tab":"gear","gearKind":"boots","gearSizes":"43"}.',
+          'For spare parts choose part by ID from this catalog when it describes the requested component: ' +
+            JSON.stringify(parts) +
+            '. If no ID fits, keep the specific component in q and its translation in qAlt. Retain the requested subcomponent when the filter is broader (e.g. brake lever within brakes), fitment make/model and explicit dimensions. If the ID already identifies the exact component, omit its synonyms from q. Never include filler.',
+          'Examples when these IDs are available: "приборка на хонду сб600" => {"tab":"parts","part":"instrument-cluster","q":"Honda CB600"}; "хочу посмотрeть хонду сб600" => {"tab":"motorcycle","brand":"Honda","model":"CB600"}.',
+          'Examples: "треба резину Michelin" => {"tab":"parts","part":"tire","q":"Michelin"}; "порадьте мотоботи 43 розміру" => {"tab":"gear","gearKind":"boots","gearSizes":"43"}.',
           'Preserve explicit budgets, years, odometer limits and cities. Use Ukrainian city names, omit currency if absent. Do not invent facts or return listings. Return {} for non-shopping intent or constraints that cannot be represented faithfully.',
         ].join(' ')
       : 'Extract only stated facts for this listing type: ' +
@@ -256,6 +263,22 @@ async function reserve(db: PrismaClient, identity: string) {
   if (!rows.length) throw new DraftError(429, 'AI_LIMIT', 'Лимит AI исчерпан.');
 }
 
+type PartOption = { id: string; name: string };
+const partOptionsCache = new WeakMap<PrismaClient, { expires: number; options: PartOption[] }>();
+
+async function searchPartOptions(db: PrismaClient) {
+  const cached = partOptionsCache.get(db);
+  if (cached && cached.expires > Date.now()) return cached.options;
+  const rows = await db.bikePart.findMany({
+    select: { id: true, name: true, nameUk: true },
+    orderBy: { id: 'asc' },
+    take: 100,
+  });
+  const options = rows.map(({ id, name, nameUk }) => ({ id, name: (nameUk || name).slice(0, 80) }));
+  partOptionsCache.set(db, { expires: Date.now() + 300_000, options });
+  return options;
+}
+
 export async function interpretMarketplaceSearch(
   db: PrismaClient,
   req: FastifyRequest,
@@ -271,7 +294,11 @@ export async function interpretMarketplaceSearch(
     return {};
   await reserve(db, clientAddress(req));
   try {
-    return await suggest('search', text, language);
+    const parts = await searchPartOptions(db);
+    const filters = await suggest('search', text, language, '', undefined, [], parts);
+    if (filters.part && !parts.some((part) => part.id === filters.part))
+      throw Error('Invalid part');
+    return filters;
   } catch (error) {
     req.log.warn(
       { status: error instanceof ProviderError ? error.status : undefined },

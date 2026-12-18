@@ -21,10 +21,11 @@ type Suggestion = Record<string, string | number>;
 
 // URL parameters for the catalog use tab and one selected size; the DB query uses type and an array.
 function catalogFilters(suggestion: Suggestion): ListingFilters {
-  const { tab, gearSizes, ...fields } = suggestion;
+  const { tab, gearSizes, part, ...fields } = suggestion;
   return {
     ...fields,
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
+    partId: typeof part === 'string' ? part : undefined,
     gearSizes: typeof gearSizes === 'string' ? [gearSizes] : undefined,
   };
 }

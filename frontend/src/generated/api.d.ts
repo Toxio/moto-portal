@@ -4278,6 +4278,7 @@ export interface operations {
             tab?: 'motorcycle' | 'parts' | 'gear';
             q?: string;
             qAlt?: string;
+            part?: string;
             /** @enum {string} */
             gearKind?:
               'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';

@@ -26,7 +26,13 @@ it('parses a common price filter locally and keeps uncertain input for a separat
   expect(() => validateSuggestion({ minYear: 2020, maxYear: 2016 }, 'search')).toThrow();
   expect(() => validateSuggestion({ ownerId: 'another' }, 'draft')).toThrow();
 });
+const bikePart = {
+  findMany: async () => [
+    { id: 'instrument-cluster', name: 'Приборная панель', nameUk: 'Панель приладів' },
+  ],
+};
 it.each([
+  ['нужна приборка на Хонду СБ600', { tab: 'parts', part: 'instrument-cluster', q: 'Honda CB600' }],
   ['покрышки', { tab: 'parts', q: 'шин', qAlt: 'покрыш' }],
   ['потрібні мотоботи', { tab: 'gear', gearKind: 'boots' }],
   ['шолом M', { tab: 'gear', gearKind: 'helmet', gearSizes: 'M' }],
@@ -49,7 +55,10 @@ it.each([
     const app = Fastify();
     registerListingAi(
       app,
-      { $queryRaw: vi.fn().mockResolvedValue([{ attempts: 1 }]) } as unknown as PrismaClient,
+      {
+        bikePart,
+        $queryRaw: vi.fn().mockResolvedValue([{ attempts: 1 }]),
+      } as unknown as PrismaClient,
       { get: vi.fn() },
     );
     try {
@@ -64,7 +73,7 @@ it.each([
 it('uses the server key, applies shared limits, and falls back when the provider fails', async () => {
   vi.stubEnv('OPENAI_API_KEY', 'test-only');
   vi.stubEnv('AI_SEARCH_ENABLED', 'true');
-  const db = { $queryRaw: vi.fn().mockResolvedValue([{ attempts: 1 }]) };
+  const db = { bikePart, $queryRaw: vi.fn().mockResolvedValue([{ attempts: 1 }]) };
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(

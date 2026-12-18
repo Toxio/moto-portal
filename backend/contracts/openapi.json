@@ -3052,6 +3052,7 @@
                     "tab": { "type": "string", "enum": ["motorcycle", "parts", "gear"] },
                     "q": { "type": "string", "minLength": 1, "maxLength": 100 },
                     "qAlt": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "part": { "type": "string", "minLength": 1, "maxLength": 120 },
                     "gearKind": {
                       "type": "string",
                       "enum": [
