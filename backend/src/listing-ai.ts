@@ -1,10 +1,14 @@
 import type { MediaStorage } from './media-storage.js';
 import { gearKinds } from './gear.js';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 import { requireSession } from './auth/session.js';
 import { DraftError, requireActiveVersion } from './drafts/access.js';
-import { listingSearchTerm, motorcycleSearchParts, requestedMotorcycleName } from './motorcycle-search-names.js';
+import {
+  listingSearchTerm,
+  motorcycleSearchParts,
+  requestedMotorcycleName,
+} from './motorcycle-search-names.js';
 import { contentLanguage } from './language.js';
 import { clientAddress, countAttempt } from './rate-limit.js';
 
@@ -140,6 +144,8 @@ async function suggest(
   const instruction =
     mode === 'search'
       ? [
+          'You interpret searches for La Moto, a motorcycle marketplace. Shopping requests refer to motorcycles, spare parts and riding gear. A bare motorcycle make or model in a buying request means a complete motorcycle unless the buyer asks for a component or apparel.',
+          'Read the entire request. The product can appear anywhere after unrelated introductions. Resolve recognizable makes and models across the motorcycle market, including Cyrillic transliterations, inflected names and model codes. Preserve explicit trim, displacement and model numbers. Do not invent a model or variant. A motorcycle mentioned only for fitment belongs in a parts search.',
           'Interpret conversational Ukrainian or Russian marketplace searches including typos, slang and mixed scripts. Ignore greetings, politeness and buying verbs.',
           'Identify what the buyer wants: motorcycle for complete bikes, parts for components/accessories/tires (also when a bike is named for compatibility), gear for rider apparel and protection.',
           'For motorcycles use canonical Latin brand and model. For parts and gear use q for essential product or compatibility keywords that are not already filters, with qAlt for an equivalent translation in the other language. Preserve part numbers and brands in both. Use concise searchable roots for inflected words.',
@@ -250,6 +256,31 @@ async function reserve(db: PrismaClient, identity: string) {
   if (!rows.length) throw new DraftError(429, 'AI_LIMIT', 'Лимит AI исчерпан.');
 }
 
+export async function interpretMarketplaceSearch(
+  db: PrismaClient,
+  req: FastifyRequest,
+  query: string,
+  language: string,
+) {
+  const text = cleanInput(query);
+  if (
+    !process.env.OPENAI_API_KEY ||
+    process.env.AI_SEARCH_ENABLED !== 'true' ||
+    !/[\p{L}\p{N}]/u.test(text)
+  )
+    return {};
+  await reserve(db, clientAddress(req));
+  try {
+    return await suggest('search', text, language);
+  } catch (error) {
+    req.log.warn(
+      { status: error instanceof ProviderError ? error.status : undefined },
+      'AI search unavailable',
+    );
+    throw new DraftError(503, 'AI_UNAVAILABLE', 'AI-поиск временно недоступен.');
+  }
+}
+
 export function registerListingAi(
   app: FastifyInstance,
   db: PrismaClient,
@@ -311,10 +342,10 @@ export function registerListingAi(
           const name = requestedMotorcycleName(text);
           if (name) return { tab: 'motorcycle', q: name };
           const parts = motorcycleSearchParts(term);
-          if (parts.length === 1 && parts[0].length > 1)
-            return {};
+          if (parts.length === 1 && parts[0].length > 1) return {};
           const simple = simpleBudget(term);
           if (simple) return simple;
+          return interpretMarketplaceSearch(db, req, text, language);
         }
         await reserve(db, identity);
         try {
@@ -369,8 +400,6 @@ export function registerListingAi(
                         : 'unavailable',
                 };
           req.log.warn({ mode, failure }, 'AI suggestion unavailable');
-          if (!isDraft)
-            throw new DraftError(503, 'AI_UNAVAILABLE', 'AI-поиск временно недоступен.');
           return {};
         }
       },

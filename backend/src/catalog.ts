@@ -304,7 +304,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   if (q.model) {
     const expression = listingSearchExpression(q.model);
     predicates.push(Prisma.sql`(lower(model) = lower(${q.model.trim()}) OR
-      to_tsvector('simple', regexp_replace(model, '[^[:alnum:]]+', ' ', 'g'))
+      to_tsvector('simple', regexp_replace(coalesce(nullif(trim(model), ''), title), '[^[:alnum:]]+', ' ', 'g'))
         @@ to_tsquery('simple', ${expression}))`);
   }
   if (q.city) predicates.push(Prisma.sql`lower(city) = lower(${q.city.trim()})`);

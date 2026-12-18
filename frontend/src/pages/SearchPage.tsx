@@ -13,7 +13,12 @@ import { SearchInterpretation } from '@/features/listings/ListingAi';
 import { useListingPages } from '@/hooks/useListingPages';
 
 function Results({ query }: { query: string }) {
-  const listings = useListingPages('/api/v1/search', new URLSearchParams({ q: query }).toString());
+  const listings = useListingPages(
+    '/api/v1/search',
+    new URLSearchParams({ q: query, view: 'catalog' }).toString(),
+  );
+  if (listings.data?.catalogQuery)
+    return <SearchInterpretation catalogQuery={listings.data.catalogQuery} />;
   const results = listings.data?.items ?? [];
   return (
     <>
@@ -27,6 +32,11 @@ function Results({ query }: { query: string }) {
           message={t('Не удалось загрузить результаты поиска.')}
           retry={listings.retry}
         />
+      )}
+      {listings.data?.aiUnavailable && (
+        <p role="status" className="mb-3 text-sm text-zinc-300">
+          {t('AI-поиск временно недоступен. Попробуйте указать марку, модель или название товара.')}
+        </p>
       )}
       {listings.data && (
         <p role="status" className="mb-3 text-sm text-zinc-300">
@@ -112,7 +122,7 @@ function SearchForm({ query }: { query: string }) {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         required
-        maxLength={200}
+        maxLength={1000}
         placeholder={t('Объявление, модель или событие')}
       />
       <Button type="submit">{t('Найти')}</Button>
@@ -133,18 +143,12 @@ export function SearchPage() {
       <div className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="mb-4 text-2xl font-bold">{t('Поиск по порталу')}</h1>
         <SearchForm query={query} />
-        {query.length > 200 ? (
+        {query.length > 1000 ? (
           <p role="alert" className="text-muted">
-            {t('Сократите запрос до 200 символов.')}
+            {t('Сократите запрос до 1000 символов.')}
           </p>
         ) : (
-          query && (
-            <SearchInterpretation
-              key={location.key}
-              query={query}
-              fallback={<Results query={query} />}
-            />
-          )
+          query && <Results key={location.key} query={query} />
         )}
       </div>
     </>

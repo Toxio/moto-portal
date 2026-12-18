@@ -33,7 +33,7 @@ export function PortalSearch({ className, value, onChange, onSearch }: PortalSea
           enterKeyHint="search"
           placeholder={t('Поиск...')}
           aria-label={t('Поиск по порталу')}
-          maxLength={200}
+          maxLength={1000}
           className="pr-10 md:max-lg:pl-2"
           value={value}
           onChange={onChange && ((event) => onChange(event.target.value))}

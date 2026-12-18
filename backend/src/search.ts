@@ -1,12 +1,62 @@
-import { listingSearchTerm, motorcycleSearchParts, requestedMotorcycleName } from './motorcycle-search-names.js';
+import {
+  listingSearchTerm,
+  motorcycleSearchParts,
+  requestedMotorcycleName,
+} from './motorcycle-search-names.js';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
-import { searchListings } from './catalog.js';
+import { interpretMarketplaceSearch, validateSuggestion } from './listing-ai.js';
+import { contentLanguage } from './language.js';
+import { DraftError } from './drafts/access.js';
+import { InvalidListingQuery, searchListings, type ListingFilters } from './catalog.js';
 
 interface SearchQuery {
   q: string;
   limit?: number;
   cursor?: string;
+  view?: 'catalog';
+}
+
+type Suggestion = Record<string, string | number>;
+
+// URL parameters for the catalog use tab and one selected size; the DB query uses type and an array.
+function catalogFilters(suggestion: Suggestion): ListingFilters {
+  const { tab, gearSizes, ...fields } = suggestion;
+  return {
+    ...fields,
+    type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
+    gearSizes: typeof gearSizes === 'string' ? [gearSizes] : undefined,
+  };
+}
+
+function portalPage(page: Awaited<ReturnType<typeof searchListings>>, suggestion?: Suggestion) {
+  const cursor = page.nextCursor;
+  return {
+    items: page.items.map(({ id, title, city, imageUrl }) => ({
+      type: 'listing',
+      id,
+      title,
+      subtitle: city,
+      imageUrl,
+      url: '/listings/' + encodeURIComponent(id),
+    })),
+    // Carry the validated interpretation forward so pagination never calls the model again.
+    nextCursor:
+      cursor && suggestion
+        ? 'ai.' + Buffer.from(JSON.stringify([cursor, suggestion])).toString('base64url')
+        : cursor,
+    total: page.total,
+  };
+}
+
+function readSearchCursor(value: string) {
+  try {
+    const [cursor, raw] = JSON.parse(Buffer.from(value.slice(3), 'base64url').toString());
+    if (typeof cursor !== 'string' || !cursor || cursor.length > 512) throw Error();
+    return { cursor, suggestion: validateSuggestion(raw, 'search') };
+  } catch {
+    throw new InvalidListingQuery('Invalid search cursor');
+  }
 }
 
 export function registerSearch(app: FastifyInstance, db: PrismaClient) {
@@ -20,9 +70,10 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
           type: 'object',
           required: ['q'],
           properties: {
-            q: { type: 'string', maxLength: 200 },
+            q: { type: 'string', maxLength: 1000 },
+            view: { type: 'string', enum: ['catalog'] },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
-            cursor: { type: 'string', minLength: 1, maxLength: 512 },
+            cursor: { type: 'string', minLength: 1, maxLength: 4096 },
           },
           additionalProperties: false,
         },
@@ -46,6 +97,8 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
                   },
                 },
               },
+              catalogQuery: text,
+              aiUnavailable: { type: 'boolean' },
               related: {
                 type: 'array',
                 items: {
@@ -62,10 +115,19 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
+      if (request.query.cursor?.startsWith('ai.')) {
+        const { cursor, suggestion } = readSearchCursor(request.query.cursor);
+        const page = await searchListings(db, {
+          ...catalogFilters(suggestion),
+          limit: request.query.limit,
+          cursor,
+        });
+        return portalPage(page, suggestion);
+      }
       const term = listingSearchTerm(request.query.q);
       const name = requestedMotorcycleName(request.query.q);
-      const { items, nextCursor, total } = await searchListings(db, {
+      const page = await searchListings(db, {
         ...request.query,
         q: name ?? term,
         type: name ? 'motorcycle' : undefined,
@@ -109,6 +171,43 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               }),
             ])
           : [[], [], []];
+      if (
+        !page.total &&
+        !events.length &&
+        !models.length &&
+        !topics.length &&
+        !request.query.cursor &&
+        tokens.length &&
+        request.method === 'GET'
+      ) {
+        let suggestion: Suggestion;
+        try {
+          suggestion = await interpretMarketplaceSearch(
+            db,
+            request,
+            request.query.q,
+            contentLanguage(request, reply),
+          );
+        } catch (error) {
+          if (!(error instanceof DraftError)) throw error;
+          return { ...portalPage(page), aiUnavailable: true };
+        }
+        if (Object.keys(suggestion).length) {
+          const catalogQuery = new URLSearchParams(
+            Object.entries(suggestion).map(([k, v]) => [k, String(v)]),
+          ).toString();
+          const needsCurrency =
+            (suggestion.minPrice !== undefined || suggestion.maxPrice !== undefined) &&
+            !suggestion.currency;
+          if (request.query.view === 'catalog' || needsCurrency)
+            return { ...portalPage(page), catalogQuery };
+          const matches = await searchListings(db, {
+            ...catalogFilters(suggestion),
+            limit: request.query.limit,
+          });
+          return { ...portalPage(matches, suggestion), catalogQuery };
+        }
+      }
       return {
         ...(events.length || models.length || topics.length
           ? {
@@ -131,16 +230,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               ],
             }
           : {}),
-        items: items.map(({ id, title, city, imageUrl }) => ({
-          type: 'listing',
-          id,
-          title,
-          subtitle: city,
-          imageUrl,
-          url: '/listings/' + encodeURIComponent(id),
-        })),
-        nextCursor,
-        total,
+        ...portalPage(page),
       };
     },
   );

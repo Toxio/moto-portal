@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { databaseUrl } from '../src/config.js';
 import { connectDatabase } from '../src/database.js';
@@ -60,6 +60,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
       '/api/v1/search?' + new URLSearchParams({ q: 'переднее Yamaha колес' }),
     );
     expect(wheel.json().items).toContainEqual(expect.objectContaining({ id: 'l12' }));
+  });
+
+  it('calls the interpreter only on an empty first page and reuses the filters on later pages', async () => {
+    vi.stubEnv('AI_SEARCH_ENABLED', 'true');
+    vi.stubEnv('OPENAI_API_KEY', 'local-test');
+    const provider = vi.fn(async () =>
+      Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            content: [{ type: 'output_text', text: '{"tab":"parts","q":"Yamaha"}' }],
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal('fetch', provider);
+    const search = (params: Record<string, string>) =>
+      app.inject('/api/v1/search?' + new URLSearchParams(params));
+    try {
+      expect((await search({ q: 'Yamaha', view: 'catalog' })).json().total).toBeGreaterThan(0);
+      expect(provider).not.toHaveBeenCalled();
+      const q = 'Порадьте, будь ласка, '.repeat(12) + 'чи є якісь запчастини для ямахи?';
+      const first = (await search({ q, limit: '1' })).json();
+      expect(first.items).toHaveLength(1);
+      expect(first.nextCursor).toMatch(/^ai\./);
+      const next = (await search({ q, limit: '1', cursor: first.nextCursor })).json();
+      expect(next.items[0].id).not.toBe(first.items[0].id);
+      expect(provider).toHaveBeenCalledTimes(1);
+      const redirect = (await search({ q, view: 'catalog' })).json();
+      expect(new URLSearchParams(redirect.catalogQuery).get('tab')).toBe('parts');
+      expect(provider).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('handles blank or punctuation-only input, malformed cursors and hidden listings', async () => {

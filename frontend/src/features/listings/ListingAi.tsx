@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { requestJson } from '@/lib/api';
@@ -16,52 +16,8 @@ function post<T>(url: string, body: unknown, signal?: AbortSignal) {
   });
 }
 
-export function SearchInterpretation({
-  query,
-  fallback,
-}: {
-  query: string;
-  fallback: React.ReactNode;
-}) {
-  const [params, setParams] = useState<URLSearchParams | null>();
-  const [unavailable, setUnavailable] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    // Deferring until after mount also avoids the cancelled StrictMode probe.
-    const timer = setTimeout(() => {
-      post<Record<string, string | number>>('/api/v1/ai/search', { text: query }, controller.signal)
-        .then((result) => {
-          if (!controller.signal.aborted)
-            setParams(
-              Object.keys(result).length
-                ? new URLSearchParams(Object.entries(result).map(([k, v]) => [k, String(v)]))
-                : null,
-            );
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setUnavailable(true);
-            setParams(null);
-          }
-        });
-    }, 0);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
-  if (params === undefined) return <p role="status">{t('Ищем на портале…')}</p>;
-  if (!params)
-    return (
-      <>
-        {unavailable && (
-          <p role="status" className="mb-3 text-sm text-zinc-300">
-            {t('AI-поиск временно недоступен. Ищем по ключевым словам.')}
-          </p>
-        )}
-        {fallback}
-      </>
-    );
+export function SearchInterpretation({ catalogQuery }: { catalogQuery: string }) {
+  const params = new URLSearchParams(catalogQuery);
   if ((params.has('minPrice') || params.has('maxPrice')) && !params.has('currency'))
     return (
       <div>
@@ -77,9 +33,6 @@ export function SearchInterpretation({
             );
           })}
         </div>
-        <Button variant="secondary" onClick={() => setParams(null)}>
-          {t('Искать по тексту')}
-        </Button>
       </div>
     );
   return <Navigate replace to={'/listings?' + params} />;

@@ -4198,6 +4198,7 @@ export interface operations {
     parameters: {
       query: {
         q: string;
+        view?: 'catalog';
         limit?: number;
         cursor?: string;
       };
@@ -4223,6 +4224,8 @@ export interface operations {
               imageUrl: string;
               url: string;
             }[];
+            catalogQuery?: string;
+            aiUnavailable?: boolean;
             related?: {
               title: string;
               url: string;

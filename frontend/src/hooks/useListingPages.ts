@@ -10,6 +10,8 @@ type ItemsByPath = {
 };
 type PagePath = keyof ItemsByPath;
 export type ListingPage<Item> = {
+  catalogQuery?: string;
+  aiUnavailable?: boolean;
   related?: ResponseBody<'/api/v1/search'>['related'];
   items: Item[];
   total: number;
@@ -61,7 +63,10 @@ export function useListingPages<Path extends PagePath>(
               path === '/api/v1/listings' &&
               (type === 'motorcycle' || type === 'part' || type === 'gear') &&
               [...params.keys()].some((key) => key !== 'type' && key !== 'limit');
-            if (catalogSearch || (path === '/api/v1/search' && params.get('q')?.trim())) {
+            if (
+              catalogSearch ||
+              (path === '/api/v1/search' && params.get('q')?.trim() && !page.catalogQuery)
+            ) {
               const total = page.total + (page.related?.length ?? 0);
               track('search_completed', {
                 search_area: catalogSearch ? type : 'portal',
