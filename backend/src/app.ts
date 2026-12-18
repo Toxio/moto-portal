@@ -18,9 +18,10 @@ import { registerCommunityChat } from './community-chat.js';
 import { registerListingChats } from './listing-chats.js';
 import { registerOwnerListings } from './owner-listings.js';
 import { registerMedia } from './media.js';
-import type { MediaStorage } from './media-storage.js';
+import { configuredMediaStorage, type MediaStorage } from './media-storage.js';
 import { InvalidListingQuery, registerCatalog } from './catalog.js';
 import { registerPortal } from './portal.js';
+import { registerListingAi } from './listing-ai.js';
 import { registerSearch } from './search.js';
 import { registerSearchDialog } from './search-dialog.js';
 import { registerPushSubscriptions } from './push-subscriptions.js';
@@ -105,6 +106,7 @@ export async function buildApp({
       route === '/api/v1/me' ||
       route === '/api/v1/listings/:id/reports' ||
       route === '/api/v1/support' ||
+      route === '/api/v1/ai/search' ||
       route === '/api/v1/event-submissions' ||
       route.startsWith('/api/v1/event-photos/') ||
       route.startsWith('/api/v1/me/') ||
@@ -136,6 +138,9 @@ export async function buildApp({
   registerSupport(app, db);
   registerPortal(app, db);
   registerSearch(app, db);
+  const photoStorage = storage ?? configuredMediaStorage(process.env);
+  if (!storage) app.addHook('onClose', async () => photoStorage.close?.());
+  registerListingAi(app, db, photoStorage);
   registerSearchDialog(app, db);
   registerDrafts(app, db);
   registerOwnerListings(app, db);
@@ -147,7 +152,7 @@ export async function buildApp({
   registerListingFavorites(app, db);
   registerMap(app, db);
   registerMapPlaces(app, db);
-  await registerMedia(app, db, { storage });
+  await registerMedia(app, db, { storage: photoStorage });
 
   app.get(
     '/api/v1/health/live',

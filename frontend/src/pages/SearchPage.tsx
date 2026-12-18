@@ -9,7 +9,16 @@ import { Input } from '@/components/ui/Input';
 import { RequestError } from '@/components/ui/RequestError';
 import { ListingThumbnail } from '@/features/listings/ListingThumbnail';
 import { ListingProgress } from '@/features/listings/ListingProgress';
+import { SearchInterpretation } from '@/features/listings/ListingAi';
 import { useListingPages } from '@/hooks/useListingPages';
+
+function aiSearchCandidate(query: string) {
+  return (
+    import.meta.env.VITE_AI_SEARCH_ENABLED === 'true' &&
+    query.split(/\s+/).length >= 3 &&
+    !/(?:форум|поді[яї]|событи|журнал)/iu.test(query)
+  );
+}
 
 function Results({ query }: { query: string }) {
   const listings = useListingPages('/api/v1/search', new URLSearchParams({ q: query }).toString());
@@ -137,7 +146,16 @@ export function SearchPage() {
             {t('Сократите запрос до 200 символов.')}
           </p>
         ) : (
-          query && <Results key={location.key} query={query} />
+          query &&
+          (aiSearchCandidate(query) ? (
+            <SearchInterpretation
+              key={location.key}
+              query={query}
+              fallback={<Results query={query} />}
+            />
+          ) : (
+            <Results key={location.key} query={query} />
+          ))
         )}
       </div>
     </>

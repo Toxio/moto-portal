@@ -26,6 +26,7 @@ import {
   type Step,
 } from '@/features/listings/draftSteps';
 import { DraftConversation, DraftQuestionForm } from '@/features/listings/DraftQuestions';
+import { DraftAi } from '@/features/listings/ListingAi';
 import { DraftPhotos } from '@/features/listings/DraftPhotos';
 
 export default function ListingDraftPage() {
@@ -179,7 +180,13 @@ function ListingDraftEditor({
   const hasPhotos = Boolean(
     visibleDraft?.media.length && visibleDraft.media.every((p) => p.status === 'ready'),
   );
-  const activeStep = step ?? unanswered ?? (hasPhotos ? 'preview' : 'photos');
+  const aiEnabled = import.meta.env.VITE_AI_DRAFT_ENABLED === 'true';
+  const starting =
+    aiEnabled &&
+    !!fields.type &&
+    visibleDraft?.messages.every((m) => Object.keys(m.fields).every((k) => k === 'type'));
+  const activeStep =
+    step ?? (starting ? 'photos' : unanswered) ?? (hasPhotos ? 'preview' : 'photos');
   return (
     <>
       <Helmet>
@@ -262,15 +269,25 @@ function ListingDraftEditor({
                     </div>
                   </>
                 ) : activeStep === 'photos' ? (
-                  <DraftPhotos
-                    draft={visibleDraft}
-                    run={run}
-                    onUpdate={(next) => {
-                      setDraft(next);
-                      setStep('photos');
-                    }}
-                    onPreview={() => setStep('preview')}
-                  />
+                  <>
+                    <DraftPhotos
+                      draft={visibleDraft}
+                      run={run}
+                      onUpdate={(next) => {
+                        setDraft(next);
+                        setStep('photos');
+                      }}
+                      onPreview={!unanswered ? () => setStep('preview') : undefined}
+                    />
+                    {aiEnabled && (
+                      <DraftAi draft={visibleDraft} disabled={busy || conflict} onApply={answer} />
+                    )}
+                    {unanswered && (
+                      <Button variant="secondary" onClick={() => setStep(unanswered)}>
+                        {t('Продолжить вручную')}
+                      </Button>
+                    )}
+                  </>
                 ) : (
                   <DraftQuestionForm
                     key={activeStep}

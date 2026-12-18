@@ -3006,6 +3006,118 @@
         }
       }
     },
+    "/api/v1/ai/search": {
+      "post": {
+        "operationId": "interpretListingSearch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 200 } },
+                "required": ["text"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "brand": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "model": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "currency": { "type": "string", "enum": ["USD", "UAH", "EUR"] },
+                    "tab": { "type": "string", "enum": ["motorcycle", "parts", "gear"] },
+                    "q": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "minPrice": { "type": "integer", "minimum": 0, "maximum": 999999999 },
+                    "maxPrice": { "type": "integer", "minimum": 0, "maximum": 999999999 },
+                    "minYear": { "type": "integer", "minimum": 1880, "maximum": 2100 },
+                    "maxYear": { "type": "integer", "minimum": 1880, "maximum": 2100 },
+                    "maxMileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listing-drafts/{id}/ai-suggestions": {
+      "post": {
+        "operationId": "suggestDraftFields",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string", "maxLength": 1200 },
+                  "version": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                  "photoId": { "type": "string", "format": "uuid" }
+                },
+                "required": ["text", "version"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "brand": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "model": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "currency": { "type": "string", "enum": ["USD", "UAH", "EUR"] },
+                    "category": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "gearKind": {
+                      "type": "string",
+                      "enum": [
+                        "helmet",
+                        "boots",
+                        "protection",
+                        "jacket",
+                        "pants",
+                        "gloves",
+                        "suit",
+                        "other"
+                      ]
+                    },
+                    "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+                    "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                    "year": { "type": "integer", "minimum": 1880, "maximum": 2100 },
+                    "price": { "type": "integer", "minimum": 0, "maximum": 999999999 },
+                    "mileageKm": { "type": "integer", "minimum": 0, "maximum": 9999999 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search-dialog": {
       "get": {
         "operationId": "getSearchDialog",

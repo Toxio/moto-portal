@@ -10,7 +10,7 @@ interface Props {
   draft: ListingDraft;
   run: RunDraftAction;
   onUpdate: (draft: ListingDraft) => void;
-  onPreview: () => void;
+  onPreview?: () => void;
 }
 
 export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
@@ -100,7 +100,7 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
         )}
       </p>
       <ol className="grid grid-cols-2 items-start gap-2 sm:grid-cols-4">
-        {Array.from({ length: 8 }, (_, index) => {
+        {Array.from({ length: Math.min(media.length + 1, 8) }, (_, index) => {
           const photo = media[index];
           if (!photo || photo.status === 'pending')
             return (
@@ -222,9 +222,11 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
           {fileError}
         </p>
       )}
-      <Button type="button" disabled={!ready} onClick={onPreview}>
-        {t('К предпросмотру')}
-      </Button>
+      {onPreview && (
+        <Button type="button" disabled={!ready} onClick={onPreview}>
+          {t('К предпросмотру')}
+        </Button>
+      )}
     </div>
   );
 }

@@ -89,7 +89,7 @@ export const listingDraftApi = {
   },
 };
 
-const fieldLabels: Record<string, string> = {
+export const fieldLabels: Record<string, string> = {
   type: 'тип',
   title: 'название',
   description: 'описание',

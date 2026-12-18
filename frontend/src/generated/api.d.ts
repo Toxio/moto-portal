@@ -913,6 +913,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/ai/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['interpretListingSearch'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listing-drafts/{id}/ai-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['suggestDraftFields'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/search-dialog': {
     parameters: {
       query?: never;
@@ -4207,6 +4239,92 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['def-0'];
+        };
+      };
+    };
+  };
+  interpretListingSearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          text: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            brand?: string;
+            model?: string;
+            city?: string;
+            /** @enum {string} */
+            currency?: 'USD' | 'UAH' | 'EUR';
+            /** @enum {string} */
+            tab?: 'motorcycle' | 'parts' | 'gear';
+            q?: string;
+            minPrice?: number;
+            maxPrice?: number;
+            minYear?: number;
+            maxYear?: number;
+            maxMileageKm?: number;
+          };
+        };
+      };
+    };
+  };
+  suggestDraftFields: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          text: string;
+          version: number;
+          /** Format: uuid */
+          photoId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            brand?: string;
+            model?: string;
+            city?: string;
+            /** @enum {string} */
+            currency?: 'USD' | 'UAH' | 'EUR';
+            category?: string;
+            /** @enum {string} */
+            gearKind?:
+              'helmet' | 'boots' | 'protection' | 'jacket' | 'pants' | 'gloves' | 'suit' | 'other';
+            title?: string;
+            description?: string;
+            year?: number;
+            price?: number;
+            mileageKm?: number;
+          };
         };
       };
     };
