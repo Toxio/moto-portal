@@ -12,14 +12,6 @@ import { ListingProgress } from '@/features/listings/ListingProgress';
 import { SearchInterpretation } from '@/features/listings/ListingAi';
 import { useListingPages } from '@/hooks/useListingPages';
 
-function aiSearchCandidate(query: string) {
-  return (
-    import.meta.env.VITE_AI_SEARCH_ENABLED === 'true' &&
-    query.split(/\s+/).length >= 3 &&
-    !/(?:форум|поді[яї]|событи|журнал)/iu.test(query)
-  );
-}
-
 function Results({ query }: { query: string }) {
   const listings = useListingPages('/api/v1/search', new URLSearchParams({ q: query }).toString());
   const results = listings.data?.items ?? [];
@@ -147,7 +139,7 @@ export function SearchPage() {
           </p>
         ) : (
           query &&
-          (aiSearchCandidate(query) ? (
+          (import.meta.env.VITE_AI_SEARCH_ENABLED === 'true' ? (
             <SearchInterpretation
               key={location.key}
               query={query}

@@ -26,6 +26,41 @@ it('parses a common price filter locally and keeps uncertain input for a separat
   expect(() => validateSuggestion({ minYear: 2020, maxYear: 2016 }, 'search')).toThrow();
   expect(() => validateSuggestion({ ownerId: 'another' }, 'draft')).toThrow();
 });
+it.each([
+  ['покрышки', { tab: 'parts', q: 'шин', qAlt: 'покрыш' }],
+  ['потрібні мотоботи', { tab: 'gear', gearKind: 'boots' }],
+  ['шолом M', { tab: 'gear', gearKind: 'helmet', gearSizes: 'M' }],
+])(
+  'interprets short marketplace requests through the search endpoint: %s',
+  async (text, filters) => {
+    vi.stubEnv('OPENAI_API_KEY', 'test-only');
+    vi.stubEnv('AI_SEARCH_ENABLED', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          status: 'completed',
+          output: [
+            { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(filters) }] },
+          ],
+        }),
+      ),
+    );
+    const app = Fastify();
+    registerListingAi(
+      app,
+      { $queryRaw: vi.fn().mockResolvedValue([{ attempts: 1 }]) } as unknown as PrismaClient,
+      { get: vi.fn() },
+    );
+    try {
+      const res = await app.inject({ method: 'POST', url: '/api/v1/ai/search', payload: { text } });
+      expect(res.json()).toEqual(filters);
+    } finally {
+      await app.close();
+    }
+  },
+);
+
 it('uses the server key, applies shared limits, and falls back when the provider fails', async () => {
   vi.stubEnv('OPENAI_API_KEY', 'test-only');
   vi.stubEnv('AI_SEARCH_ENABLED', 'true');
@@ -61,7 +96,10 @@ it('uses the server key, applies shared limits, and falls back when the provider
       expect((await search(text)).json()).toEqual({ tab: 'motorcycle', q: 'Harley-Davidson' });
     }
     expect((await search('шукаю харлей девідсон до $7000')).json()).toEqual({
-      tab: 'motorcycle', q: 'Harley-Davidson', maxPrice: 7000, currency: 'USD',
+      tab: 'motorcycle',
+      q: 'Harley-Davidson',
+      maxPrice: 7000,
+      currency: 'USD',
     });
     expect(fetch).not.toHaveBeenCalled();
     expect(db.$queryRaw).not.toHaveBeenCalled();

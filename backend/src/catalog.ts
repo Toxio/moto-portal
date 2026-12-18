@@ -20,6 +20,7 @@ export const mileageKmSchema = { type: 'integer', minimum: 0, maximum: 9_999_999
 
 export type ListingFilters = GearFields & {
   q?: string;
+  qAlt?: string;
   type?: (typeof types)[number];
   category?: string;
   condition?: (typeof conditions)[number];
@@ -54,6 +55,7 @@ const querySchema = {
   properties: {
     ...gearProperties,
     q: term,
+    qAlt: term,
     type: enumeration(types),
     category: term,
     condition: enumeration(conditions),
@@ -321,7 +323,9 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
 
   if (q.q !== undefined) {
     // Prefixes allow partial model names. Only literal word tokens enter the tsquery grammar.
-    const expression = listingSearchExpression(q.q);
+    const primary = listingSearchExpression(q.q);
+    const alternate = q.qAlt && listingSearchExpression(q.qAlt);
+    const expression = primary && alternate ? `(${primary}) | (${alternate})` : primary;
     if (!expression) return { items: [], total: 0, nextCursor: null };
     predicates.push(Prisma.sql`
       to_tsvector('simple', regexp_replace(

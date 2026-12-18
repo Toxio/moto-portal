@@ -98,6 +98,7 @@ export function ListingsPage() {
     params.has('minYear') || params.has('maxYear') ? undefined : numberParam('year');
   const query: ListingQuery = {
     q: keyword || undefined,
+    qAlt: keyword ? params.get('qAlt') || undefined : undefined,
     type: tab === 'parts' ? 'part' : tab === 'gear' ? 'gear' : 'motorcycle',
     category: parts ? undefined : params.get('category') || undefined,
     gearKind: kind,
@@ -145,6 +146,7 @@ export function ListingsPage() {
   function updateParam(name: string, value: string | null) {
     const next = new URLSearchParams(params);
     next.delete('cursor');
+    if (name === 'q') next.delete('qAlt');
     if (value) next.set(name, value);
     else next.delete(name);
     setParams(next);
@@ -155,6 +157,7 @@ export function ListingsPage() {
     const next = new URLSearchParams();
     next.set('tab', tab);
     if (keyword) next.set('q', keyword);
+    if (query.qAlt) next.set('qAlt', query.qAlt);
     const form = new FormData(event.currentTarget);
     for (const [name, value] of form) {
       if (typeof value === 'string' && value.trim()) next.append(name, value.trim());

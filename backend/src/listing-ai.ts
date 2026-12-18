@@ -17,6 +17,13 @@ const search = {
   ...common,
   tab: { type: 'string' as const, enum: ['motorcycle', 'parts', 'gear'] },
   q: string(100),
+  qAlt: string(100),
+  gearKind: { type: 'string' as const, enum: Object.keys(gearKinds) },
+  gearSizes: {
+    type: 'string' as const,
+    enum: [...new Set(Object.values(gearKinds).flatMap((kind) => kind.sizes))],
+  },
+  condition: { type: 'string' as const, enum: ['new', 'used', 'for-parts'] },
   minPrice: number(999999999),
   maxPrice: number(999999999),
   minYear: year,
@@ -69,6 +76,17 @@ export function validateSuggestion(raw: unknown, mode: Mode) {
     (result.minYear || result.maxYear || result.maxMileageKm !== undefined)
   )
     throw Error('Invalid category');
+  if (mode === 'search') {
+    if (!result.q || result.q === result.qAlt) delete result.qAlt;
+    if ((result.gearKind || result.gearSizes) && result.tab !== 'gear')
+      throw Error('Invalid category');
+    if (
+      result.gearKind &&
+      result.gearSizes &&
+      !gearKinds[String(result.gearKind)].sizes.includes(String(result.gearSizes))
+    )
+      throw Error('Invalid size');
+  }
   return result;
 }
 
@@ -121,7 +139,14 @@ async function suggest(
 ) {
   const instruction =
     mode === 'search'
-      ? 'Extract explicit marketplace filters. Return {} for forum, events, journal, negated or unsupported constraints and ambiguous numbers. Include tab for a clear product kind. Use canonical Latin brands, Ukrainian city names. Omit currency if absent. Convert thousands accurately.'
+      ? [
+          'Interpret conversational Ukrainian or Russian marketplace searches including typos, slang and mixed scripts. Ignore greetings, politeness and buying verbs.',
+          'Identify what the buyer wants: motorcycle for complete bikes, parts for components/accessories/tires (also when a bike is named for compatibility), gear for rider apparel and protection.',
+          'For motorcycles use canonical Latin brand and model. For parts and gear use q for essential product or compatibility keywords that are not already filters, with qAlt for an equivalent translation in the other language. Preserve part numbers and brands in both. Use concise searchable roots for inflected words.',
+          'For gear use the gearKind enum (helmet, boots, jacket etc.) and gearSizes for one explicit size. Do not duplicate structured filters in q. For parts put compatibility brands/models in keywords because sellers often only mention them in titles.',
+          'Examples: "треба резину Michelin" => {"tab":"parts","q":"шин Michelin","qAlt":"резин Michelin"}; "порадьте мотоботи 43 розміру" => {"tab":"gear","gearKind":"boots","gearSizes":"43"}.',
+          'Preserve explicit budgets, years, odometer limits and cities. Use Ukrainian city names, omit currency if absent. Do not invent facts or return listings. Return {} for non-shopping intent or constraints that cannot be represented faithfully.',
+        ].join(' ')
       : 'Extract only stated facts for this listing type: ' +
         type +
         '. Suggest a short faithful title and description in ' +
@@ -283,15 +308,11 @@ export function registerListingAi(
           type = String((row.fields as { type?: string })?.type ?? '');
         } else {
           const term = listingSearchTerm(text);
-          if (term !== text) {
-            const parts = motorcycleSearchParts(term);
-            if (parts.length === 1 && parts[0].length > 1)
-              return { tab: 'motorcycle', q: parts[0][0] };
-          }
+          const parts = motorcycleSearchParts(term);
+          if (parts.length === 1 && parts[0].length > 1)
+            return term === text ? {} : { tab: 'motorcycle', q: parts[0][0] };
           const simple = simpleBudget(term);
           if (simple) return simple;
-          if (text.split(/\s+/).length < 3 || /(?:форум|поді[яї]|событи|журнал)/iu.test(text))
-            return {};
         }
         await reserve(db, identity);
         try {

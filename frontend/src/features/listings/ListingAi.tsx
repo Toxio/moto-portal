@@ -24,6 +24,7 @@ export function SearchInterpretation({
   fallback: React.ReactNode;
 }) {
   const [params, setParams] = useState<URLSearchParams | null>();
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     // Deferring until after mount also avoids the cancelled StrictMode probe.
@@ -38,7 +39,10 @@ export function SearchInterpretation({
             );
         })
         .catch(() => {
-          if (!controller.signal.aborted) setParams(null);
+          if (!controller.signal.aborted) {
+            setUnavailable(true);
+            setParams(null);
+          }
         });
     }, 0);
     return () => {
@@ -47,7 +51,17 @@ export function SearchInterpretation({
     };
   }, [query]);
   if (params === undefined) return <p role="status">{t('Ищем на портале…')}</p>;
-  if (!params) return fallback;
+  if (!params)
+    return (
+      <>
+        {unavailable && (
+          <p role="status" className="mb-3 text-sm text-zinc-300">
+            {t('AI-поиск временно недоступен. Ищем по ключевым словам.')}
+          </p>
+        )}
+        {fallback}
+      </>
+    );
   if ((params.has('minPrice') || params.has('maxPrice')) && !params.has('currency'))
     return (
       <div>
