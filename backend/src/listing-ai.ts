@@ -97,6 +97,20 @@ export function simpleBudget(text: string) {
   return { tab: 'motorcycle', q: parts[0][0], maxPrice: Number(match[3] ?? match[4]), currency };
 }
 
+class ProviderError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code?: string,
+    readonly param?: string,
+  ) {
+    super('Provider unavailable');
+  }
+}
+
+function diagnosticField(value: unknown) {
+  return typeof value === 'string' && /^[a-zA-Z0-9._-]{1,80}$/.test(value) ? value : undefined;
+}
+
 async function suggest(
   mode: Mode,
   text: string,
@@ -152,7 +166,14 @@ async function suggest(
       max_output_tokens: 512,
     }),
   });
-  if (!response.ok) throw Error('Provider unavailable');
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null))?.error;
+    throw new ProviderError(
+      response.status,
+      diagnosticField(error?.code),
+      diagnosticField(error?.param),
+    );
+  }
   const body = await response.json();
   if (body.status !== 'completed') throw Error('Incomplete response');
   const message = body.output.find((item: { type: string }) => item.type === 'message');
@@ -296,8 +317,27 @@ export function registerListingAi(
             else delete result.brand;
           }
           return result;
-        } catch {
-          req.log.warn({ mode }, 'AI suggestion unavailable');
+        } catch (error) {
+          const failure =
+            error instanceof ProviderError
+              ? { status: error.status, code: error.code, param: error.param }
+              : {
+                  reason:
+                    error instanceof SyntaxError
+                      ? 'invalid_json'
+                      : error instanceof Error &&
+                          [
+                            'Invalid number',
+                            'Invalid text',
+                            'Unexpected field',
+                            'Invalid range',
+                            'Invalid category',
+                            'Incomplete response',
+                          ].includes(error.message)
+                        ? error.message
+                        : 'unavailable',
+                };
+          req.log.warn({ mode, failure }, 'AI suggestion unavailable');
           return {};
         }
       },
