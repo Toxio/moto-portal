@@ -57,6 +57,12 @@ it('uses the server key, applies shared limits, and falls back when the provider
       app.inject({ method: 'POST', url: '/api/v1/ai/search', payload: { text } });
     expect((await search('хонда')).json()).toEqual({});
     expect((await search('хонда до $7000')).json().maxPrice).toBe(7000);
+    for (const text of ['потрібен харлей девідсон', 'мне нужен харлей дэвидсон']) {
+      expect((await search(text)).json()).toEqual({ tab: 'motorcycle', q: 'Harley-Davidson' });
+    }
+    expect((await search('шукаю харлей девідсон до $7000')).json()).toEqual({
+      tab: 'motorcycle', q: 'Harley-Davidson', maxPrice: 7000, currency: 'USD',
+    });
     expect(fetch).not.toHaveBeenCalled();
     expect(db.$queryRaw).not.toHaveBeenCalled();
     const text = 'шукаю мотоцикл бюджет до 7000';

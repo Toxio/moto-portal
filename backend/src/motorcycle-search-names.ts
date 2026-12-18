@@ -14,6 +14,7 @@ const names = [
     'Харли',
     'Гарлі Девідсон',
     'Харлі Девідсон',
+    'Харлей Девідсон',
     'Харлей Дэвидсон',
     'Харлей Девидсон',
   ],
@@ -250,6 +251,15 @@ const byName = new Map(
   names.flatMap((group) => group.map((name) => [words(name).join(' '), group] as const)),
 );
 const longest = Math.max(...Array.from(byName.keys(), (key) => key.split(' ').length));
+
+// Strip conversational introductions only at the start; keep all product constraints.
+export function listingSearchTerm(value: string) {
+  const text = value.trim();
+  return text.replace(
+    /^(?:(?:мені|мне|я)\s+)?(?:потріб(?:ен|на|не|ні)|нуж(?:ен|на|но|ны)|шукаю|ищу|куплю|хочу\s+(?:купити|купить))\s+(?=[\p{L}\p{N}])/iu,
+    '',
+  );
+}
 
 export function motorcycleSearchNames(value: string) {
   return [...new Set([value.trim(), ...(byName.get(words(value).join(' ')) ?? [])])];

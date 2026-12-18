@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 import { requireSession } from './auth/session.js';
 import { DraftError, requireActiveVersion } from './drafts/access.js';
-import { motorcycleSearchParts } from './motorcycle-search-names.js';
+import { listingSearchTerm, motorcycleSearchParts } from './motorcycle-search-names.js';
 import { contentLanguage } from './language.js';
 import { clientAddress, countAttempt } from './rate-limit.js';
 
@@ -282,7 +282,13 @@ export function registerListingAi(
           identity = session.userId;
           type = String((row.fields as { type?: string })?.type ?? '');
         } else {
-          const simple = simpleBudget(text);
+          const term = listingSearchTerm(text);
+          if (term !== text) {
+            const parts = motorcycleSearchParts(term);
+            if (parts.length === 1 && parts[0].length > 1)
+              return { tab: 'motorcycle', q: parts[0][0] };
+          }
+          const simple = simpleBudget(term);
           if (simple) return simple;
           if (text.split(/\s+/).length < 3 || /(?:форум|поді[яї]|событи|журнал)/iu.test(text))
             return {};
