@@ -62,6 +62,14 @@ function ResultList({
           ))}
         </ul>
       )}
+      {page && (
+        <ListingProgress
+          page={page}
+          loading={controls.loading}
+          failed={!!controls.error}
+          more={controls.more}
+        />
+      )}
       {related.length > 0 && (
         <ul className="my-4 space-y-2">
           {related.map((r) => (
@@ -80,14 +88,6 @@ function ResultList({
         <p role="status" className="text-muted">
           {t('Ничего не найдено')}
         </p>
-      )}
-      {page && (
-        <ListingProgress
-          page={page}
-          loading={controls.loading}
-          failed={!!controls.error}
-          more={controls.more}
-        />
       )}
     </>
   );
