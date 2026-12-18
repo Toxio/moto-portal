@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '@prisma/client';
 import { requireSession } from './auth/session.js';
 import { DraftError, requireActiveVersion } from './drafts/access.js';
-import { listingSearchTerm, motorcycleSearchParts } from './motorcycle-search-names.js';
+import { listingSearchTerm, motorcycleSearchParts, requestedMotorcycleName } from './motorcycle-search-names.js';
 import { contentLanguage } from './language.js';
 import { clientAddress, countAttempt } from './rate-limit.js';
 
@@ -308,9 +308,11 @@ export function registerListingAi(
           type = String((row.fields as { type?: string })?.type ?? '');
         } else {
           const term = listingSearchTerm(text);
+          const name = requestedMotorcycleName(text);
+          if (name) return { tab: 'motorcycle', q: name };
           const parts = motorcycleSearchParts(term);
           if (parts.length === 1 && parts[0].length > 1)
-            return term === text ? {} : { tab: 'motorcycle', q: parts[0][0] };
+            return {};
           const simple = simpleBudget(term);
           if (simple) return simple;
         }
@@ -367,6 +369,8 @@ export function registerListingAi(
                         : 'unavailable',
                 };
           req.log.warn({ mode, failure }, 'AI suggestion unavailable');
+          if (!isDraft)
+            throw new DraftError(503, 'AI_UNAVAILABLE', 'AI-поиск временно недоступен.');
           return {};
         }
       },

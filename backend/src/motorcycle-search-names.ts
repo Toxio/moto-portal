@@ -252,6 +252,24 @@ const byName = new Map(
 );
 const longest = Math.max(...Array.from(byName.keys(), (key) => key.split(' ').length));
 
+const caseEndings = [
+  ['у', 'а'], ['ою', 'а'], ['ой', 'а'], ['ы', 'а'], ['и', 'а'], ['і', 'а'],
+  ['ю', 'я'], ['ї', 'я'], ['ею', 'я'], ['я', 'й'], ['ю', 'й'],
+] as const;
+
+// Resolve case endings only against known catalogue aliases. Leave other product words intact.
+function lookupName(key: string) {
+  const exact = byName.get(key);
+  if (exact) return exact;
+  // Prefer known spellings when a token could also be an inflection of another name.
+  if (!/^[а-яёіїєґ]{3,}$/u.test(key)) return;
+  for (const [ending, nominative] of caseEndings) {
+    if (!key.endsWith(ending)) continue;
+    const group = byName.get(key.slice(0, -ending.length) + nominative);
+    if (group) return group;
+  }
+}
+
 // Strip conversational introductions only at the start; keep all product constraints.
 export function listingSearchTerm(value: string) {
   const text = value.trim();
@@ -261,8 +279,13 @@ export function listingSearchTerm(value: string) {
   );
 }
 
+export function requestedMotorcycleName(value: string) {
+  const term = listingSearchTerm(value);
+  if (term !== value.trim()) return lookupName(words(term).join(' '))?.[0];
+}
+
 export function motorcycleSearchNames(value: string) {
-  return [...new Set([value.trim(), ...(byName.get(words(value).join(' ')) ?? [])])];
+  return [...new Set([value.trim(), ...(lookupName(words(value).join(' ')) ?? [])])];
 }
 
 // Each part must match. Within a known name, any complete spelling may match.
@@ -273,7 +296,7 @@ export function motorcycleSearchParts(value: string) {
     let count = Math.min(longest, tokens.length - i);
     let group: string[] | undefined;
     while (count > 0) {
-      group = byName.get(tokens.slice(i, i + count).join(' '));
+      group = lookupName(tokens.slice(i, i + count).join(' '));
       if (group) break;
       count--;
     }

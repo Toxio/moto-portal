@@ -101,13 +101,20 @@ it('uses the server key, applies shared limits, and falls back when the provider
       maxPrice: 7000,
       currency: 'USD',
     });
+    expect((await search('шукаю хонду')).json()).toEqual({ tab: 'motorcycle', q: 'Honda' });
+    expect((await search('ищу ямаху до $5000')).json()).toEqual({
+      tab: 'motorcycle',
+      q: 'Yamaha',
+      currency: 'USD',
+      maxPrice: 5000,
+    });
     expect(fetch).not.toHaveBeenCalled();
     expect(db.$queryRaw).not.toHaveBeenCalled();
     const text = 'шукаю мотоцикл бюджет до 7000';
     expect((await search(text)).json()).toEqual({ tab: 'motorcycle', maxPrice: 7000 });
     expect(JSON.parse(fetch.mock.calls[0][1].body).input).toMatch(/JSON/);
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
-    expect((await search(text)).json()).toEqual({});
+    expect((await search(text)).statusCode).toBe(503);
     db.$queryRaw.mockResolvedValueOnce([{ attempts: 1 }]).mockResolvedValueOnce([]);
     expect((await search(text)).statusCode).toBe(429);
     expect(fetch).toHaveBeenCalledTimes(2);

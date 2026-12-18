@@ -51,6 +51,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
     expect(catalog.json().items).toContainEqual(expect.objectContaining({ id: partId }));
     const otherCurrency = await app.inject('/api/v1/listings?' + q + '&currency=UAH');
     expect(otherCurrency.json().items).toEqual([]);
+    const inflected = await app.inject(
+      '/api/v1/search?' + new URLSearchParams({ q: 'шукаю ямаху' }),
+    );
+    expect(inflected.json().items).toContainEqual(expect.objectContaining({ id: 'l2' }));
+    expect(inflected.json().items.map((item: { id: string }) => item.id)).not.toContain(partId);
     const wheel = await app.inject(
       '/api/v1/search?' + new URLSearchParams({ q: 'переднее Yamaha колес' }),
     );

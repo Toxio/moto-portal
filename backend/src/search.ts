@@ -1,4 +1,4 @@
-import { listingSearchTerm, motorcycleSearchParts } from './motorcycle-search-names.js';
+import { listingSearchTerm, motorcycleSearchParts, requestedMotorcycleName } from './motorcycle-search-names.js';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { searchListings } from './catalog.js';
@@ -64,7 +64,12 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
     },
     async (request) => {
       const term = listingSearchTerm(request.query.q);
-      const { items, nextCursor, total } = await searchListings(db, { ...request.query, q: term });
+      const name = requestedMotorcycleName(request.query.q);
+      const { items, nextCursor, total } = await searchListings(db, {
+        ...request.query,
+        q: name ?? term,
+        type: name ? 'motorcycle' : undefined,
+      });
       const tokens = term.match(/[\p{L}\p{N}]+/gu) ?? [];
       const filters = tokens.map((token) => ({ contains: token, mode: 'insensitive' as const }));
       const [events, models, topics] =

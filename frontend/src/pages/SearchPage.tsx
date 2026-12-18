@@ -138,16 +138,13 @@ export function SearchPage() {
             {t('Сократите запрос до 200 символов.')}
           </p>
         ) : (
-          query &&
-          (import.meta.env.VITE_AI_SEARCH_ENABLED === 'true' ? (
+          query && (
             <SearchInterpretation
               key={location.key}
               query={query}
               fallback={<Results query={query} />}
             />
-          ) : (
-            <Results key={location.key} query={query} />
-          ))
+          )
         )}
       </div>
     </>
