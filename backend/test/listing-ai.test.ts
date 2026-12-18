@@ -61,6 +61,7 @@ it('uses the server key, applies shared limits, and falls back when the provider
     expect(db.$queryRaw).not.toHaveBeenCalled();
     const text = 'шукаю мотоцикл бюджет до 7000';
     expect((await search(text)).json()).toEqual({ tab: 'motorcycle', maxPrice: 7000 });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).input).toMatch(/JSON/);
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
     expect((await search(text)).json()).toEqual({});
     db.$queryRaw.mockResolvedValueOnce([{ attempts: 1 }]).mockResolvedValueOnce([]);
@@ -134,7 +135,9 @@ it('previews fields only for the owner and current revision and excludes contact
       select: { id: true },
     });
     expect(storage.get).toHaveBeenCalledWith(photoId, 'thumbnail');
-    expect(JSON.parse(fetch.mock.calls[1][1].body).input[0].content[1].type).toBe('input_image');
+    const content = JSON.parse(fetch.mock.calls[1][1].body).input[0].content;
+    expect(content[0].text).toMatch(/JSON/);
+    expect(content[1].type).toBe('input_image');
   } finally {
     await app.close();
   }
