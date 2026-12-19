@@ -296,8 +296,8 @@ async function suggest(
   return result;
 }
 
-async function reserve(db: PrismaClient, identity: string) {
-  await countAttempt(db, 'listing-ai', identity, 10);
+async function reserve(db: PrismaClient, identity: string, mode: Mode) {
+  await countAttempt(db, 'listing-ai', identity, mode === 'search' ? 20 : 10);
   // One shared UTC-day allowance across all instances and both features.
   const day = new Date().toISOString().slice(0, 10);
   // Reserve a conservative $0.003 per request (8k input and 512 output tokens
@@ -347,7 +347,7 @@ export async function interpretMarketplaceSearch(
     !/[\p{L}\p{N}]/u.test(text)
   )
     return {};
-  await reserve(db, clientAddress(req));
+  await reserve(db, clientAddress(req), 'search');
   try {
     const parts = await searchPartOptions(db);
     const filters = await suggest('search', text, language, '', undefined, [], parts);
@@ -429,7 +429,7 @@ export function registerListingAi(
           if (simple) return simple;
           return interpretMarketplaceSearch(db, req, text, language);
         }
-        await reserve(db, identity);
+        await reserve(db, identity, 'draft');
         try {
           const photo =
             isDraft && req.body.photoId ? await storage.get(req.body.photoId, 'main') : undefined;

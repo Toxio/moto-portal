@@ -123,6 +123,7 @@ it('uses the server key, applies shared limits, and falls back when the provider
     expect((await search(text)).json()).toEqual({ tab: 'motorcycle', maxPrice: 7000 });
     expect(JSON.parse(fetch.mock.calls[0][1].body).input).toMatch(/JSON/);
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(db.$queryRaw.mock.calls[0].at(-1)).toBe(20);
     expect((await search(text)).statusCode).toBe(503);
     db.$queryRaw.mockResolvedValueOnce([{ attempts: 1 }]).mockResolvedValueOnce([]);
     expect((await search(text)).statusCode).toBe(429);
@@ -195,6 +196,7 @@ it('previews fields only for the owner and current revision and excludes contact
     expect((await send(1)).statusCode).toBe(409);
     expect(fetch).not.toHaveBeenCalled();
     expect((await send(2)).json()).toEqual({ ...fields, category: 'cruiser' });
+    expect(db.$queryRaw.mock.calls[0].at(-1)).toBe(10);
     expect(fetch.mock.calls[0][1].body).not.toContain('example.com');
     const photoId = '05a004a1-fab5-42ec-9a19-2909f43c2828';
     expect((await send(2, photoId)).statusCode).toBe(404);
