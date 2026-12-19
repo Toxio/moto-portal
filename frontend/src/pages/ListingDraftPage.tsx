@@ -182,16 +182,12 @@ function ListingDraftEditor({
   }
   const fields = visibleDraft?.fields ?? {};
   const unanswered = draftQuestions(fields).find((q) => !answerFor(q, fields));
-  const hasPhotos = Boolean(
-    visibleDraft?.media.length && visibleDraft.media.every((p) => p.status === 'ready'),
-  );
   const aiEnabled = import.meta.env.VITE_AI_DRAFT_ENABLED === 'true';
   const starting =
     aiEnabled &&
     !!fields.type &&
     visibleDraft?.messages.every((m) => Object.keys(m.fields).every((k) => k === 'type'));
-  const activeStep =
-    step ?? (starting ? 'photos' : unanswered) ?? (hasPhotos ? 'preview' : 'photos');
+  const activeStep = step ?? (starting ? 'photos' : unanswered) ?? 'photos';
   const showPhotos = reviewPhotos || activeStep === 'photos';
   return (
     <>
@@ -222,14 +218,14 @@ function ListingDraftEditor({
                 }}
                 disabled={busy || conflict}
               />
-              {aiEnabled && !showPhotos && activeStep !== 'preview' && (
+              {!showPhotos && activeStep !== 'preview' && (
                 <button
                   type="button"
                   className="text-accent text-sm hover:underline"
                   disabled={busy || conflict}
                   onClick={() => setReviewPhotos(true)}
                 >
-                  {t('← Фото и подсказки')}
+                  {aiEnabled ? t('← Фото и подсказки') : t('Изменить фото')}
                 </button>
               )}
               <fieldset disabled={busy || conflict} className="min-w-0 space-y-4">

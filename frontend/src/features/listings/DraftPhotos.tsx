@@ -13,6 +13,9 @@ interface Props {
   onPreview?: () => void;
 }
 
+const photoAction =
+  'min-h-9 cursor-pointer rounded-md border border-white/20 bg-white/5 px-2 py-1 text-xs font-medium text-white transition-colors hover:border-white/50 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+
 export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -90,6 +93,28 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
     reorder(next);
   }
 
+  function removeControl(id: string) {
+    return removeId === id ? (
+      <div className="grid w-full gap-1.5" role="group" aria-label={t('Убрать фото?')}>
+        <p className="text-center text-xs font-medium">{t('Убрать фото?')}</p>
+        <button
+          type="button"
+          className="min-h-9 cursor-pointer rounded-md bg-red-700 px-2 text-xs font-semibold text-white transition-colors hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-white"
+          onClick={() => reorder(ids.filter((photoId) => photoId !== id))}
+        >
+          {t('Да, убрать')}
+        </button>
+        <button type="button" className={photoAction} onClick={() => setRemoveId(null)}>
+          {t('Отмена')}
+        </button>
+      </div>
+    ) : (
+      <button type="button" className={photoAction} onClick={() => setRemoveId(id)}>
+        {t('Убрать фото')}
+      </button>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <p className="text-muted text-sm">
@@ -132,20 +157,13 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                     }}
                   />
                 </label>
-                {photo && (
-                  <button
-                    type="button"
-                    onClick={() => reorder(ids.filter((id) => id !== photo.id))}
-                  >
-                    {t('Убрать')}
-                  </button>
-                )}
+                {photo && removeControl(photo.id)}
               </li>
             );
           return (
             <li
               key={photo.id}
-              draggable
+              draggable={removeId !== photo.id}
               onDragStart={(e) => e.dataTransfer.setData('text/plain', photo.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -168,45 +186,36 @@ export function DraftPhotos({ draft, run, onUpdate, onPreview }: Props) {
                 )}
               </div>
               <div className="flex flex-wrap justify-center gap-2 p-2 text-xs">
-                {index > 0 && (
-                  <button
-                    type="button"
-                    aria-label={t('Переместить раньше')}
-                    onClick={() => move(index, index - 1)}
-                  >
-                    ←
-                  </button>
-                )}
-                {index < media.length - 1 && (
-                  <button
-                    type="button"
-                    aria-label={t('Переместить позже')}
-                    onClick={() => move(index, index + 1)}
-                  >
-                    →
-                  </button>
-                )}
-                {index > 0 && (
-                  <button type="button" onClick={() => move(index, 0)}>
-                    {t('На обложку')}
-                  </button>
-                )}
-                <button type="button" onClick={() => setRemoveId(photo.id)}>
-                  {t('Убрать')}
-                </button>
-                {removeId === photo.id && (
+                {removeId !== photo.id && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => reorder(ids.filter((id) => id !== photo.id))}
-                    >
-                      {t('Да, убрать')}
-                    </button>
-                    <button type="button" onClick={() => setRemoveId(null)}>
-                      {t('Отмена')}
-                    </button>
+                    {index > 0 && (
+                      <button
+                        type="button"
+                        className={photoAction}
+                        aria-label={t('Переместить раньше')}
+                        onClick={() => move(index, index - 1)}
+                      >
+                        ←
+                      </button>
+                    )}
+                    {index < media.length - 1 && (
+                      <button
+                        type="button"
+                        className={photoAction}
+                        aria-label={t('Переместить позже')}
+                        onClick={() => move(index, index + 1)}
+                      >
+                        →
+                      </button>
+                    )}
+                    {index > 0 && (
+                      <button type="button" className={photoAction} onClick={() => move(index, 0)}>
+                        {t('На обложку')}
+                      </button>
+                    )}
                   </>
                 )}
+                {removeControl(photo.id)}
               </div>
             </li>
           );
