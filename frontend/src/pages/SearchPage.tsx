@@ -41,6 +41,11 @@ function ResultList({
           retry={controls.retry}
         />
       )}
+      {page?.aiRateLimited && (
+        <p role="status" className="mb-3 text-sm text-zinc-300">
+          {t('Вы достигли лимита AI-поиска. Попробуйте снова через 15 минут.')}
+        </p>
+      )}
       {page?.aiUnavailable && (
         <p role="status" className="mb-3 text-sm text-zinc-300">
           {t('AI-поиск временно недоступен. Попробуйте указать марку, модель или название товара.')}

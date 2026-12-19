@@ -4262,6 +4262,7 @@ export interface operations {
             }[];
             catalogQuery?: string;
             aiUnavailable?: boolean;
+            aiRateLimited?: boolean;
             related?: {
               title: string;
               url: string;

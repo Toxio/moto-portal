@@ -145,6 +145,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               },
               catalogQuery: text,
               aiUnavailable: { type: 'boolean' },
+              aiRateLimited: { type: 'boolean' },
               related: {
                 type: 'array',
                 items: {
@@ -253,6 +254,7 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
           );
         } catch (error) {
           if (!(error instanceof DraftError)) throw error;
+          if (error.code === 'RATE_LIMITED') return { ...literal, aiRateLimited: true };
           return { ...literal, aiUnavailable: true };
         }
         const keys = Object.keys(suggestion);

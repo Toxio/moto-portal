@@ -12,6 +12,7 @@ type PagePath = keyof ItemsByPath;
 export type ListingPage<Item> = {
   catalogQuery?: string;
   aiUnavailable?: boolean;
+  aiRateLimited?: boolean;
   related?: ResponseBody<'/api/v1/search'>['related'];
   items: Item[];
   total: number;

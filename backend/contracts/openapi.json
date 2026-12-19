@@ -3057,6 +3057,7 @@
                     },
                     "catalogQuery": { "type": "string" },
                     "aiUnavailable": { "type": "boolean" },
+                    "aiRateLimited": { "type": "boolean" },
                     "related": {
                       "type": "array",
                       "items": {
