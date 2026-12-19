@@ -251,7 +251,11 @@ const publicColumns = Prisma.join(
 
 export class InvalidListingQuery extends Error {}
 
-export async function searchListings(db: Prisma.TransactionClient, q: ListingFilters = {}) {
+export async function searchListings(
+  db: Prisma.TransactionClient,
+  q: ListingFilters = {},
+  { assessProductMatch = false } = {},
+) {
   const predicates = [Prisma.sql`status = 'published'`];
   // Existing sessions finish their chronological feed using the original date/id cursor.
   const tier = q.cursor?.match(/^(premium|regular)\./)?.[1];
@@ -321,12 +325,19 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   // The database allows a known odometer reading only for a motorcycle.
   if (q.maxMileageKm !== undefined) predicates.push(Prisma.sql`"mileageKm" <= ${q.maxMileageKm}`);
 
+  let productMatchCount = Prisma.empty;
   if (q.q !== undefined) {
     // Prefixes allow partial model names. Only literal word tokens enter the tsquery grammar.
     const primary = listingSearchExpression(q.q);
     const alternate = q.qAlt && listingSearchExpression(q.qAlt);
     const expression = primary && alternate ? `(${primary}) | (${alternate})` : primary;
     if (!expression) return { items: [], total: 0, nextCursor: null };
+    if (assessProductMatch) {
+      // Evaluate the same token/alias expression on product identity across all pages.
+      productMatchCount = Prisma.sql`, bool_or(to_tsvector('simple', regexp_replace(
+        concat_ws(' ', title, brand, model, year, city), '[^[:alnum:]]+', ' ', 'g'
+      )) @@ to_tsquery('simple', ${expression})) AS "hasProductMatch"`;
+    }
     predicates.push(Prisma.sql`
       to_tsvector('simple', regexp_replace(
         concat_ws(' ', title, brand, model, year, city, description), '[^[:alnum:]]+', ' ', 'g'
@@ -337,9 +348,9 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
 
   const limit = q.limit ?? 20;
   const where = Prisma.join(predicates, ' AND ');
-  const [{ total }] = await db.$queryRaw<
-    { total: number }[]
-  >`SELECT count(*)::int AS total FROM listings WHERE ${where}`;
+  const [{ total, hasProductMatch }] = await db.$queryRaw<
+    { total: number; hasProductMatch?: boolean | null }[]
+  >`SELECT count(*)::int AS total ${productMatchCount} FROM listings WHERE ${where}`;
   const boundary = cursor
     ? tier
       ? Prisma.sql`AND ("isPremium", "publishedAt", id) < (${tier === 'premium'}, ${cursor.at}, ${cursor.id})`
@@ -365,6 +376,7 @@ export async function searchListings(db: Prisma.TransactionClient, q: ListingFil
   }
   return {
     total,
+    ...(assessProductMatch && { hasProductMatch: !!hasProductMatch }),
     items: rows.map(publicListingDto),
     nextCursor,
   };

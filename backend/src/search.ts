@@ -173,12 +173,13 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
       }
       const term = listingSearchTerm(request.query.q);
       const name = requestedMotorcycleName(request.query.q);
+      const tokens = term.match(/[\p{L}\p{N}]+/gu) ?? [];
+      const canInterpret = !request.query.cursor && request.method === 'GET' && tokens.length > 0;
       const page = await searchListings(db, {
         ...request.query,
         q: name ?? term,
         type: name ? 'motorcycle' : undefined,
-      });
-      const tokens = term.match(/[\p{L}\p{N}]+/gu) ?? [];
+      }, { assessProductMatch: canInterpret && !name && tokens.length > 1 });
       const filters = tokens.map((token) => ({ contains: token, mode: 'insensitive' as const }));
       const [events, models, topics] =
         tokens.length && !request.query.cursor
@@ -217,15 +218,31 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
               }),
             ])
           : [[], [], []];
-      if (
-        !page.total &&
-        !events.length &&
-        !models.length &&
-        !topics.length &&
-        !request.query.cursor &&
-        tokens.length &&
-        request.method === 'GET'
-      ) {
+      const related = [
+        ...topics.map((topic) => ({
+          type: 'Форум',
+          title: topic.title!,
+          url: '/forum/' + topic.category + '/' + topic.id,
+        })),
+        ...events.map((event) => ({
+          type: 'Событие',
+          title: event.title,
+          url: '/events/' + encodeURIComponent(event.id),
+        })),
+        ...models.map((model) => ({
+          type: 'Модель',
+          title: model.brand + ' ' + model.model,
+          url: '/journal/' + model.id,
+        })),
+      ];
+      const cards = request.query.view === 'cards';
+      const literal = {
+        ...(related.length > 0 && { related }),
+        ...portalPage(page, undefined, cards),
+      };
+      const empty = !page.total && !related.length;
+      const descriptionOnly = page.total > 0 && page.hasProductMatch === false;
+      if (canInterpret && (empty || descriptionOnly)) {
         let suggestion: Suggestion;
         try {
           suggestion = await interpretMarketplaceSearch(
@@ -236,9 +253,11 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
           );
         } catch (error) {
           if (!(error instanceof DraftError)) throw error;
-          return { ...portalPage(page), aiUnavailable: true };
+          return { ...literal, aiUnavailable: true };
         }
-        if (Object.keys(suggestion).length) {
+        const keys = Object.keys(suggestion);
+        // Keep literal hits if the interpreter can only name a whole catalog tab.
+        if (keys.length && (empty || keys.some((key) => key !== 'tab'))) {
           const catalogQuery = new URLSearchParams(
             Object.entries(suggestion).map(([k, v]) => [k, String(v)]),
           ).toString();
@@ -246,41 +265,19 @@ export function registerSearch(app: FastifyInstance, db: PrismaClient) {
             (suggestion.minPrice !== undefined || suggestion.maxPrice !== undefined) &&
             !suggestion.currency;
           if (request.query.view === 'catalog' || needsCurrency)
-            return { ...portalPage(page), catalogQuery };
+            return { ...literal, catalogQuery };
           const matches = await searchListings(db, {
             ...catalogFilters(suggestion),
             limit: request.query.limit,
           });
           return {
-            ...portalPage(matches, suggestion, request.query.view === 'cards'),
+            ...(related.length > 0 && { related }),
+            ...portalPage(matches, suggestion, cards),
             catalogQuery,
           };
         }
       }
-      return {
-        ...(events.length || models.length || topics.length
-          ? {
-              related: [
-                ...topics.map((topic) => ({
-                  type: 'Форум',
-                  title: topic.title!,
-                  url: '/forum/' + topic.category + '/' + topic.id,
-                })),
-                ...events.map((e) => ({
-                  type: 'Событие',
-                  title: e.title,
-                  url: '/events/' + encodeURIComponent(e.id),
-                })),
-                ...models.map((m) => ({
-                  type: 'Модель',
-                  title: m.brand + ' ' + m.model,
-                  url: '/journal/' + m.id,
-                })),
-              ],
-            }
-          : {}),
-        ...portalPage(page, undefined, request.query.view === 'cards'),
-      };
+      return literal;
     },
   );
 }

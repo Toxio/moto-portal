@@ -17,6 +17,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
         type: 'part',
         title: 'Гальмівні колодки Yamaha',
         model: 'MT-07',
+        partId: 'brakes',
         description: 'Передні, м’яка суміш.',
         price: 74.5,
         currency: 'EUR',
@@ -74,7 +75,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
     expect(wheel.json().items).toContainEqual(expect.objectContaining({ id: 'l12' }));
   });
 
-  it('calls the interpreter only on an empty first page and reuses the filters on later pages', async () => {
+  it('interprets a parts request when the only literal hit mentions brakes in its description', async () => {
+    const bike = await db.prisma.listing.create({
+      data: {
+        ownerId: 'demo-seller', type: 'motorcycle', title: 'Yamaha YZF-R1',
+        description: 'Нові гальма, готовий для поїздок.', price: 7300,
+        currency: 'USD', condition: 'used', city: 'Запоріжжя', imageUrl: '/bike.webp',
+      },
+    });
+    const provider = vi.fn(async () => Response.json({
+      status: 'completed',
+      output: [{ type: 'message', content: [{ type: 'output_text',
+        text: JSON.stringify({ tab: 'parts', part: 'brakes', q: 'Yamaha', keywordUse: 'product' }),
+      }] }],
+    }));
+    vi.stubEnv('AI_SEARCH_ENABLED', 'true');
+    vi.stubEnv('OPENAI_API_KEY', 'local-test');
+    vi.stubGlobal('fetch', provider);
+    const query = new URLSearchParams({ q: 'гальма для ямахи' });
+    try {
+      const literal = (await app.inject('/api/v1/listings?' + query)).json();
+      expect(literal.items).toContainEqual(expect.objectContaining({ id: bike.id }));
+      expect(literal.items).not.toContainEqual(expect.objectContaining({ id: partId }));
+      const page = (await app.inject('/api/v1/search?view=cards&' + query)).json();
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(page.items).toContainEqual(expect.objectContaining({ id: partId }));
+      expect(page.items.every((item: { card: { type: string } }) => item.card.type === 'part')).toBe(true);
+      await app.inject('/api/v1/search?' + new URLSearchParams({ q: 'колодки Yamaha' }));
+      expect(provider).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+      await db.prisma.listing.delete({ where: { id: bike.id } });
+    }
+  });
+
+  it('interprets an empty first page and reuses the filters on later pages', async () => {
     vi.stubEnv('AI_SEARCH_ENABLED', 'true');
     vi.stubEnv('OPENAI_API_KEY', 'local-test');
     const provider = vi.fn(async () =>
