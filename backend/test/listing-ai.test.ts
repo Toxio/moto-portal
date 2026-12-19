@@ -47,7 +47,7 @@ it.each([
         Response.json({
           status: 'completed',
           output: [
-            { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(filters) }] },
+            { type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ ...filters, keywordUse: 'product' }) }] },
           ],
         }),
       ),

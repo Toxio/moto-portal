@@ -37,6 +37,13 @@ const search = {
   maxYear: year,
   maxMileageKm: number(9999999),
 };
+// Only the model classifies text. Public catalog filters and pagination keep their existing shape.
+const searchInterpretation = {
+  ...search,
+  keywordUse: { type: 'string', enum: ['product', 'required-feature', 'preference'] },
+  preferences: { type: 'array', items: string(100), maxItems: 8 },
+};
+
 const draft = {
   ...common,
   category: string(120),
@@ -106,6 +113,19 @@ export function validateSuggestion(raw: unknown, mode: Mode) {
   return result;
 }
 
+function interpretedFilters(raw: unknown) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('Invalid interpretation');
+  const { keywordUse, ...fields } = raw as Record<string, unknown>;
+  delete fields.preferences;
+  const filters = validateSuggestion(fields, 'search');
+  if (filters.q && keywordUse !== 'product' && keywordUse !== 'required-feature') {
+    delete filters.q;
+    delete filters.qAlt;
+    if (Object.keys(filters).every((key) => key === 'tab')) return {};
+  }
+  return filters;
+}
+
 export function cleanInput(text: string) {
   return text
     .replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|@[\w.]+|(?:\+?\d[ ()-]*){10,15}/gi, ' ')
@@ -160,14 +180,16 @@ async function suggest(
           'You interpret searches for La Moto, a motorcycle marketplace. Shopping requests refer to motorcycles, spare parts and riding gear. A bare motorcycle make or model in a buying request means a complete motorcycle unless the buyer asks for a component or apparel.',
           'Read the entire request. The product can appear anywhere after unrelated introductions. Resolve recognizable makes and models across the motorcycle market, including Cyrillic transliterations, inflected names and model codes. Preserve explicit trim, displacement and model numbers. Do not invent a model or variant. A motorcycle mentioned only for fitment belongs in a parts search.',
           'Interpret conversational Ukrainian or Russian marketplace searches including typos, slang and mixed scripts. Ignore greetings, politeness and buying verbs.',
+          'Separate subjective wishes from mandatory filters. Put subjective wishes exclusively in preferences. Never turn a preference into q, model, or a numeric cutoff. Keep every independently identifiable product and explicit constraint even when a preference cannot be filtered.',
+          'Only use q with keywordUse=product for essential product or fitment identifiers, or keywordUse=required-feature for a concretely requested feature searchable in a listing. qAlt translates those same required terms. Keep optional words out of both, including when a query mixes required and preferred attributes.',
           'Identify what the buyer wants: motorcycle for complete bikes, parts for components/accessories/tires (also when a bike is named for compatibility), gear for rider apparel and protection.',
           'For motorcycles use canonical Latin brand and model. For parts and gear use q for essential product or compatibility keywords that are not already filters, with qAlt for an equivalent translation in the other language. Preserve part numbers and brands in both. Use concise searchable roots for inflected words.',
           'For gear use the gearKind enum (helmet, boots, jacket etc.) and gearSizes for one explicit size. Do not duplicate structured filters in q. For parts put compatibility brands/models in keywords because sellers often only mention them in titles.',
           'For spare parts choose part by ID from this catalog when it describes the requested component: ' +
             JSON.stringify(parts) +
             '. If no ID fits, keep the specific component in q and its translation in qAlt. Retain the requested subcomponent when the filter is broader (e.g. brake lever within brakes), fitment make/model and explicit dimensions. If the ID already identifies the exact component, omit its synonyms from q. Never include filler.',
-          'Examples when these IDs are available: "приборка на хонду сб600" => {"tab":"parts","part":"instrument-cluster","q":"Honda CB600"}; "хочу посмотрeть хонду сб600" => {"tab":"motorcycle","brand":"Honda","model":"CB600"}.',
-          'Examples: "треба резину Michelin" => {"tab":"parts","part":"tire","q":"Michelin"}; "порадьте мотоботи 43 розміру" => {"tab":"gear","gearKind":"boots","gearSizes":"43"}.',
+          'Examples when these IDs are available: "приборка на хонду сб600" => {"tab":"parts","part":"instrument-cluster","q":"Honda CB600","keywordUse":"product"}; "хочу посмотрeть хонду сб600" => {"tab":"motorcycle","brand":"Honda","model":"CB600"}.',
+          'Examples: "треба резину Michelin" => {"tab":"parts","part":"tire","q":"Michelin","keywordUse":"product"}; "порадьте мотоботи 43 розміру" => {"tab":"gear","gearKind":"boots","gearSizes":"43"}.',
           'Preserve explicit budgets, years, odometer limits and cities. Use Ukrainian city names, omit currency if absent. Do not invent facts or return listings. Return {} for non-shopping intent or constraints that cannot be represented faithfully.',
         ].join(' ')
       : [
@@ -185,7 +207,7 @@ async function suggest(
             ? 'Назву й опис пиши виключно українською мовою, незалежно від мови нотаток. Не пиши опис англійською чи російською.'
             : 'Название и описание пиши только на русском языке независимо от языка заметок. Не пиши описание на английском или украинском.',
         ].join(' ');
-  const schema = object(mode === 'search' ? search : draft);
+  const schema = object(mode === 'search' ? searchInterpretation : draft);
   // JSON mode requires an explicit JSON instruction in the input messages.
   const inputText =
     mode === 'draft'
@@ -245,7 +267,8 @@ async function suggest(
   if (body.status !== 'completed') throw Error('Incomplete response');
   const message = body.output.find((item: { type: string }) => item.type === 'message');
   const json = message?.content.find((part: { type: string }) => part.type === 'output_text');
-  const result = validateSuggestion(JSON.parse(json.text), mode);
+  const raw: unknown = JSON.parse(json.text);
+  const result = mode === 'search' ? interpretedFilters(raw) : validateSuggestion(raw, mode);
   if (result.currency && !currencyNames[result.currency as keyof typeof currencyNames].test(text))
     delete result.currency;
   if (mode === 'draft') {

@@ -83,7 +83,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
         output: [
           {
             type: 'message',
-            content: [{ type: 'output_text', text: '{"tab":"parts","q":"Yamaha"}' }],
+            content: [{ type: 'output_text', text: '{"tab":"parts","q":"Yamaha","keywordUse":"product"}' }],
           },
         ],
       }),
@@ -112,6 +112,45 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('public listing search with Post
       const redirect = (await search({ q, view: 'catalog' })).json();
       expect(new URLSearchParams(redirect.catalogQuery).get('tab')).toBe('parts');
       expect(provider).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps structured motorcycle constraints when the interpreter emits a wish as a keyword', async () => {
+    vi.stubEnv('AI_SEARCH_ENABLED', 'true');
+    vi.stubEnv('OPENAI_API_KEY', 'local-test');
+    const provider = vi.fn();
+    vi.stubGlobal('fetch', provider);
+    const filters = { tab: 'motorcycle', brand: 'Yamaha', minYear: 1900 };
+    try {
+      for (const extra of [
+        { q: 'быстрый' },
+        { q: 'жвавий', qAlt: 'резвый', keywordUse: 'preference' },
+        { preferences: ['приятный для дальних поездок'] },
+        { q: 'real-feature-with-no-matches', keywordUse: 'required-feature' },
+      ]) {
+        provider.mockResolvedValueOnce(Response.json({
+          status: 'completed',
+          output: [{ type: 'message', content: [
+            { type: 'output_text', text: JSON.stringify({ ...filters, ...extra }) },
+          ] }],
+        }));
+        const page = (await app.inject('/api/v1/search?' + new URLSearchParams({
+          q: 'интересует что-нибудь для неспешных воскресных поездок на ямахе', view: 'cards',
+        }))).json();
+        const applied = Object.fromEntries(new URLSearchParams(page.catalogQuery));
+        expect(applied).toMatchObject({ brand: 'Yamaha', minYear: '1900' });
+        if (extra.keywordUse === 'required-feature') {
+          expect(applied.q).toBe(extra.q);
+          expect(page.total).toBe(0);
+        } else {
+          expect(applied.q).toBeUndefined();
+          expect(applied.qAlt).toBeUndefined();
+          expect(page.total).toBeGreaterThan(0);
+        }
+      }
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();

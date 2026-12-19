@@ -209,24 +209,29 @@ function ListingDraftEditor({
           )}
           {visibleDraft && !closed && (
             <>
-              <DraftConversation
-                fields={fields}
-                step={activeStep}
-                onEdit={(next) => {
-                  setReviewPhotos(false);
-                  setStep(next);
-                }}
-                disabled={busy || conflict}
-              />
-              {!showPhotos && activeStep !== 'preview' && (
+              {!showPhotos && (
                 <button
                   type="button"
                   className="text-accent text-sm hover:underline"
                   disabled={busy || conflict}
-                  onClick={() => setReviewPhotos(true)}
+                  onClick={() => {
+                    if (activeStep === 'preview') setStep('photos');
+                    else setReviewPhotos(true);
+                  }}
                 >
-                  {aiEnabled ? t('← Фото и подсказки') : t('Изменить фото')}
+                  {aiEnabled && unanswered ? t('← Фото и подсказки') : t('Изменить фото')}
                 </button>
+              )}
+              {(!showPhotos || unanswered) && (
+                <DraftConversation
+                  fields={fields}
+                  step={activeStep}
+                  onEdit={(next) => {
+                    setReviewPhotos(false);
+                    setStep(next);
+                  }}
+                  disabled={busy || conflict}
+                />
               )}
               <fieldset disabled={busy || conflict} className="min-w-0 space-y-4">
                 <legend className="mb-3 text-xl font-semibold">
@@ -278,9 +283,6 @@ function ListingDraftEditor({
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button onClick={publish}>{t('Опубликовать')}</Button>
-                      <Button variant="secondary" onClick={() => setStep('photos')}>
-                        {t('Изменить фото')}
-                      </Button>
                     </div>
                   </>
                 ) : activeStep !== 'photos' ? (
@@ -314,7 +316,7 @@ function ListingDraftEditor({
                       }
                     />
                   )}
-                  {aiEnabled && (
+                  {aiEnabled && unanswered && (
                     <DraftAi
                       key={[language, fields.type, visibleDraft.media[0]?.id].join(':')}
                       draft={visibleDraft}
