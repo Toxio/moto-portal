@@ -535,6 +535,7 @@
           "type": { "type": "string", "enum": ["motorcycle", "part", "gear"] },
           "title": { "type": "string", "minLength": 1, "maxLength": 160 },
           "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "descriptionReviewed": { "type": "boolean" },
           "price": { "type": "number", "minimum": 0, "maximum": 9999999999.99 },
           "currency": { "type": "string", "enum": ["UAH", "EUR", "USD"] },
           "condition": { "type": "string", "enum": ["new", "used", "for-parts"] },

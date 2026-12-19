@@ -69,7 +69,9 @@ export function answerFor(
               .join(' · ')
           : undefined;
     case 'description':
-      return f.title && f.description ? f.title + ' — ' + f.description : undefined;
+      return f.descriptionReviewed && f.title && f.description
+        ? f.title + ' — ' + f.description
+        : undefined;
     case 'sale':
       return listingPrice(f) && (f.city || f.type === 'motorcycle') && f.condition
         ? [listingPrice(f), t(CONDITIONS[f.condition]), f.city].join(' · ')

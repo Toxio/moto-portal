@@ -9,6 +9,7 @@ export type DraftFields = GearFields & {
   type?: ListingType;
   title?: string;
   description?: string;
+  descriptionReviewed?: boolean;
   price?: number;
   currency?: Currency;
   condition?: (typeof conditions)[number];
@@ -47,6 +48,7 @@ export const draftFieldsSchema = {
     type: enumString(types),
     title: term(160),
     description: term(4000),
+    descriptionReviewed: { type: 'boolean' },
     price: { type: 'number', minimum: 0, maximum: 9999999999.99 },
     currency: enumString(currencies),
     condition: enumString(conditions),

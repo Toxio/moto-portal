@@ -81,7 +81,9 @@ export async function mergeAnswer(
   answer: DraftFields,
 ) {
   const fields = { ...current };
+  if (answer.title !== undefined || answer.description !== undefined) delete fields.descriptionReviewed;
   if (answer.type && answer.type !== fields.type) {
+    delete fields.descriptionReviewed;
     delete fields.category;
     delete fields.partId;
     delete fields.brand;

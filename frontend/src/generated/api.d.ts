@@ -2595,6 +2595,7 @@ export interface components {
       type?: 'motorcycle' | 'part' | 'gear';
       title?: string;
       description?: string;
+      descriptionReviewed?: boolean;
       price?: number;
       /** @enum {string} */
       currency?: 'UAH' | 'EUR' | 'USD';

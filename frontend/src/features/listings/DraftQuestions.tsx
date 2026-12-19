@@ -252,6 +252,7 @@ export function DraftQuestionForm({
       }
       patch[key] = ['year', 'price', 'mileageKm'].includes(key) ? Number(clean) : clean;
     }
+    if (step === 'description') patch.descriptionReviewed = true;
     if (step === 'sale' || step === 'edit') Object.assign(patch, messengers);
     if (part && form.has('dealMode')) patch.negotiable = priced && form.has('negotiable');
     onAnswer(

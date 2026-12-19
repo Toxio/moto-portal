@@ -85,7 +85,7 @@ const ownerSchema = {
   },
 };
 
-const { type: _type, ...editableFields } = draftFieldsSchema.properties;
+const { type: _type, descriptionReviewed: _reviewed, ...editableFields } = draftFieldsSchema.properties;
 const patchSchema = {
   type: 'object',
   additionalProperties: false,
