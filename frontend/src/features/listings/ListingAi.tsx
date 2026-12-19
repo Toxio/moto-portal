@@ -108,7 +108,7 @@ export function DraftAi({
   return (
     <section>
       <h3 className="font-semibold">{t('Подсказки для объявления')}</h3>
-      <fieldset disabled={disabled || busy} className="mt-3 space-y-3">
+      <fieldset disabled={disabled || busy} className="mt-4 grid min-w-0 gap-4">
         <label className="block">
           {t('Заметки о товаре (необязательно)')}
           <textarea
@@ -124,16 +124,22 @@ export function DraftAi({
         </label>
         <Button
           type="button"
-          variant="secondary"
+          className="w-full sm:w-fit"
+          variant={suggestions ? 'secondary' : 'primary'}
           disabled={!text.trim() && !cover}
           onClick={generate}
         >
           {busy
             ? t('Обрабатываем…')
             : cover
-              ? t('Заполнить по фото обложки')
-              : t('Заполнить по заметкам')}
+              ? t('Распознать товар по фото с ИИ')
+              : t('Подготовить поля по заметкам с ИИ')}
         </Button>
+        {!suggestions && (
+          <p className="-mt-2 text-sm text-zinc-300">
+            {t('ИИ предложит поля объявления. Вы сможете выбрать, какие сохранить.')}
+          </p>
+        )}
         {error && <p role="status">{error}</p>}
         {suggestions && (
           <>
@@ -172,9 +178,16 @@ export function DraftAi({
             </div>
           </>
         )}
-        <Button type="button" onClick={apply}>
-          {t('Продолжить')}
-        </Button>
+        <div className="mt-1 border-t border-white/10 pt-4">
+          <Button
+            type="button"
+            className="w-full sm:w-fit"
+            variant={suggestions ? 'primary' : 'secondary'}
+            onClick={apply}
+          >
+            {t('Продолжить')}
+          </Button>
+        </div>
       </fieldset>
     </section>
   );
