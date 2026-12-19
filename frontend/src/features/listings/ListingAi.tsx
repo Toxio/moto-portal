@@ -30,9 +30,11 @@ export function DraftAi({
   draft,
   disabled,
   onApply,
+  onContinue,
 }: {
   draft: ListingDraft;
   disabled: boolean;
+  onContinue: () => void;
   onApply: (fields: DraftAnswer) => void;
 }) {
   const types = useApiGet(
@@ -64,7 +66,7 @@ export function DraftAi({
   const keys = Object.keys(suggestions ?? {}) as SuggestionKey[];
   const active = reviewVersion === draft.version ? selected : [];
   function apply() {
-    if (!suggestions) return;
+    if (!suggestions || !active.length) return onContinue();
     const picked: Suggestions = Object.fromEntries(active.map((k) => [k, suggestions[k]]));
     const { engine, transmission, drive, ...fields } = picked;
     const details = {
@@ -104,7 +106,7 @@ export function DraftAi({
     }
   }
   return (
-    <section className="rounded-lg border border-white/15 p-4">
+    <section>
       <h3 className="font-semibold">{t('Подсказки для объявления')}</h3>
       <fieldset disabled={disabled || busy} className="mt-3 space-y-3">
         <label className="block">
@@ -168,11 +170,11 @@ export function DraftAi({
                 );
               })}
             </div>
-            <Button type="button" disabled={!active.length} onClick={apply}>
-              {t('Применить выбранное')}
-            </Button>
           </>
         )}
+        <Button type="button" onClick={apply}>
+          {t('Продолжить')}
+        </Button>
       </fieldset>
     </section>
   );

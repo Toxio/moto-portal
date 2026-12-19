@@ -166,6 +166,10 @@ function ListingDraftEditor({
       setStep(null);
     });
   }
+  function continueFromPhotos() {
+    if (reviewPhotos) setReviewPhotos(false);
+    else if (unanswered) setStep(unanswered);
+  }
   function publish() {
     if (!visibleDraft) return;
     void run(async () => {
@@ -321,18 +325,13 @@ function ListingDraftEditor({
                       key={[language, fields.type, visibleDraft.media[0]?.id].join(':')}
                       draft={visibleDraft}
                       disabled={busy || conflict}
+                      onContinue={continueFromPhotos}
                       onApply={(values) => answer(values, true)}
                     />
                   )}
-                  {showPhotos && (unanswered || reviewPhotos) && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        if (reviewPhotos) setReviewPhotos(false);
-                        else if (unanswered) setStep(unanswered);
-                      }}
-                    >
-                      {reviewPhotos ? t('Вернуться к заполнению') : t('Продолжить вручную')}
+                  {showPhotos && !(aiEnabled && unanswered) && (unanswered || reviewPhotos) && (
+                    <Button onClick={continueFromPhotos}>
+                      {reviewPhotos ? t('Вернуться к заполнению') : t('Продолжить')}
                     </Button>
                   )}
                 </div>
