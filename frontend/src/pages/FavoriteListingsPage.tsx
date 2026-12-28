@@ -1,5 +1,5 @@
 import { Disclosure } from '@/components/ui/Disclosure';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { RequestError } from '@/components/ui/RequestError';
@@ -10,7 +10,8 @@ import { ListingActions } from '@/features/saved/ListingActions';
 import { useSelection } from '@/features/saved/selection';
 
 export function FavoriteListingsPage() {
-  const { saved, newDrops, markRead } = useSelection();
+  const { saved, newDrops, markRead, refresh } = useSelection();
+  useEffect(() => refresh(), [refresh]);
   const [params, setParams] = useSearchParams();
   const alerts = params.get('alerts') === '1';
   const cursor = params.get('cursor') || '';

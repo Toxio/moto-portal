@@ -28,12 +28,18 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   const [compared, setCompared] = useState(readCompared);
   const [state, setState] = useState<{ owner: string; ids: Map<string, number> }>();
   const writes = useRef(0);
+  const lastRead = useRef<{ owner: string; at: number }>();
+  const changeKey = 'la-moto-favorites-changed:' + userId;
   const read = useCallback(
     async (signal: AbortSignal) => {
       if (!userId) return;
+      // Returning to a tab can dispatch both focus and visibilitychange.
+      if (lastRead.current?.owner === userId && performance.now() - lastRead.current.at < 1000)
+        return;
       const generation = writes.current;
       const result = await getJson(savedPath, signal);
       if (signal.aborted || generation !== writes.current) return;
+      lastRead.current = { owner: userId, at: performance.now() };
       setState((current) => {
         if (
           current?.owner === userId &&
@@ -49,14 +55,28 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
     },
     [userId],
   );
-  const { error, refresh } = usePolling(read, 60000);
+  const { error, refresh } = usePolling(userId ? read : null, null);
   useEffect(() => {
     const sync = (e: StorageEvent) => {
       if (e.key === key || e.key === null) setCompared(readCompared());
+      if (userId && e.key === changeKey) {
+        writes.current++;
+        lastRead.current = undefined;
+        refresh();
+      }
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
-  }, []);
+  }, [userId, changeKey, refresh]);
+  function favoritesChanged() {
+    lastRead.current = undefined;
+    try {
+      localStorage.setItem(changeKey, crypto.randomUUID());
+    } catch {
+      // Other tabs can still refresh when they come to the foreground.
+    }
+    refresh();
+  }
   const saved = userId && state?.owner === userId ? state.ids : empty;
   function toggleCompare(id: string) {
     const next = compared.includes(id)
@@ -84,7 +104,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
       else ids.delete(id);
       return { owner: userId, ids };
     });
-    refresh();
+    favoritesChanged();
   }
   async function markRead(id: string, version: number) {
     await requestJson(savedPath + '/' + encodeURIComponent(id) + '/read', {
@@ -99,7 +119,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
       ids.set(id, 0);
       return { ...current, ids };
     });
-    refresh();
+    favoritesChanged();
   }
   return (
     <SelectionContext.Provider

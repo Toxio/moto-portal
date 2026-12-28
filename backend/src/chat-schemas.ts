@@ -99,6 +99,8 @@ export const chatSchema = {
       },
     },
     unreadCount: { type: 'integer', minimum: 0 },
+    clearedThrough: { type: 'integer' },
+    blockedByMe: { type: 'boolean' },
     canSendMessages: { type: 'boolean' },
     otherUser: riderSchema,
     onMap: { type: 'boolean' },

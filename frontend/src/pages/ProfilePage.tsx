@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/Input';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { AccountRequired } from '@/features/auth/AccountRequired';
 import { useAuth, type Account } from '@/features/auth/AuthContext';
-import { isCommunityRoom } from '@/features/messaging/communityRooms';
 import { Inbox } from '@/features/messaging/Inbox';
 
 import { adminBikeIcon } from '@/features/auth/bikeIcons';
@@ -279,10 +278,8 @@ export function ProfilePage() {
 
   useLanguage();
   const { user } = useAuth();
-  const { pathname, search } = useLocation();
-  const inConversation =
-    (pathname.startsWith('/profile/messages/') && !!pathname.split('/')[3]) ||
-    (pathname === '/profile/messages' && isCommunityRoom(new URLSearchParams(search).get('room')));
+  const { pathname } = useLocation();
+  const isMessaging = pathname.split('/')[2] === 'messages';
   const section = sections.find(({ path }) => pathname.split('/')[2] === path);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -297,17 +294,13 @@ export function ProfilePage() {
           <div
             key={user.id}
             className={
-              'mx-auto w-full max-w-6xl px-4 py-6 sm:py-10 ' +
-              (inConversation
-                ? 'profile-chat-layout md:flex md:h-full md:flex-col md:gap-5 md:py-5'
-                : '')
+              'profile-layout mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 md:py-5 ' +
+              (isMessaging ? 'profile-chat-layout md:h-full' : '')
             }
           >
             <h1
               className={
-                inConversation
-                  ? 'sr-only text-3xl font-bold md:not-sr-only'
-                  : 'mb-5 text-3xl font-bold sm:mb-7'
+                isMessaging ? 'sr-only text-3xl font-bold md:not-sr-only' : 'text-3xl font-bold'
               }
             >
               {t('Личный кабинет')}
@@ -315,12 +308,12 @@ export function ProfilePage() {
             <div
               className={
                 'grid items-start gap-5 md:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 ' +
-                (inConversation ? 'md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)]' : '')
+                (isMessaging ? 'md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)]' : '')
               }
             >
               <aside
                 className={
-                  (inConversation ? 'hidden md:block ' : '') +
+                  (isMessaging ? 'hidden md:block ' : '') +
                   'glass-panel overflow-hidden rounded-xl md:sticky md:top-20'
                 }
               >
@@ -376,7 +369,7 @@ export function ProfilePage() {
                   </a>
                 )}
               </aside>
-              <div className={inConversation ? 'min-w-0 md:h-full md:min-h-0' : 'min-w-0'}>
+              <div className={isMessaging ? 'min-w-0 md:h-full md:min-h-0' : 'min-w-0'}>
                 <Outlet context={user} />
               </div>
             </div>

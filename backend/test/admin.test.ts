@@ -160,6 +160,47 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('administrator panel with Postgr
     ).toBe(404);
   });
 
+  it('reviews a reported chat participant and records the staff decision', async () => {
+    const chat = await db.prisma.listingChat.create({
+      data: { buyerId: member.id, sellerId: admin.id },
+    });
+    try {
+      const report = await db.prisma.chatReport.create({
+        data: { chatId: chat.id, reporterId: member.id, peerId: admin.id, reason: 'Spam' },
+      });
+      const queue = '/admin/report-queue';
+      const headers = { cookie: admin.cookie, origin };
+      const response = await app.inject({ url: queue + '?kind=user', headers });
+      expect(response.json().rows).toContainEqual(
+        expect.objectContaining({
+          id: report.id,
+          reason: 'Spam',
+          peer: expect.objectContaining({ id: admin.id }),
+        }),
+      );
+      expect(
+        (
+          await app.inject({
+            url: queue,
+            method: 'POST',
+            headers,
+            payload: { id: report.id, kind: 'user' },
+          })
+        ).statusCode,
+      ).toBe(204);
+      expect(
+        (await db.prisma.chatReport.findUniqueOrThrow({ where: { id: report.id } })).reviewed,
+      ).toBe(true);
+      expect(
+        await db.prisma.staffAuditLog.count({
+          where: { recordId: report.id, resource: 'ChatReport', actorId: admin.id },
+        }),
+      ).toBe(1);
+    } finally {
+      await db.prisma.listingChat.delete({ where: { id: chat.id } });
+    }
+  });
+
   it('queues Premium once, rejects with a reason, approves atomically and closes withdrawn requests', async () => {
     const id = randomUUID();
     await createListing(member.id, id, 'Premium test');

@@ -522,6 +522,46 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ).toBeNull();
     });
 
+    it('keeps reports private, enforces peer blocks and clears only the requesting side', async () => {
+      const a = await actor('Chat controls A'),
+        b = await actor('Chat controls B'),
+        outsider = await actor('Chat controls C');
+      const { id } = await db.prisma.listingChat.create({
+        data: { buyerId: a.id, sellerId: b.id },
+      });
+      const act = (who: Actor, action: string, reason?: string) =>
+        app.inject({
+          method: 'POST',
+          url: path + '/' + id + '/actions',
+          headers: who.headers,
+          payload: { action, reason },
+        });
+      expect((await send(a, id, 'Old message')).statusCode).toBe(200);
+      for (const action of ['report', 'block', 'clear'])
+        expect((await act(outsider, action, 'spam')).statusCode).toBe(404);
+      expect((await act(b, 'report', '   ')).statusCode).toBe(400);
+      expect((await act(b, 'report', 'Spam')).statusCode).toBe(200);
+      expect(await db.prisma.chatReport.findFirst({ where: { chatId: id } })).toMatchObject({
+        reporterId: b.id,
+        peerId: a.id,
+        reason: 'Spam',
+      });
+      expect((await act(b, 'block')).statusCode).toBe(200);
+      expect((await send(a, id, 'Blocked')).statusCode).toBe(403);
+      expect((await send(b, id, 'Blocked')).statusCode).toBe(403);
+      expect((await history(b, id)).json().conversation.blockedByMe).toBe(true);
+      expect((await act(b, 'clear')).statusCode).toBe(200);
+      expect((await app.inject({ url: path, headers: b.headers })).json().items).toHaveLength(0);
+      expect((await history(b, id)).json().items).toHaveLength(0);
+      expect((await history(a, id)).json().items).toHaveLength(1);
+      expect((await act(b, 'unblock')).statusCode).toBe(200);
+      expect((await send(a, id, 'New message')).statusCode).toBe(200);
+      expect((await history(b, id)).json().items.map((m: { text: string }) => m.text)).toEqual([
+        'New message',
+      ]);
+      expect((await app.inject({ url: path, headers: b.headers })).json().items[0].id).toBe(id);
+    });
+
     it('finds riders by public nickname without a map pin, expires presence and reuses a private chat', async () => {
       const sender = await actor('Каталог Первый');
       const target = await actor('Каталог Второй');
@@ -550,7 +590,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ]);
       const pulse = () =>
         app.inject({ method: 'POST', url: path + '/presence', headers: target.headers });
+      const lease = async () => {
+        const session = await db.prisma.session.findFirstOrThrow({
+          where: { userId: target.id },
+          select: { onlineUntil: true },
+        });
+        return session.onlineUntil?.getTime();
+      };
+      const before = Date.now();
       expect((await pulse()).statusCode).toBe(200);
+      const firstLease = await lease();
+      expect(firstLease).toBeGreaterThanOrEqual(before + 300_000);
+      expect(firstLease).toBeLessThanOrEqual(Date.now() + 300_000);
+      await pulse();
+      expect(await lease()).toBe(firstLease);
       expect((await lookup()).json().items).toContainEqual(
         expect.objectContaining({ id: target.id, online: true }),
       );

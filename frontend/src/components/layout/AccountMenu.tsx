@@ -8,7 +8,8 @@ import { SignOutButton } from '@/features/auth/SignOutButton';
 import { isCommunityRoom } from '@/features/messaging/communityRooms';
 import { chatLiveConnected } from '@/features/messaging/chatLive';
 import { usePolling } from '@/features/messaging/usePolling';
-import { getJson, requestJson } from '@/lib/api';
+import { useChatPresence } from '@/features/messaging/useChatPresence';
+import { getJson } from '@/lib/api';
 
 import { syncUnreadAppBadge } from '@/lib/pwa';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -39,15 +40,12 @@ export function AccountMenu({ user }: { user: Account }) {
     async (signal: AbortSignal) => {
       const result = await getJson('/api/v1/me/conversations/unread', signal);
       if (!signal.aborted) updateCount(result.count);
+      return String(result.count);
     },
     [updateCount],
   );
-  const { refresh } = usePolling(showingInbox ? null : read, 15000, 15000, 'unread');
-  const heartbeat = useCallback(async (signal: AbortSignal) => {
-    if (!document.hidden)
-      await requestJson('/api/v1/me/conversations/presence', { method: 'POST', signal });
-  }, []);
-  usePolling(heartbeat, 45000);
+  const { refresh } = usePolling(showingInbox ? null : read, 15000, 60000, 'unread');
+  useChatPresence(user.id);
   useEffect(() => {
     function onRead() {
       if (!chatLiveConnected()) refresh();

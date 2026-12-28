@@ -23,7 +23,10 @@ export function Inbox({ userId }: { userId: string }) {
   const composing = params.has('new');
   const cursor = params.get('cursor') ?? '';
   return (
-    <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6" aria-labelledby="inbox-title">
+    <section
+      className="glass-panel space-y-4 rounded-xl p-4 sm:p-6 md:h-full md:overflow-y-auto md:p-4"
+      aria-labelledby="inbox-title"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold" id="inbox-title">
           {t('Сообщения')}

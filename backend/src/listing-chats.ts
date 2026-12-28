@@ -27,6 +27,8 @@ import {
 } from './chat-schemas.js';
 
 const prefix = '/api/v1/me/conversations';
+const presenceLifetimeMs = 5 * 60_000;
+const presenceRenewalWindowMs = 3 * 60_000;
 const error = { $ref: 'ApiError#' };
 const errors = { 400: error, 401: error, 403: error, 404: error };
 const publicRider = {
@@ -74,6 +76,8 @@ const messageFields = {
   revision: true,
 } as const;
 const chatFields = {
+  buyerCleared: true,
+  sellerCleared: true,
   id: true,
   listing: { select: { id: true, title: true, imageUrl: true, status: true, isPremium: true } },
   buyer: { select: peer },
@@ -87,6 +91,7 @@ type Paging = { limit?: number; cursor?: string };
 type NewMessage = { clientMessageId: string; text: string };
 
 function summary(chat: Chat, userId: string) {
+  const clearedThrough = chat.buyer.id === userId ? chat.buyerCleared : chat.sellerCleared;
   const other = chat.buyer.id === userId ? chat.seller : chat.buyer;
   return {
     id: chat.id,
@@ -96,7 +101,8 @@ function summary(chat: Chat, userId: string) {
     canSendMessages: !!chat.listing || chat.messages.length > 0 || other.allowMapMessages,
     updatedAt: chat.updatedAt,
     revision: chat.revision,
-    lastMessage: chat.messages[0] ?? null,
+    clearedThrough,
+    lastMessage: chat.messages.find((m) => m.sequence > clearedThrough) ?? null,
   };
 }
 function membership(userId: string): Prisma.ListingChatWhereInput {
@@ -111,6 +117,26 @@ function missingChat() {
 }
 function invalidCursor() {
   return new DraftError(400, 'INVALID_CURSOR', 'Некорректный курсор переписки.');
+}
+
+async function lockPeers(tx: Prisma.TransactionClient, first: string, second: string) {
+  const pair = JSON.stringify([first, second].sort());
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${pair}, 0))`;
+}
+
+function between(first: string, second: string) {
+  return {
+    OR: [
+      { ownerId: first, peerId: second },
+      { ownerId: second, peerId: first },
+    ],
+  };
+}
+
+async function requireUnblocked(tx: Prisma.TransactionClient, first: string, second: string) {
+  await lockPeers(tx, first, second);
+  if (await tx.chatBlock.findFirst({ where: between(first, second) }))
+    throw new DraftError(403, 'CHAT_BLOCKED', 'Отправка сообщений заблокирована.');
 }
 
 async function openChat(db: PrismaClient, listingId: string, buyerId: string) {
@@ -207,6 +233,7 @@ export async function appendChatMessage(
     }))
   )
     throw new DraftError(409, 'EXCHANGE_EXISTS', 'Этот мотоцикл уже предложен на обмен.');
+  await requireUnblocked(tx, senderId, chat.recipientId);
   if (!chat.canSend) throw messagesDisabled();
   const now = new Date();
   const recent = await tx.chatMessage.count({
@@ -255,8 +282,8 @@ async function changeMessage(
   if (edit && !clean) throw new DraftError(400, 'EMPTY_MESSAGE', 'Введите текст сообщения.');
   return db.$transaction(async (tx) => {
     // All writes take the conversation lock before assigning the next revision.
-    const [chat] = await tx.$queryRaw<{ revision: number }[]>`
-      SELECT revision FROM listing_chats WHERE id=${target.id}
+    const [chat] = await tx.$queryRaw<{ revision: number; peerId: string }[]>`
+      SELECT revision, CASE WHEN "buyerId"=${userId} THEN "sellerId" ELSE "buyerId" END AS "peerId" FROM listing_chats WHERE id=${target.id}
         AND ("buyerId"=${userId} OR "sellerId"=${userId}) FOR UPDATE`;
     if (!chat) throw missingChat();
     const message = await tx.chatMessage.findFirst({
@@ -264,6 +291,7 @@ async function changeMessage(
       select: messageFields,
     });
     if (!message) throw missingChat();
+    if (edit) await requireUnblocked(tx, userId, chat.peerId);
     if (edit && message.exchange)
       throw new DraftError(
         409,
@@ -297,6 +325,66 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
   app.addSchema(messageSchema);
   app.addSchema(chatSchema);
 
+  app.post<{
+    Params: { id: string };
+    Body: { action: 'clear' | 'block' | 'unblock' | 'report'; reason?: string };
+  }>(
+    prefix + '/:id/actions',
+    {
+      schema: {
+        operationId: 'manageConversation',
+        params: chatParams,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['action'],
+          properties: {
+            action: { type: 'string', enum: ['clear', 'block', 'unblock', 'report'] },
+            reason: { type: 'string', maxLength: 1000 },
+          },
+        },
+        response: { 200: { type: 'object', additionalProperties: false }, ...errors },
+      },
+    },
+    async (req) => {
+      const { userId } = await requireSession(db, req);
+      const { id } = req.params;
+      const { action } = req.body;
+      await db.$transaction(async (tx) => {
+        const chat = await tx.listingChat.findFirst({
+          where: { id, OR: [membership(userId), { listingId: null, sellerId: userId }] },
+          select: { buyerId: true, sellerId: true },
+        });
+        if (!chat) throw missingChat();
+        const buyer = chat.buyerId === userId;
+        const peerId = buyer ? chat.sellerId : chat.buyerId;
+        if (action === 'clear') {
+          const cleared = buyer ? Prisma.sql`"buyerCleared"` : Prisma.sql`"sellerCleared"`;
+          const read = buyer ? Prisma.sql`"buyerReadThrough"` : Prisma.sql`"sellerReadThrough"`;
+          await tx.$executeRaw`UPDATE listing_chats SET ${cleared}="messageCount", ${read}="messageCount", revision=revision+1 WHERE id=${id}`;
+        } else if (action === 'report') {
+          const reason = req.body.reason?.trim();
+          if (!reason) throw new DraftError(400, 'EMPTY_REASON', 'Укажите причину жалобы.');
+          await tx.chatReport.upsert({
+            where: { reporterId_chatId: { reporterId: userId, chatId: id } },
+            create: { reporterId: userId, peerId, chatId: id, reason },
+            update: { reason, reviewed: false, createdAt: new Date() },
+          });
+        } else {
+          await lockPeers(tx, userId, peerId);
+          if (action === 'block')
+            await tx.chatBlock.createMany({
+              data: [{ ownerId: userId, peerId }],
+              skipDuplicates: true,
+            });
+          else await tx.chatBlock.deleteMany({ where: { ownerId: userId, peerId } });
+          await tx.$executeRaw`SELECT pg_notify('la_moto_chat_live', ${JSON.stringify({ users: [userId, peerId], chatId: id, kind: 'change' })})`;
+        }
+      });
+      return {};
+    },
+  );
+
   app.post(
     prefix + '/presence',
     {
@@ -312,13 +400,17 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
       const session = await requireSession(db, request);
       const now = Date.now();
       // Multiple visible tabs share a lease. Signing out deletes it with the session.
-      if ((session.onlineUntil?.getTime() ?? 0) < now + 90_000) {
+      const expiresAt = session.expiresAt.getTime();
+      const renewBefore = new Date(Math.min(expiresAt, now + presenceRenewalWindowMs));
+      if (!session.onlineUntil || session.onlineUntil < renewBefore) {
         await db.session.updateMany({
           where: {
             id: session.id,
-            OR: [{ onlineUntil: null }, { onlineUntil: { lt: new Date(now + 90_000) } }],
+            OR: [{ onlineUntil: null }, { onlineUntil: { lt: renewBefore } }],
           },
-          data: { onlineUntil: new Date(Math.min(session.expiresAt.getTime(), now + 120_000)) },
+          data: {
+            onlineUntil: new Date(Math.min(expiresAt, now + presenceLifetimeMs)),
+          },
         });
       }
       return {};
@@ -539,7 +631,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
             SELECT c.id, c."updatedAt", coalesce(n,0) AS "unreadCount",
               CASE WHEN n > 0 THEN 2 WHEN c."messageCount" > 0 THEN 1 ELSE 0 END AS priority
             FROM listing_chats c LEFT JOIN counts ON counts.id=c.id
-            WHERE (c."buyerId"=${userId} OR (c."sellerId"=${userId} AND c."messageCount">0)) ${category}
+            WHERE (c."buyerId"=${userId} OR (c."sellerId"=${userId} AND c."messageCount">0)) AND c."messageCount" > CASE WHEN c."buyerId"=${userId} THEN c."buyerCleared" ELSE c."sellerCleared" END ${category}
           )
           SELECT * FROM inbox ${boundary}
           ORDER BY ${ranked ? Prisma.sql`priority DESC,` : Prisma.empty} "updatedAt" DESC, id DESC
@@ -594,6 +686,11 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
             select: chatFields,
           });
           if (!chat) throw missingChat();
+          const view = summary(chat, userId);
+          const blocks = await tx.chatBlock.findMany({
+            where: between(userId, view.otherUser.id),
+            select: { ownerId: true },
+          });
           const boundary = cursor ?? after;
           const marker = boundary
             ? await tx.chatMessage.findFirst({
@@ -605,6 +702,7 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
           const rows = await tx.chatMessage.findMany({
             where: {
               chatId: id,
+              AND: { sequence: { gt: view.clearedThrough } },
               ...(since !== undefined && { revision: { gt: since } }),
               ...(marker && {
                 sequence: after ? { gt: marker.sequence } : { lt: marker.sequence },
@@ -618,7 +716,11 @@ export function registerListingChats(app: FastifyInstance, db: PrismaClient) {
           const items = rows.slice(0, limit);
           const nextCursor = rows.length > limit ? items[limit - 1].id : null;
           return {
-            conversation: summary(chat, userId),
+            conversation: {
+              ...view,
+              blockedByMe: blocks.some((b) => b.ownerId === userId),
+              canSendMessages: view.canSendMessages && !blocks.length,
+            },
             items: after || since !== undefined ? items : items.reverse(),
             nextCursor,
           };

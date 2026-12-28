@@ -13,6 +13,11 @@ enum UserRole {
 }
 
 model User {
+  blockedPeers ChatBlock[] @relation("BlockOwner")
+  blockedBy ChatBlock[] @relation("BlockedPeer")
+  submittedChatReports ChatReport[] @relation("ChatReporter")
+  receivedChatReports ChatReport[] @relation("ChatReported")
+
   forumMutedUntil DateTime? @db.Timestamptz(3)
   forumEntries ForumEntry[]
   forumReports ForumReport[]
@@ -421,7 +426,33 @@ model SearchDialog {
   @@map("search_dialogs")
 }
 
+model ChatBlock {
+  ownerId String
+  peerId String
+  owner User @relation("BlockOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  peer User @relation("BlockedPeer", fields: [peerId], references: [id], onDelete: Cascade)
+  @@id([ownerId,peerId])
+}
+
+model ChatReport {
+  id String @id @default(cuid())
+  reporterId String
+  peerId String
+  reporter User @relation("ChatReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  peer User @relation("ChatReported", fields: [peerId], references: [id], onDelete: Cascade)
+  chatId String
+  chat ListingChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  reason String
+  reviewed Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([reporterId,chatId])
+  @@index([reviewed,createdAt,id])
+}
+
 model ListingChat {
+  reports ChatReport[]
+  buyerCleared Int @default(-1)
+  sellerCleared Int @default(-1)
   id           String        @id @default(uuid())
   listingId    String?
   listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: Restrict)

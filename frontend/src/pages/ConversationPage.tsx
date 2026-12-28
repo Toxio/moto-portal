@@ -1,3 +1,4 @@
+import { ConversationActions } from '@/features/messaging/ConversationActions';
 import { track } from '@/lib/analytics';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t, locale } from '@/lib/language';
@@ -219,6 +220,7 @@ function Chat({ id, userId }: { id: string; userId: string }) {
                   </div>
                 </header>
               )}
+              <ConversationActions chat={conversation} refresh={refresh} />
               {olderCursor && (
                 <Button
                   size="sm"

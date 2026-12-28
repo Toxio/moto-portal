@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { connectChatLive } from '@/features/messaging/chatLive';
+import { forgetChatPresence } from '@/features/messaging/useChatPresence';
 import { syncUnreadAppBadge } from '@/lib/pwa';
 import { reconcilePushDevice } from '@/lib/webPush';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -76,13 +77,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     endpoint: 'dev' | 'login' | 'register',
     fields: { persona: DevPersona } | LoginFields | RegistrationFields,
   ) {
-    accept(
-      await requestJson<SessionView>(`/api/v1/auth/${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fields),
-      }),
-    );
+    const session = await requestJson<SessionView>(`/api/v1/auth/${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    });
+    if (session.user) forgetChatPresence(session.user.id);
+    accept(session);
   }
   async function updateProfile(fields: ProfileUpdate) {
     accept(
@@ -95,6 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
   async function logout() {
     await requestApi('/api/v1/auth/logout', { method: 'POST' });
+    if (userId) forgetChatPresence(userId);
     accept({ user: null, csrfToken: null });
   }
 

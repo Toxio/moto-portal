@@ -24,7 +24,7 @@ function mergeMessages(page: Page, incoming: Message[]): Page {
 export function CommunityChat({ userId, room }: { userId: string; room: CommunityRoom }) {
   const [before, setBefore] = useState<number>();
   return (
-    <section className="glass-panel space-y-4 rounded-xl p-5 sm:p-6 md:flex md:h-full md:min-h-0 md:flex-col md:gap-3 md:space-y-0 md:overflow-y-auto md:p-4">
+    <section className="glass-panel space-y-4 rounded-xl p-4 sm:p-6 md:flex md:h-full md:min-h-0 md:flex-col md:gap-3 md:space-y-0 md:overflow-y-auto md:p-4">
       <Link to="/profile/messages" className="text-accent text-sm hover:underline">
         ← {t('Сообщения')}
       </Link>
